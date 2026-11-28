@@ -1,16 +1,19 @@
-# Server 1 Jahutus- ja Temperatuuri Reegel (Thermal Cooldown Requirement)
+# Server 1 Automaatne Kuumuse Valvur (Thermal Guard Bot) Reegel
 
-Kui Server 1 (192.168.1.10) CPU temperatuur jõuab **65°C või kõrgemale** (`>= 65°C`), peab tegevused kohe peatama, ootama **20 sekundit**, kontrollima uuesti temperatuuri ning jätkama tegevusi alles siis, kui temperatuur on jahtunud alla 65°C.
+Server 1 (192.168.1.10) peal töötab nüüd ööpäevaringne taustateenus `playard-thermal-guard.service` (`/usr/local/bin/playard_thermal_guard.py`), mis jälgib iga sekund riistvara temperatuuri.
 
-### Kontrolli käsk Server 1-s:
+### Valvuri ja jahtumise reegel:
+1. **Kriitiline lävi:** Kui Server 1 CPU temperatuur jõuab **68°C või kõrgemale** (`>= 68.0°C`):
+2. **Viivitamatu reageerimine:**
+   - Bot aktiveerib **VIIVITAMATULT 20 SEKUNDILISE MAHA JAHTUMISE**.
+   - Koormavad protsessid (`ffmpeg`, `yt-dlp`, konverteerimised jne) külmutatakse viivitamatult pausile (`SIGSTOP`).
+3. **Maha jahtumine (20 sek):**
+   - Server saab 20 sekundit koormuseta jahtuda.
+4. **Taastamine:**
+   - Pärast 20 sekundit kontrollitakse temperatuuri ja protsessid jätkavad tööd (`SIGCONT`).
+
+### Teenuse kontroll Server 1-s:
 ```bash
-cat /sys/class/thermal/thermal_zone0/temp
+systemctl status playard-thermal-guard.service
+journalctl -u playard-thermal-guard.service -f
 ```
-*(Tulemus jagada 1000-ga, nt 65000 = 65.0°C)*
-
-### Reegel:
-1. Enne ja pärast ressursimahukaid tegevusi (nt allalaadimine, heli konverteerimine `ffmpeg` / `yt-dlp` abil):
-2. Kui temperatuur >= 65000:
-   - Peata koormus / tee paus.
-   - Oota 20 sekundit: `sleep 20`.
-   - Kontrolli temperatuuri uuesti ja jätka alles jahtunult.
