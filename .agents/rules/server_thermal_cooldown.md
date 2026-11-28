@@ -1,16 +1,12 @@
 # Server 1 Automaatne Kuumuse Valvur (Thermal Guard Bot) Reegel
 
-Enne Server 1 (192.168.1.10) peal ÜKSKÕIK MILLISE koormava või allalaadimisega seotud tegevuse alustamist:
-1. **ESIMESENA KONTROLLI / KÄIVITA BOT:**
-   Veendu alati esimesena, et `playard-thermal-guard.service` on aktiivne ja töötab:
-   ```bash
-   sudo systemctl is-active playard-thermal-guard.service || sudo systemctl start playard-thermal-guard.service
-   ```
-2. **Kriitiline lävi (>= 68.0°C):**
-   - Bot valvab reaalajas iga sekund riistvara temperatuuri.
-   - Niipea kui temperatuur jõuab **68.0°C või üle selle**, **AKTIVEERUB VIIVITAMATULT 20 SEKUNDILINE MAHA JAHTUMINE**.
-   - Koormavad protsessid (`ffmpeg`, `yt-dlp`, konverteerimised, buildid) külmutatakse viivitamatult pausile (`SIGSTOP`).
-3. **Maha jahtumine (20 sek):**
-   - Server saab 20 sekundit koormuseta jahtuda.
-4. **Taastamine:**
-   - Pärast 20 sekundit kontrollitakse temperatuuri ja protsessid jätkavad tööd (`SIGCONT`).
+Server 1 (192.168.1.10) peal töötab 24/7 taustarobot `playard-thermal-guard.service` (`/usr/local/bin/playard_thermal_guard.py`), mis jälgib iga sekund riistvara temperatuuri.
+
+### Range temperatuurikontrolli reegel:
+1. **Peatumise lävi (>= 60.0°C):**
+   - Kui CPU soojus jõuab **60.0°C või üle selle**, **VIIVITAMATULT JÄÄB SEISMA!**
+   - Kõik koormavad protsessid (`ffmpeg`, `yt-dlp`, konverteerimised jne) külmutatakse pausile (`SIGSTOP`).
+2. **Jahtumise ootamine (kuni jõuab <= 58.0°C):**
+   - Bot hoiab protsesse pausil ja kontrollib pidevalt jahtumist, **KUNI SOOJUS JÕUAB 58.0 KRAADINI VÕI ALLA SELLE**.
+3. **Jätkamine:**
+   - Alles siis, kui temperatuur on jahtunud 58.0°C-ni, lubab bot tööl edasi minna (`SIGCONT`).
