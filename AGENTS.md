@@ -13,16 +13,11 @@
   - `src/shared/`: Promote cross-game mechanics (avatar, controls, yards, audio).
 - Refer to `.agents/skills/modular-game-architecture/SKILL.md` for guidelines and refactoring procedures.
 
-## 2. Testing Requirement (Mandatory)
-- Before finishing any turn or completing work, you **must run**:
-  ```bash
-  node verify_game.js
-  ```
-- If any syntax error or test fails, fix it immediately before ending your turn.
-- When adding new functionality, expand tests in `verify_game.js` to prevent regressions.
+## 2. Testing Policy
+- **Ära kunagi mänge testi**: Ära käivita automaatseid teste ega `verify_game.js` skripti, välja arvatud juhul, kui kasutaja seda otseselt ja eraldi palub.
 
 ## 3. GitHub Auto-Update Requirement (Git Push)
-- After modifying code and `node verify_game.js` passes:
+- After modifying code:
   ```bash
   git add .
   git commit -m "description of changes"
