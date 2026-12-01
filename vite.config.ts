@@ -24,6 +24,7 @@ export default defineConfig({
         ai: resolve(__dirname, 'games/ai/index.html'),
         flight: resolve(__dirname, 'games/flight/index.html'),
         waterpark: resolve(__dirname, 'games/waterpark/index.html'),
+        growFamily: resolve(__dirname, 'grow-family.html'),
         foneplay: resolve(__dirname, 'games/foneplay/index.html')
       }
     }
