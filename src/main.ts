@@ -87,19 +87,10 @@ try {
     console.warn('Avatar widget initialization error:', e);
 }
 
-function updateOwnerOnlyGamesVisibility() {
-    const card = document.getElementById('owner-grow-family-card');
-    if (card) card.style.display = isPlayardOwner() ? 'flex' : 'none';
-}
-updateOwnerOnlyGamesVisibility();
-setTimeout(updateOwnerOnlyGamesVisibility, 600);
-setTimeout(updateOwnerOnlyGamesVisibility, 2000);
-
 window.addEventListener('playard_auth_changed', (e: any) => {
     const profile = e.detail && 'profile' in e.detail ? e.detail.profile : e.detail;
     updateAdminControlsVisibility(profile ? profile.email : null, profile ? profile.username : null);
     applyPAdminModeIfNeeded(profile);
-    updateOwnerOnlyGamesVisibility();
     renderRecentlyPlayed();
     if (avatarWidget) avatarWidget.updateProfileUI();
 });
