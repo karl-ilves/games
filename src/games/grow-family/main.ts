@@ -102,9 +102,9 @@ function initGame(): void {
     const getNearBuilding = (): BuildingDef | null => {
         if (interior) return null;
         for (const b of buildings) {
-            const dx = playerMesh.position.x - b.x;
-            const dz = playerMesh.position.z - (b.z + b.depth / 2 + 2);
-            if (Math.hypot(dx, dz) < 7.5) return b;
+            const dx = Math.abs(playerMesh.position.x - b.x);
+            const dz = Math.abs(playerMesh.position.z - b.z);
+            if (dx < b.width / 2 + 6 && dz < b.depth / 2 + 6) return b;
         }
         return null;
     };
