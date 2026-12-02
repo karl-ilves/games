@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isPlayardOwner } from '../../auth';
+import { isPlayardOwner, isOwnerUser, getCurrentUserProfile } from '../../auth';
 import { FamilyStateManager } from './state/familyState';
 import { createCharacterMesh } from './models/characterModel';
 import { buildBigCityWorld, updateTrafficCars } from './world/cityWorld';
@@ -20,7 +20,9 @@ function showOwnerOnlyGate(): void {
 }
 
 function initGame(): void {
-    if (!isPlayardOwner()) {
+    const prof = getCurrentUserProfile();
+    const isOwner = isPlayardOwner(prof?.email) || isOwnerUser(prof?.username) || isOwnerUser(prof);
+    if (!isOwner) {
         showOwnerOnlyGate();
         return;
     }
