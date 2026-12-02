@@ -3,6 +3,7 @@ import { initAuth, isPlayardOwner, isOwnerUser, getCurrentUserProfile } from '..
 import { FamilyStateManager } from './state/familyState';
 import { createCharacterMesh } from './models/characterModel';
 import { buildBigCityWorld, updateTrafficCars } from './world/cityWorld';
+import { buildInteriorRoom } from './world/interiorWorld';
 import { FamilyHud } from './ui/hud';
 import { FamilyModals } from './ui/modals';
 import { BuildingDef } from './types';
@@ -40,8 +41,7 @@ function initGame(): void {
     document.body.style.overflow = 'hidden';
     document.body.appendChild(renderer.domElement);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
-    scene.add(hemi);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.85));
     const sun = new THREE.DirectionalLight(0xfffbeb, 1.1);
     sun.position.set(60, 110, 50);
     sun.castShadow = true;
@@ -57,24 +57,26 @@ function initGame(): void {
 
     let partnerMesh: THREE.Group | null = null;
     const childMeshes: THREE.Group[] = [];
+    let interiorGroup: THREE.Group | null = null;
+    let savedOutdoorPos = new THREE.Vector3(-35, 0, -22);
+    let cameraMode: 'third' | 'first' | 'top' = 'third';
+    let animTimer = 0;
 
     const keys: Record<string, boolean> = {};
     window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
     window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
     const getNearBuilding = (): BuildingDef | null => {
+        if (interiorGroup) return null;
         for (const b of buildings) {
             const dx = playerMesh.position.x - b.x;
             const dz = playerMesh.position.z - (b.z + b.depth / 2 + 2);
-            if (Math.hypot(dx, dz) < 7) return b;
+            if (Math.hypot(dx, dz) < 7.5) return b;
         }
         return null;
     };
 
-    const isNearPartner = (): boolean => {
-        if (!partnerMesh) return false;
-        return playerMesh.position.distanceTo(partnerMesh.position) < 5;
-    };
+    const isNearPartner = (): boolean => !!partnerMesh && playerMesh.position.distanceTo(partnerMesh.position) < 5;
 
     const syncChildrenMeshes = () => {
         while (childMeshes.length < stateMgr.state.children.length) {
@@ -92,15 +94,42 @@ function initGame(): void {
         }
     };
 
+    const enterInterior = (type: 'home' | 'restaurant') => {
+        if (interiorGroup) scene.remove(interiorGroup);
+        savedOutdoorPos.copy(playerMesh.position);
+        interiorGroup = buildInteriorRoom(type);
+        scene.add(interiorGroup);
+        playerMesh.position.set(0, 0, 506);
+        if (partnerMesh) partnerMesh.position.set(2, 0, 505);
+        hud.showToast(type === 'home' ? '🏠 Astusid koju sisse!' : '🍽️ Astusid restorani sisse!');
+    };
+
+    const exitInterior = () => {
+        if (interiorGroup) {
+            scene.remove(interiorGroup);
+            interiorGroup = null;
+        }
+        playerMesh.position.copy(savedOutdoorPos);
+        if (partnerMesh) partnerMesh.position.set(savedOutdoorPos.x + 2.5, 0, savedOutdoorPos.z);
+    };
+
     const handlePartnerMenu = () => {
         modals.openPartnerMenu(stateMgr.state, (act) => {
             const res = stateMgr.interactWithPartner(act);
             hud.showToast(res.msg);
+            if (res.ok && (act === 'hug' || act === 'kiss') && partnerMesh) {
+                animTimer = 1.4;
+                partnerMesh.position.lerp(playerMesh.position, 0.7);
+            }
             syncChildrenMeshes();
         });
     };
 
     const handleBuildingInteract = () => {
+        if (interiorGroup) {
+            exitInterior();
+            return;
+        }
         const b = getNearBuilding();
         if (!b) return;
         modals.openBuildingModal(b, stateMgr.state, {
@@ -108,38 +137,54 @@ function initGame(): void {
             onWork: () => hud.showToast(stateMgr.workShift()),
             onSleep: () => hud.showToast(stateMgr.sleepAtHome()),
             onDinnerDate: () => hud.showToast(stateMgr.interactWithPartner('date_dinner').msg),
+            onEnterInterior: enterInterior,
+            onGiveBirth: () => {
+                const res = stateMgr.giveBirth();
+                hud.showToast(res.msg);
+                syncChildrenMeshes();
+            },
         });
     };
 
     const hudCallbacks = {
         onOpenPhone: () => {
-            modals.openPhoneDatingApp(stateMgr.state, (profile) => {
-                const msg = stateMgr.startDating(profile);
-                hud.showToast(msg);
-                if (partnerMesh) scene.remove(partnerMesh);
-                partnerMesh = createCharacterMesh({
-                    shirtColor: profile.dressColor,
-                    pantsColor: 0x1e293b,
-                    hairColor: profile.hairColor,
-                    isFemale: true,
-                    scale: 0.96,
-                });
-                partnerMesh.position.set(playerMesh.position.x + 3, 0, playerMesh.position.z);
-                scene.add(partnerMesh);
+            modals.openPhoneHome(stateMgr.state, {
+                onSelectMatch: (profile) => {
+                    hud.showToast(stateMgr.startDating(profile));
+                    if (partnerMesh) scene.remove(partnerMesh);
+                    partnerMesh = createCharacterMesh({
+                        shirtColor: profile.dressColor,
+                        pantsColor: 0x1e293b,
+                        hairColor: profile.hairColor,
+                        isFemale: true,
+                        scale: 0.96,
+                    });
+                    partnerMesh.position.set(playerMesh.position.x + 3, 0, playerMesh.position.z);
+                    scene.add(partnerMesh);
+                },
+                onBuyCar: (name, price) => hud.showToast(stateMgr.buyCar(name, price).msg),
             });
         },
         onInteractBuilding: handleBuildingInteract,
         onInteractPartner: handlePartnerMenu,
+        onToggleCamera: () => {
+            cameraMode = cameraMode === 'third' ? 'first' : cameraMode === 'first' ? 'top' : 'third';
+            hud.showToast(`📷 Kaamera: ${cameraMode === 'third' ? '3. isik' : cameraMode === 'first' ? '1. isik (POV)' : 'Ülaltvaade'}`);
+        },
+        onToggleCar: () => hud.showToast(stateMgr.toggleCar().msg),
+        onExitInterior: exitInterior,
     };
 
     const hud = new FamilyHud(hudCallbacks);
 
     window.addEventListener('keydown', (e) => {
-        if (e.key.toLowerCase() === 'e') handleBuildingInteract();
-        if (e.key.toLowerCase() === 'f') handlePartnerMenu();
+        const k = e.key.toLowerCase();
+        if (k === 'e') handleBuildingInteract();
+        if (k === 'f') handlePartnerMenu();
+        if (k === 'v') hudCallbacks.onToggleCamera();
+        if (k === 'c') hudCallbacks.onToggleCar();
     });
 
-    // Click on partner 3D mesh opens partner menu
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
     renderer.domElement.addEventListener('click', (e) => {
@@ -147,9 +192,7 @@ function initGame(): void {
         mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
-        if (raycaster.intersectObject(partnerMesh, true).length > 0) {
-            handlePartnerMenu();
-        }
+        if (raycaster.intersectObject(partnerMesh, true).length > 0) handlePartnerMenu();
     });
 
     window.addEventListener('resize', () => {
@@ -167,9 +210,8 @@ function initGame(): void {
         stateMgr.tick(dt);
         updateTrafficCars(cars, dt);
 
-        const speed = 18 * dt;
-        let mx = 0;
-        let mz = 0;
+        const speed = (stateMgr.state.inCar && !interiorGroup ? 42 : 18) * dt;
+        let mx = 0, mz = 0;
         if (keys['w'] || keys['arrowup']) mz -= 1;
         if (keys['s'] || keys['arrowdown']) mz += 1;
         if (keys['a'] || keys['arrowleft']) mx -= 1;
@@ -181,24 +223,39 @@ function initGame(): void {
             playerMesh.rotation.y = Math.atan2(mx, mz);
         }
 
-        // Partner follows player gently
-        if (partnerMesh) {
-            const dist = partnerMesh.position.distanceTo(playerMesh.position);
-            if (dist > 3.2) {
-                partnerMesh.position.lerp(playerMesh.position, dt * 1.8);
-            }
+        if (animTimer > 0 && partnerMesh) {
+            animTimer -= dt;
+            playerMesh.rotation.x = Math.sin(animTimer * 8) * 0.15;
+            partnerMesh.rotation.x = -Math.sin(animTimer * 8) * 0.15;
+        } else {
+            playerMesh.rotation.x = 0;
+            if (partnerMesh) partnerMesh.rotation.x = 0;
         }
 
-        // Children follow player
+        if (partnerMesh && animTimer <= 0 && partnerMesh.position.distanceTo(playerMesh.position) > 3.2) {
+            partnerMesh.position.lerp(playerMesh.position, dt * 1.8);
+        }
         childMeshes.forEach((cm, i) => {
             const target = new THREE.Vector3(playerMesh.position.x - 2 - i * 1.5, 0, playerMesh.position.z - 2);
             if (cm.position.distanceTo(target) > 1.5) cm.position.lerp(target, dt * 1.6);
         });
 
-        camera.position.set(playerMesh.position.x, playerMesh.position.y + 14, playerMesh.position.z + 18);
-        camera.lookAt(playerMesh.position.x, playerMesh.position.y + 1.5, playerMesh.position.z);
+        if (cameraMode === 'third') {
+            camera.position.set(playerMesh.position.x, playerMesh.position.y + 14, playerMesh.position.z + 18);
+            camera.lookAt(playerMesh.position.x, playerMesh.position.y + 1.5, playerMesh.position.z);
+        } else if (cameraMode === 'first') {
+            camera.position.set(playerMesh.position.x, playerMesh.position.y + 2.3, playerMesh.position.z);
+            camera.lookAt(
+                playerMesh.position.x + Math.sin(playerMesh.rotation.y) * 10,
+                playerMesh.position.y + 2.0,
+                playerMesh.position.z + Math.cos(playerMesh.rotation.y) * 10
+            );
+        } else {
+            camera.position.set(playerMesh.position.x, 75, playerMesh.position.z + 10);
+            camera.lookAt(playerMesh.position.x, 0, playerMesh.position.z);
+        }
 
-        hud.update(stateMgr.state, getNearBuilding()?.name ?? null, isNearPartner(), hudCallbacks);
+        hud.update(stateMgr.state, getNearBuilding()?.name ?? null, isNearPartner(), !!interiorGroup, playerMesh.position.x, playerMesh.position.z, hudCallbacks);
         renderer.render(scene, camera);
     };
     requestAnimationFrame(animate);

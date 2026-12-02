@@ -17,6 +17,10 @@ export class FamilyStateManager {
             hasCrib: false,
             hasDoubleBed: false,
             inRestaurantDate: false,
+            isPregnant: false,
+            pregnancyDays: 0,
+            ownedCar: null,
+            inCar: false,
         };
     }
 
@@ -106,16 +110,54 @@ export class FamilyStateManager {
             if (p.affection < 85) {
                 return { ok: false, msg: `${p.name} pole veel valmis — kallista ja suudle teda rohkem (lähedus ${p.affection}% / 85%).` };
             }
+            if (this.state.isPregnant) {
+                return { ok: false, msg: `${p.name} on juba rase! Minge Haiglasse sünnitama.` };
+            }
             this.state.playerNeeds.energy = Math.max(0, this.state.playerNeeds.energy - 15);
             this.state.playerNeeds.happiness = 100;
-            const child = this.spawnChild();
+            const conceived = Math.random() < 0.45;
+            if (!conceived) {
+                return {
+                    ok: true,
+                    msg: `❤️ Veetsite ilusa hetke koos, kuid seekord ei jäänud ${p.name} veel rasedaks. Proovige uuesti!`,
+                };
+            }
+            this.state.isPregnant = true;
+            this.state.pregnancyDays = 1;
             return {
                 ok: true,
-                msg: `👶❤️ Palju õnne! Teile sündis laps: ${child.name} (${child.gender === 'boy' ? 'poiss' : 'tüdruk'})!`,
+                msg: `🤰❤️ Palju õnne! ${p.name} jäi rasedaks! Minge Haiglasse sünnitama!`,
             };
         }
 
         return { ok: false, msg: 'Tundmatu tegevus.' };
+    }
+
+    public giveBirth(): { ok: boolean; msg: string } {
+        if (!this.state.isPregnant || !this.state.partner) {
+            return { ok: false, msg: 'Hetkel pole keegi rase.' };
+        }
+        this.state.isPregnant = false;
+        this.state.pregnancyDays = 0;
+        const child = this.spawnChild();
+        return {
+            ok: true,
+            msg: `🏥👶 Palju õnne! Haiglas sündis teile laps: ${child.name} (${child.gender === 'boy' ? 'poiss' : 'tüdruk'})!`,
+        };
+    }
+
+    public buyCar(carName: string, price: number): { ok: boolean; msg: string } {
+        if (this.state.money < price) return { ok: false, msg: `Pole piisavalt raha (vaja ${price}€).` };
+        this.state.money -= price;
+        this.state.ownedCar = carName;
+        this.state.inCar = true;
+        return { ok: true, msg: `🚗 Ostsid auto: ${carName}! Sõidad nüüd autoga!` };
+    }
+
+    public toggleCar(): { ok: boolean; msg: string } {
+        if (!this.state.ownedCar) return { ok: false, msg: 'Sul pole veel autot! Osta auto Telefon -> Autod äpist.' };
+        this.state.inCar = !this.state.inCar;
+        return { ok: true, msg: this.state.inCar ? `🚗 Istusid autosse (${this.state.ownedCar})` : '🚶 Tulid autost välja' };
     }
 
     private spawnChild(): ChildMember {

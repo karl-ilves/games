@@ -63,4 +63,8 @@ export interface FamilyGameState {
     hasCrib: boolean;
     hasDoubleBed: boolean;
     inRestaurantDate: boolean;
+    isPregnant: boolean;
+    pregnancyDays: number;
+    ownedCar: string | null;
+    inCar: boolean;
 }
