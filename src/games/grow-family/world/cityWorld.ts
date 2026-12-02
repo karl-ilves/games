@@ -41,6 +41,17 @@ function createCarMesh(color: number): THREE.Group {
         w.position.set(wx, 0.38, wz);
         car.add(w);
     }
+
+    // Glowing headlights & red taillights
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfef08a, emissiveIntensity: 1.5 });
+    const tailMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 });
+    for (const lx of [-0.7, 0.7]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.1), headMat);
+        hl.position.set(lx, 0.65, 2.22);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.1), tailMat);
+        tl.position.set(lx, 0.65, -2.22);
+        car.add(hl, tl);
+    }
     return car;
 }
 
@@ -173,9 +184,11 @@ export function buildBigCityWorld(scene: THREE.Scene): CityWorldResult {
         scene.add(tower);
     });
 
-    // GTA 6 Vice City style palm trees along main avenues
+    // GTA 6 Vice City style palm trees & glowing streetlamps along main avenues
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
     const palmMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 });
+    const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 2.0 });
     for (let px = -150; px <= 150; px += 30) {
         for (const pz of [-10, 10]) {
             const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 5.5, 7), trunkMat);
@@ -184,6 +197,12 @@ export function buildBigCityWorld(scene: THREE.Scene): CityWorldResult {
             const crown = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.4, 7), palmMat);
             crown.position.set(px, 5.8, pz);
             scene.add(trunk, crown);
+
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.5, 8), poleMat);
+            pole.position.set(px + 12, 3.25, pz);
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), bulbMat);
+            bulb.position.set(px + 12, 6.6, pz);
+            scene.add(pole, bulb);
         }
     }
 
