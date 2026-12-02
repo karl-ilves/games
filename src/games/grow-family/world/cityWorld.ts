@@ -132,10 +132,27 @@ export function buildBigCityWorld(scene: THREE.Scene): CityWorldResult {
         // Door
         const door = new THREE.Mesh(
             new THREE.BoxGeometry(2.6, 3.6, 0.3),
-            new THREE.MeshStandardMaterial({ color: 0x1e293b })
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.2 })
         );
         door.position.set(b.x, 1.8, b.z + b.depth / 2 + 0.1);
         scene.add(door);
+
+        // Glowing 3D windows
+        const winMat = new THREE.MeshStandardMaterial({
+            color: 0xfef08a,
+            emissive: 0xfde047,
+            emissiveIntensity: 0.45,
+            roughness: 0.2,
+            metalness: 0.6,
+        });
+        for (let wy = 3.5; wy < b.height - 1.5; wy += 3.2) {
+            for (let wx = -b.width / 2 + 3.2; wx <= b.width / 2 - 3.2; wx += 4.2) {
+                if (wy < 4.5 && Math.abs(wx) < 2.2) continue; // skip door area
+                const win = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.6, 0.15), winMat);
+                win.position.set(b.x + wx, wy, b.z + b.depth / 2 + 0.08);
+                scene.add(win);
+            }
+        }
     }
 
     // Background skyline skyscrapers for a huge city feel
