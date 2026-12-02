@@ -30,19 +30,21 @@ function initGame(): void {
     }
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87ceeb);
-    scene.fog = new THREE.FogExp2(0x87ceeb, 0.0045);
+    scene.background = new THREE.Color(0xfb7185);
+    scene.fog = new THREE.FogExp2(0xfda4af, 0.0038);
 
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 450);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
     document.body.style.margin = '0';
     document.body.style.overflow = 'hidden';
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.85));
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.1);
+    scene.add(new THREE.HemisphereLight(0xffedd5, 0x1e1b4b, 0.9));
+    const sun = new THREE.DirectionalLight(0xfdba74, 1.35);
     sun.position.set(60, 110, 50);
     sun.castShadow = true;
     scene.add(sun);

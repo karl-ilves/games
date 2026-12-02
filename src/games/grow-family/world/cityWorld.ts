@@ -156,6 +156,20 @@ export function buildBigCityWorld(scene: THREE.Scene): CityWorldResult {
         scene.add(tower);
     });
 
+    // GTA 6 Vice City style palm trees along main avenues
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+    const palmMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+    for (let px = -150; px <= 150; px += 30) {
+        for (const pz of [-10, 10]) {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 5.5, 7), trunkMat);
+            trunk.position.set(px, 2.75, pz);
+            trunk.castShadow = true;
+            const crown = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.4, 7), palmMat);
+            crown.position.set(px, 5.8, pz);
+            scene.add(trunk, crown);
+        }
+    }
+
     // Animated traffic cars
     const carColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0xe2e8f0, 0x8b5cf6];
     const cars: TrafficCar[] = [];
