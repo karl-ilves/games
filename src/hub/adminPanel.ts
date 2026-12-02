@@ -24,6 +24,10 @@ export function updateAdminControlsVisibility(userEmail?: string | null, usernam
         (userEmail !== null && !!prof?.isAdmin && !isUserAdmin(prof?.email))
     );
 
+    const growFamilyCard = document.getElementById('owner-grow-family-card');
+    if (growFamilyCard) {
+        growFamilyCard.style.display = isEstonian ? 'flex' : 'none';
+    }
     if (adminStreakControls) {
         adminStreakControls.style.display = showAdminPanel ? 'flex' : 'none';
     }
