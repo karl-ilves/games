@@ -147,12 +147,33 @@ export class FamilyModals {
 
     public openPartnerMenu(
         state: FamilyGameState,
-        onAction: (action: 'hug' | 'kiss' | 'date_dinner' | 'become_bf_gf' | 'marry' | 'intimate') => void
+        onAction: (action: 'hug' | 'kiss' | 'talk' | 'hold_hands' | 'date_dinner' | 'become_bf_gf' | 'marry' | 'intimate') => void
     ): void {
         if (!state.partner) return;
         this.overlay.style.display = 'flex';
         const p = state.partner;
         const btnStyle = 'width:100%; padding:10px 14px; border-radius:10px; border:none; font-weight:800; font-size:13px; cursor:pointer; margin-bottom:8px; color:#fff;';
+
+        let stageButtons = '';
+        if (state.relationshipStage === 'dating') {
+            stageButtons = `
+                <button data-act="become_bf_gf" style="${btnStyle} background:#9333ea;">💕 Küsi GF-iks (vaja 50% lähedus)</button>
+                <button data-act="hug" style="${btnStyle} background:#2563eb;">🤗 Kallista (+10% lähedus)</button>
+                <button data-act="talk" style="${btnStyle} background:#0284c7;">💬 Räägi (+8% lähedus)</button>
+            `;
+        } else if (state.relationshipStage === 'bf_gf') {
+            stageButtons = `
+                <button data-act="hug" style="${btnStyle} background:#2563eb;">🤗 Kallista (+10% lähedus)</button>
+                <button data-act="kiss" style="${btnStyle} background:#db2777;">💋 Tee musi (+15% lähedus)</button>
+                <button data-act="marry" style="${btnStyle} background:#eab308; color:#0f172a;">💍 Abiellu (150€, vaja 80% lähedus)</button>
+            `;
+        } else {
+            stageButtons = `
+                <button data-act="kiss" style="${btnStyle} background:#db2777;">💋 Suudle (+15% lähedus)</button>
+                <button data-act="hug" style="${btnStyle} background:#2563eb;">🤗 Kallista (+10% lähedus)</button>
+                <button data-act="hold_hands" style="${btnStyle} background:#10b981;">🤝 Hoia käest kinni (+12% lähedus)</button>
+            `;
+        }
 
         this.overlay.innerHTML = `
             <div style="background:#0f172a; border:2px solid #db2777; border-radius:20px; width:360px; max-width:92vw; padding:20px; color:#fff;">
@@ -161,11 +182,7 @@ export class FamilyModals {
                     <button id="gf-close-modal" style="background:rgba(255,255,255,0.1); color:#fff; border:none; border-radius:8px; padding:4px 10px; cursor:pointer;">✕</button>
                 </div>
                 <div style="font-size:12px; color:#94a3b8; margin-bottom:14px;">Suhte staatus: <b>${state.relationshipStage.toUpperCase()}</b></div>
-                <button data-act="hug" style="${btnStyle} background:#2563eb;">🤗 Kallista (+10% lähedus)</button>
-                <button data-act="kiss" style="${btnStyle} background:#db2777;">💋 Suudle / Tee musi (+15% lähedus)</button>
-                ${state.relationshipStage === 'dating' ? `<button data-act="become_bf_gf" style="${btnStyle} background:#9333ea;">💕 Hakka BF & GF (vaja 50%)</button>` : ''}
-                ${state.relationshipStage === 'bf_gf' ? `<button data-act="marry" style="${btnStyle} background:#eab308; color:#0f172a;">💍 Abiellu — Mees & Naine (150€, vaja 80%)</button>` : ''}
-                ${state.relationshipStage === 'married' ? `<button data-act="intimate" style="${btnStyle} background:#e11d48;">🛏️ Intiimsus / Tee lapsi (mõlema nõusolekul, vaja 85%)</button>` : ''}
+                ${stageButtons}
             </div>
         `;
         this.overlay.querySelector('#gf-close-modal')?.addEventListener('click', () => this.close());
@@ -173,6 +190,65 @@ export class FamilyModals {
             btn.addEventListener('click', () => {
                 const act = btn.getAttribute('data-act') as any;
                 onAction(act);
+                this.close();
+            });
+        });
+    }
+
+    public openBedMenu(handlers: { onMakeBaby: () => void; onSleep: () => void; onRest: () => void }): void {
+        this.overlay.style.display = 'flex';
+        const btnStyle = 'width:100%; padding:11px 14px; border-radius:10px; border:none; font-weight:800; font-size:13px; cursor:pointer; margin-bottom:8px; color:#fff;';
+        this.overlay.innerHTML = `
+            <div style="background:#0f172a; border:2px solid #8b5cf6; border-radius:20px; width:340px; max-width:92vw; padding:20px; color:#fff;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-weight:900; font-size:17px;">🛏️ Voodi</span>
+                    <button id="gf-close-modal" style="background:rgba(255,255,255,0.1); color:#fff; border:none; border-radius:8px; padding:4px 10px; cursor:pointer;">✕</button>
+                </div>
+                <button id="bed-baby" style="${btnStyle} background:#e11d48;">❤️ Loo lapsi (mõlemad voodisse)</button>
+                <button id="bed-sleep" style="${btnStyle} background:#7c3aed;">😴 Maga hommikuni (+1 päev)</button>
+                <button id="bed-rest" style="${btnStyle} background:#2563eb;">🛋️ Puhka (+35% energia)</button>
+            </div>
+        `;
+        this.overlay.querySelector('#gf-close-modal')?.addEventListener('click', () => this.close());
+        this.overlay.querySelector('#bed-baby')?.addEventListener('click', () => { handlers.onMakeBaby(); this.close(); });
+        this.overlay.querySelector('#bed-sleep')?.addEventListener('click', () => { handlers.onSleep(); this.close(); });
+        this.overlay.querySelector('#bed-rest')?.addEventListener('click', () => { handlers.onRest(); this.close(); });
+    }
+
+    public openWaiterMenu(onOrder: (name: string, price: number, hunger: number, affection: number) => void): void {
+        this.overlay.style.display = 'flex';
+        const dishes = [
+            { name: '🍝 Itaalia Pasta', price: 25, hunger: 45, affection: 15 },
+            { name: '🥩 Mahlane Steik', price: 45, hunger: 75, affection: 25 },
+            { name: '🍕 Käsitöö Pitsa', price: 20, hunger: 40, affection: 12 },
+            { name: '🍰 Magustoit & Jook', price: 18, hunger: 25, affection: 18 },
+        ];
+        this.overlay.innerHTML = `
+            <div style="background:#0f172a; border:2px solid #e11d48; border-radius:20px; width:360px; max-width:92vw; padding:20px; color:#fff;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-weight:900; font-size:17px;">🧑‍🍳 Teener: Mida soovite tellida?</span>
+                    <button id="gf-close-modal" style="background:rgba(255,255,255,0.1); color:#fff; border:none; border-radius:8px; padding:4px 10px; cursor:pointer;">✕</button>
+                </div>
+                ${dishes.map(d => `
+                    <div style="background:#1e293b; padding:10px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:800; font-size:13px;">${d.name}</div>
+                            <div style="font-size:11px; color:#94a3b8;">+${d.hunger}% nälg · +${d.affection}% lähedus</div>
+                        </div>
+                        <button data-dish="${d.name}" data-price="${d.price}" data-hunger="${d.hunger}" data-aff="${d.affection}" style="background:#e11d48; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-weight:800; cursor:pointer;">${d.price}€</button>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+        this.overlay.querySelector('#gf-close-modal')?.addEventListener('click', () => this.close());
+        this.overlay.querySelectorAll('[data-dish]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                onOrder(
+                    btn.getAttribute('data-dish')!,
+                    Number(btn.getAttribute('data-price')),
+                    Number(btn.getAttribute('data-hunger')),
+                    Number(btn.getAttribute('data-aff'))
+                );
                 this.close();
             });
         });

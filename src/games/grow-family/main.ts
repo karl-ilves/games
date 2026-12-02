@@ -3,7 +3,7 @@ import { initAuth, isPlayardOwner, isOwnerUser, getCurrentUserProfile } from '..
 import { FamilyStateManager } from './state/familyState';
 import { createCharacterMesh } from './models/characterModel';
 import { buildBigCityWorld, updateTrafficCars } from './world/cityWorld';
-import { buildInteriorRoom } from './world/interiorWorld';
+import { buildInteriorRoom, InteriorBuildResult } from './world/interiorWorld';
 import { FamilyHud } from './ui/hud';
 import { FamilyModals } from './ui/modals';
 import { BuildingDef } from './types';
@@ -18,6 +18,30 @@ function showOwnerOnlyGate(): void {
             </div>
         </div>
     `;
+}
+
+function createPlayerCarMesh(): THREE.Group {
+    const car = new THREE.Group();
+    const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 0.9, 4.6),
+        new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3, metalness: 0.5 })
+    );
+    body.position.y = 0.65;
+    const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.75, 2.3),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 })
+    );
+    cabin.position.set(0, 1.4, -0.2);
+    car.add(body, cabin);
+    const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.25, 12);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+    for (const [wx, wz] of [[-1.15, 1.4], [1.15, 1.4], [-1.15, -1.4], [1.15, -1.4]]) {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.position.set(wx, 0.4, wz);
+        car.add(w);
+    }
+    return car;
 }
 
 function initGame(): void {
@@ -57,19 +81,26 @@ function initGame(): void {
     playerMesh.position.set(-35, 0, -22);
     scene.add(playerMesh);
 
+    const playerCarMesh = createPlayerCarMesh();
+    playerCarMesh.visible = false;
+    scene.add(playerCarMesh);
+
     let partnerMesh: THREE.Group | null = null;
     const childMeshes: THREE.Group[] = [];
-    let interiorGroup: THREE.Group | null = null;
+    let interior: InteriorBuildResult | null = null;
     let savedOutdoorPos = new THREE.Vector3(-35, 0, -22);
     let cameraMode: 'third' | 'first' | 'top' = 'third';
     let animTimer = 0;
+    let bedAnimTimer = 0;
+    let doorCooldown = 0;
+    let waiterTarget: THREE.Vector3 | null = null;
 
     const keys: Record<string, boolean> = {};
     window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
     window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
     const getNearBuilding = (): BuildingDef | null => {
-        if (interiorGroup) return null;
+        if (interior) return null;
         for (const b of buildings) {
             const dx = playerMesh.position.x - b.x;
             const dz = playerMesh.position.z - (b.z + b.depth / 2 + 2);
@@ -77,8 +108,6 @@ function initGame(): void {
         }
         return null;
     };
-
-    const isNearPartner = (): boolean => !!partnerMesh && playerMesh.position.distanceTo(partnerMesh.position) < 5;
 
     const syncChildrenMeshes = () => {
         while (childMeshes.length < stateMgr.state.children.length) {
@@ -97,20 +126,23 @@ function initGame(): void {
     };
 
     const enterInterior = (type: 'home' | 'restaurant') => {
-        if (interiorGroup) scene.remove(interiorGroup);
+        if (interior) scene.remove(interior.group);
         savedOutdoorPos.copy(playerMesh.position);
-        interiorGroup = buildInteriorRoom(type);
-        scene.add(interiorGroup);
+        interior = buildInteriorRoom(type);
+        scene.add(interior.group);
+        stateMgr.state.inCar = false;
         playerMesh.position.set(0, 0, 506);
         if (partnerMesh) partnerMesh.position.set(2, 0, 505);
-        hud.showToast(type === 'home' ? '🏠 Astusid koju sisse!' : '🍽️ Astusid restorani sisse!');
+        hud.showToast(type === 'home' ? '🏠 Astusid koju sisse! (Vajuta voodile)' : '🍽️ Astusid restorani! (Vajuta lauale)');
     };
 
     const exitInterior = () => {
-        if (interiorGroup) {
-            scene.remove(interiorGroup);
-            interiorGroup = null;
+        if (interior) {
+            scene.remove(interior.group);
+            interior = null;
         }
+        waiterTarget = null;
+        doorCooldown = 2.5;
         playerMesh.position.copy(savedOutdoorPos);
         if (partnerMesh) partnerMesh.position.set(savedOutdoorPos.x + 2.5, 0, savedOutdoorPos.z);
     };
@@ -119,16 +151,16 @@ function initGame(): void {
         modals.openPartnerMenu(stateMgr.state, (act) => {
             const res = stateMgr.interactWithPartner(act);
             hud.showToast(res.msg);
-            if (res.ok && (act === 'hug' || act === 'kiss') && partnerMesh) {
-                animTimer = 1.4;
-                partnerMesh.position.lerp(playerMesh.position, 0.7);
+            if (res.ok && (act === 'hug' || act === 'kiss' || act === 'hold_hands') && partnerMesh) {
+                animTimer = 1.6;
+                partnerMesh.position.lerp(playerMesh.position, 0.75);
             }
             syncChildrenMeshes();
         });
     };
 
     const handleBuildingInteract = () => {
-        if (interiorGroup) {
+        if (interior) {
             exitInterior();
             return;
         }
@@ -182,7 +214,6 @@ function initGame(): void {
     window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
         if (k === 'e') handleBuildingInteract();
-        if (k === 'f') handlePartnerMenu();
         if (k === 'v') hudCallbacks.onToggleCamera();
         if (k === 'c') hudCallbacks.onToggleCar();
     });
@@ -190,11 +221,45 @@ function initGame(): void {
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
     renderer.domElement.addEventListener('click', (e) => {
-        if (!partnerMesh) return;
         mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
-        if (raycaster.intersectObject(partnerMesh, true).length > 0) handlePartnerMenu();
+
+        if (partnerMesh && raycaster.intersectObject(partnerMesh, true).length > 0) {
+            handlePartnerMenu();
+            return;
+        }
+        if (interior?.bedMesh && raycaster.intersectObject(interior.bedMesh, true).length > 0) {
+            modals.openBedMenu({
+                onMakeBaby: () => {
+                    const res = stateMgr.interactWithPartner('intimate');
+                    hud.showToast(res.msg);
+                    if (res.ok && partnerMesh) {
+                        bedAnimTimer = 2.5;
+                        playerMesh.position.set(-7.6, 1.0, 494);
+                        partnerMesh.position.set(-6.4, 1.0, 494);
+                    }
+                },
+                onSleep: () => hud.showToast(stateMgr.sleepAtHome()),
+                onRest: () => hud.showToast(stateMgr.restAtHome()),
+            });
+            return;
+        }
+        if (interior && interior.tableMeshes.length > 0) {
+            const hits = raycaster.intersectObjects(interior.tableMeshes, true);
+            if (hits.length > 0) {
+                const tbl = hits[0].object;
+                playerMesh.position.set(tbl.position.x - 1.8, 0, 500 + tbl.position.z);
+                if (partnerMesh) partnerMesh.position.set(tbl.position.x + 1.8, 0, 500 + tbl.position.z);
+                waiterTarget = new THREE.Vector3(tbl.position.x, 0, tbl.position.z + 2.2);
+                hud.showToast('🧑‍🍳 Teener tuleb teie laua juurde...');
+                setTimeout(() => {
+                    modals.openWaiterMenu((name, price, hunger, aff) => {
+                        hud.showToast(stateMgr.orderRestaurantFood(name, price, hunger, aff).msg);
+                    });
+                }, 900);
+            }
+        }
     });
 
     window.addEventListener('resize', () => {
@@ -211,8 +276,23 @@ function initGame(): void {
 
         stateMgr.tick(dt);
         updateTrafficCars(cars, dt);
+        if (doorCooldown > 0) doorCooldown -= dt;
 
-        const speed = (stateMgr.state.inCar && !interiorGroup ? 42 : 18) * dt;
+        // Auto-enter Home or Restaurant when walking up to the door
+        if (!interior && doorCooldown <= 0) {
+            for (const b of buildings) {
+                if (b.type === 'home' || b.type === 'restaurant') {
+                    const dx = playerMesh.position.x - b.x;
+                    const dz = playerMesh.position.z - (b.z + b.depth / 2 + 1.5);
+                    if (Math.hypot(dx, dz) < 3.2) {
+                        enterInterior(b.type);
+                        break;
+                    }
+                }
+            }
+        }
+
+        const speed = (stateMgr.state.inCar && !interior ? 42 : 18) * dt;
         let mx = 0, mz = 0;
         if (keys['w'] || keys['arrowup']) mz -= 1;
         if (keys['s'] || keys['arrowdown']) mz += 1;
@@ -225,19 +305,50 @@ function initGame(): void {
             playerMesh.rotation.y = Math.atan2(mx, mz);
         }
 
-        if (animTimer > 0 && partnerMesh) {
+        // Visible 3D car around player
+        playerCarMesh.visible = stateMgr.state.inCar && !interior;
+        if (playerCarMesh.visible) {
+            playerCarMesh.position.copy(playerMesh.position);
+            playerCarMesh.rotation.y = playerMesh.rotation.y;
+        }
+
+        // Waiter walking animation
+        if (interior?.waiterMesh && waiterTarget) {
+            interior.waiterMesh.position.lerp(waiterTarget, dt * 2.5);
+        }
+
+        // Bed & Kiss/Hug animations
+        if (bedAnimTimer > 0 && partnerMesh) {
+            bedAnimTimer -= dt;
+            playerMesh.rotation.x = -Math.PI / 2;
+            partnerMesh.rotation.x = -Math.PI / 2;
+            playerMesh.position.y = 1.15 + Math.sin(bedAnimTimer * 10) * 0.08;
+            partnerMesh.position.y = 1.15 + Math.sin(bedAnimTimer * 10) * 0.08;
+            if (bedAnimTimer <= 0) {
+                playerMesh.rotation.x = 0;
+                partnerMesh.rotation.x = 0;
+                playerMesh.position.set(-4, 0, 495);
+                partnerMesh.position.set(-2, 0, 495);
+            }
+        } else if (animTimer > 0 && partnerMesh) {
             animTimer -= dt;
-            playerMesh.rotation.x = Math.sin(animTimer * 8) * 0.15;
-            partnerMesh.rotation.x = -Math.sin(animTimer * 8) * 0.15;
+            playerMesh.rotation.x = Math.sin(animTimer * 8) * 0.18;
+            partnerMesh.rotation.x = -Math.sin(animTimer * 8) * 0.18;
         } else {
             playerMesh.rotation.x = 0;
             if (partnerMesh) partnerMesh.rotation.x = 0;
         }
 
-        if (partnerMesh && animTimer <= 0 && partnerMesh.position.distanceTo(playerMesh.position) > 3.2) {
+        if (partnerMesh && animTimer <= 0 && bedAnimTimer <= 0 && partnerMesh.position.distanceTo(playerMesh.position) > 3.2) {
             partnerMesh.position.lerp(playerMesh.position, dt * 1.8);
         }
+
         childMeshes.forEach((cm, i) => {
+            const c = stateMgr.state.children[i];
+            if (c) {
+                const s = c.stage === 'baby' ? 0.38 : c.stage === 'toddler' ? 0.52 : c.stage === 'kid' ? 0.68 : c.stage === 'teen' ? 0.85 : 1.0;
+                cm.scale.setScalar(s);
+            }
             const target = new THREE.Vector3(playerMesh.position.x - 2 - i * 1.5, 0, playerMesh.position.z - 2);
             if (cm.position.distanceTo(target) > 1.5) cm.position.lerp(target, dt * 1.6);
         });
@@ -257,7 +368,7 @@ function initGame(): void {
             camera.lookAt(playerMesh.position.x, 0, playerMesh.position.z);
         }
 
-        hud.update(stateMgr.state, getNearBuilding()?.name ?? null, isNearPartner(), !!interiorGroup, playerMesh.position.x, playerMesh.position.z, hudCallbacks);
+        hud.update(stateMgr.state, getNearBuilding()?.name ?? null, false, !!interior, playerMesh.position.x, playerMesh.position.z, hudCallbacks);
         renderer.render(scene, camera);
     };
     requestAnimationFrame(animate);

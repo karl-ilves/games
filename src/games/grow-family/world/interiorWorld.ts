@@ -1,8 +1,16 @@
 import * as THREE from 'three';
+import { createCharacterMesh } from '../models/characterModel';
 
-export function buildInteriorRoom(type: 'home' | 'restaurant'): THREE.Group {
+export interface InteriorBuildResult {
+    group: THREE.Group;
+    bedMesh: THREE.Mesh | null;
+    tableMeshes: THREE.Mesh[];
+    waiterMesh: THREE.Group | null;
+}
+
+export function buildInteriorRoom(type: 'home' | 'restaurant'): InteriorBuildResult {
     const group = new THREE.Group();
-    group.position.set(0, 0, 500); // Separate interior zone far from city
+    group.position.set(0, 0, 500);
 
     const floorColor = type === 'home' ? 0xd6b88d : 0x4a2525;
     const wallColor = type === 'home' ? 0xfef3c7 : 0x7f1d1d;
@@ -24,28 +32,33 @@ export function buildInteriorRoom(type: 'home' | 'restaurant'): THREE.Group {
     rightWall.position.set(12, 3.5, 0);
     group.add(backWall, leftWall, rightWall);
 
+    let bedMesh: THREE.Mesh | null = null;
+    const tableMeshes: THREE.Mesh[] = [];
+    let waiterMesh: THREE.Group | null = null;
+
     if (type === 'home') {
-        // Bed
-        const bed = new THREE.Mesh(
-            new THREE.BoxGeometry(4, 1, 5),
+        bedMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(4.2, 1.0, 5.2),
             new THREE.MeshStandardMaterial({ color: 0x3b82f6 })
         );
-        bed.position.set(-7, 0.5, -6);
-        // Table
+        bedMesh.position.set(-7, 0.5, -6);
+        const pillow = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 0.35, 1.1),
+            new THREE.MeshStandardMaterial({ color: 0xffffff })
+        );
+        pillow.position.set(-7, 1.1, -7.8);
         const table = new THREE.Mesh(
             new THREE.BoxGeometry(3.5, 1.2, 2.2),
             new THREE.MeshStandardMaterial({ color: 0x78350f })
         );
         table.position.set(4, 0.6, -4);
-        // Sofa
         const sofa = new THREE.Mesh(
             new THREE.BoxGeometry(4.5, 1.3, 2),
             new THREE.MeshStandardMaterial({ color: 0x10b981 })
         );
         sofa.position.set(4, 0.65, 2);
-        group.add(bed, table, sofa);
+        group.add(bedMesh, pillow, table, sofa);
     } else {
-        // Restaurant tables with candles
         for (const [tx, tz] of [[-5, -4], [5, -4], [-5, 3], [5, 3]]) {
             const tbl = new THREE.Mesh(
                 new THREE.CylinderGeometry(1.4, 1.4, 1.1, 16),
@@ -58,8 +71,12 @@ export function buildInteriorRoom(type: 'home' | 'restaurant'): THREE.Group {
             );
             candle.position.set(tx, 1.3, tz);
             group.add(tbl, candle);
+            tableMeshes.push(tbl);
         }
+        waiterMesh = createCharacterMesh({ shirtColor: 0xffffff, pantsColor: 0x111827, hairColor: 0x1c1917 });
+        waiterMesh.position.set(0, 0, -8);
+        group.add(waiterMesh);
     }
 
-    return group;
+    return { group, bedMesh, tableMeshes, waiterMesh };
 }

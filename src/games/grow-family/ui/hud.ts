@@ -128,7 +128,7 @@ export class FamilyHud {
             }
         }
 
-        if (insideInterior || nearBuildingName || nearPartner) {
+        if (insideInterior || nearBuildingName) {
             this.promptEl.style.display = 'flex';
             this.promptEl.innerHTML = '';
             if (insideInterior) {
@@ -139,17 +139,10 @@ export class FamilyHud {
                 this.promptEl.appendChild(exBtn);
             } else if (nearBuildingName) {
                 const bBtn = document.createElement('button');
-                bBtn.textContent = `🚪 Sisene: ${nearBuildingName} (E)`;
+                bBtn.textContent = `🚪 ${nearBuildingName} (E)`;
                 bBtn.style.cssText = 'background:#2563eb; color:#fff; border:none; padding:12px 20px; border-radius:12px; font-weight:800; cursor:pointer;';
                 bBtn.onclick = callbacks.onInteractBuilding;
                 this.promptEl.appendChild(bBtn);
-            }
-            if (nearPartner && state.partner) {
-                const pBtn = document.createElement('button');
-                pBtn.textContent = `❤️ Suhtle: ${state.partner.name} (F)`;
-                pBtn.style.cssText = 'background:#db2777; color:#fff; border:none; padding:12px 20px; border-radius:12px; font-weight:800; cursor:pointer;';
-                pBtn.onclick = callbacks.onInteractPartner;
-                this.promptEl.appendChild(pBtn);
             }
         } else {
             this.promptEl.style.display = 'none';

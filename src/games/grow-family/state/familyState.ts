@@ -61,9 +61,21 @@ export class FamilyStateManager {
         return `Kutsusid ${profile.name} kohtingule! Minge koos Restorani "Bella" või rääkige omavahel.`;
     }
 
-    public interactWithPartner(action: 'hug' | 'kiss' | 'date_dinner' | 'become_bf_gf' | 'marry' | 'intimate'): { ok: boolean; msg: string } {
+    public interactWithPartner(action: 'hug' | 'kiss' | 'talk' | 'hold_hands' | 'date_dinner' | 'become_bf_gf' | 'marry' | 'intimate'): { ok: boolean; msg: string } {
         const p = this.state.partner;
         if (!p) return { ok: false, msg: 'Sul pole veel kaaslast! Ava Telefon -> Dating App.' };
+
+        if (action === 'talk') {
+            p.affection = Math.min(100, p.affection + 8);
+            this.state.playerNeeds.happiness = Math.min(100, this.state.playerNeeds.happiness + 8);
+            return { ok: true, msg: `Rääkisid ${p.name}ga toredast päevast! 💬 (Lähedus: ${p.affection}%)` };
+        }
+
+        if (action === 'hold_hands') {
+            p.affection = Math.min(100, p.affection + 12);
+            this.state.playerNeeds.happiness = Math.min(100, this.state.playerNeeds.happiness + 12);
+            return { ok: true, msg: `Hoiate ${p.name}ga käest kinni! 🤝❤️ (Lähedus: ${p.affection}%)` };
+        }
 
         if (action === 'hug') {
             p.affection = Math.min(100, p.affection + 10);
@@ -211,5 +223,22 @@ export class FamilyStateManager {
         this.state.day += 1;
         this.advanceChildrenAge();
         return `😴 Magasid hästi! Algas uus päev (${this.state.day}. päev).`;
+    }
+
+    public restAtHome(): string {
+        this.state.playerNeeds.energy = Math.min(100, this.state.playerNeeds.energy + 35);
+        this.state.playerNeeds.happiness = Math.min(100, this.state.playerNeeds.happiness + 10);
+        return '🛋️ Puhkasid voodis (+35% energia, +10% õnn).';
+    }
+
+    public orderRestaurantFood(name: string, price: number, hunger: number, affection: number): { ok: boolean; msg: string } {
+        if (this.state.money < price) return { ok: false, msg: `Pole piisavalt raha (vaja ${price}€).` };
+        this.state.money -= price;
+        this.state.playerNeeds.hunger = Math.min(100, this.state.playerNeeds.hunger + hunger);
+        this.state.playerNeeds.happiness = Math.min(100, this.state.playerNeeds.happiness + 15);
+        if (this.state.partner) {
+            this.state.partner.affection = Math.min(100, this.state.partner.affection + affection);
+        }
+        return { ok: true, msg: `🍽️ Tellisite: ${name}! (+${hunger}% nälg${this.state.partner ? `, +${affection}% lähedus` : ''})` };
     }
 }
