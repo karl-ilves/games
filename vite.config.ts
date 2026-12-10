@@ -10,6 +10,10 @@ export default defineConfig({
         metro: resolve(__dirname, 'games/metro/index.html'),
         breakout: resolve(__dirname, 'games/breakout/index.html'),
         snake: resolve(__dirname, 'games/snake/index.html')
+      },
+      output: {
+        entryFileNames: 'assets/[name]-v3-[hash].js',
+        chunkFileNames: 'assets/[name]-v3-[hash].js'
       }
     }
   }
