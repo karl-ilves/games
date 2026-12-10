@@ -70,15 +70,19 @@
             padding: 12px 24px; font-size: 1rem; cursor: pointer;
         }
         .touch-controls {
-            display: none; gap: 8px; margin-top: 12px;
+            display: none; gap: 8px; margin-top: 10px; flex-wrap: wrap; justify-content: center;
         }
         .t-btn {
-            background: rgba(255,255,255,0.1); border: 1px solid rgba(0, 242, 254, 0.3);
-            color: #fff; border-radius: 10px; padding: 12px 16px; font-size: 1.1rem; font-weight: 700;
+            background: rgba(0, 242, 254, 0.14); border: 1.5px solid rgba(0, 242, 254, 0.45);
+            color: #fff; border-radius: 12px; min-width: 48px; height: 48px;
+            padding: 0 12px; font-size: 1.25rem; font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+            touch-action: manipulation;
         }
-        @media (max-width: 640px) {
+        @media (max-width: 900px), (hover: none) and (pointer: coarse) {
             .touch-controls { display: flex; }
-            .side-col { width: 82px; }
+            .side-col { width: 76px; }
+            #tetris-board { max-height: 56vh; width: auto; height: auto; }
         }
     </style>
 </head>
