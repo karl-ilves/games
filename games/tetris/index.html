@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, notranslate, noimageindex">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🧱 Tetris - Playard Games</title>
+    <link rel="icon" type="image/svg+xml" href="../../assets/playard_logo.svg">
+    <script>
+        if (window.self === window.top && !navigator.webdriver && !window.location.search.includes('test=1')) {
+            window.location.replace('/');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top, #0d1628 0%, #05080f 100%);
+            color: #e2e8f0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .topbar {
+            position: fixed; top: 0; left: 0; right: 0; height: 52px;
+            background: rgba(10, 14, 24, 0.9);
+            border-bottom: 1px solid rgba(0, 242, 254, 0.25);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 16px; z-index: 50;
+        }
+        .topbar-title { font-weight: 800; font-size: 1.05rem; color: #00f2fe; letter-spacing: 1px; }
+        .topbar-actions { display: flex; gap: 8px; }
+        .icon-btn {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+            color: #fff; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.9rem;
+        }
+        .game-wrap {
+            display: flex; gap: 16px; align-items: flex-start; margin-top: 48px;
+        }
+        .side-col {
+            display: flex; flex-direction: column; gap: 12px; width: 105px;
+        }
+        .panel {
+            background: rgba(13, 19, 33, 0.85);
+            border: 1px solid rgba(0, 242, 254, 0.22);
+            border-radius: 12px; padding: 10px; text-align: center;
+        }
+        .panel-label { font-size: 0.7rem; text-transform: uppercase; color: #94a3b8; letter-spacing: 1px; margin-bottom: 4px; }
+        .panel-val { font-size: 1.2rem; font-weight: 800; color: #00f2fe; }
+        .board-wrap {
+            position: relative;
+            border: 2px solid rgba(0, 242, 254, 0.45);
+            border-radius: 10px;
+            box-shadow: 0 0 28px rgba(0, 242, 254, 0.18);
+            overflow: hidden;
+        }
+        #tetris-board { display: block; background: #070b14; }
+        #game-overlay {
+            position: absolute; inset: 0;
+            background: rgba(5, 8, 15, 0.86);
+            backdrop-filter: blur(6px);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 20px; z-index: 20;
+        }
+        #overlay-title { font-size: 1.8rem; font-weight: 900; color: #00f2fe; margin-bottom: 8px; }
+        #overlay-sub { font-size: 0.9rem; color: #cbd5e1; margin-bottom: 18px; }
+        #btn-start {
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #05080f; font-weight: 800; border: none; border-radius: 10px;
+            padding: 12px 24px; font-size: 1rem; cursor: pointer;
+        }
+        .touch-controls {
+            display: none; gap: 8px; margin-top: 12px;
+        }
+        .t-btn {
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(0, 242, 254, 0.3);
+            color: #fff; border-radius: 10px; padding: 12px 16px; font-size: 1.1rem; font-weight: 700;
+        }
+        @media (max-width: 640px) {
+            .touch-controls { display: flex; }
+            .side-col { width: 82px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="topbar-title">🧱 TETRIS</div>
+        <div class="topbar-actions">
+            <button id="btn-pause" class="icon-btn" title="Paus">⏸️</button>
+            <button id="btn-mute" class="icon-btn" title="Heli">🔊</button>
+        </div>
+    </div>
+
+    <div class="game-wrap">
+        <div class="side-col">
+            <div class="panel">
+                <div class="panel-label">HOIA (C)</div>
+                <canvas id="hold-canvas" width="76" height="64"></canvas>
+            </div>
+            <div class="panel">
+                <div class="panel-label">SKOOR</div>
+                <div id="hud-score" class="panel-val">0</div>
+            </div>
+            <div class="panel">
+                <div class="panel-label">REKORD</div>
+                <div id="hud-high" class="panel-val">0</div>
+            </div>
+        </div>
+
+        <div class="board-wrap">
+            <canvas id="tetris-board"></canvas>
+            <div id="game-overlay">
+                <div id="overlay-title">TETRIS</div>
+                <div id="overlay-sub">Klassikaline neoon-Tetris Playardis</div>
+                <button id="btn-start">ALUSTA MÄNGU</button>
+            </div>
+        </div>
+
+        <div class="side-col">
+            <div class="panel">
+                <div class="panel-label">JÄRGMINE</div>
+                <canvas id="next-canvas-1" width="76" height="64"></canvas>
+                <canvas id="next-canvas-2" width="76" height="56"></canvas>
+            </div>
+            <div class="panel">
+                <div class="panel-label">READ</div>
+                <div id="hud-lines" class="panel-val">0</div>
+            </div>
+            <div class="panel">
+                <div class="panel-label">TASE</div>
+                <div id="hud-level" class="panel-val">1</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="touch-controls">
+        <button id="btn-left" class="t-btn">◀</button>
+        <button id="btn-rotate" class="t-btn">↻</button>
+        <button id="btn-down" class="t-btn">▼</button>
+        <button id="btn-drop" class="t-btn">⤓</button>
+        <button id="btn-hold" class="t-btn">H</button>
+        <button id="btn-right" class="t-btn">▶</button>
+    </div>
+
+    <script type="module" src="/src/games/tetris/main.ts"></script>
+</body>
+</html>

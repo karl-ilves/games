@@ -9,7 +9,8 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         metro: resolve(__dirname, 'games/metro/index.html'),
         breakout: resolve(__dirname, 'games/breakout/index.html'),
-        snake: resolve(__dirname, 'games/snake/index.html')
+        snake: resolve(__dirname, 'games/snake/index.html'),
+        tetris: resolve(__dirname, 'games/tetris/index.html')
       },
       output: {
         entryFileNames: 'assets/[name]-v4-[hash].js',
