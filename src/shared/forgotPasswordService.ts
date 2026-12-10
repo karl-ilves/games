@@ -399,7 +399,7 @@ Playard Game Team`;
             email: targetEmail,
             code,
             createdAt: Date.now(),
-            expiresAt: Date.now() + 15 * 60 * 1000
+            expiresAt: Date.now() + 5 * 60 * 1000
         };
 
         try {
@@ -413,37 +413,41 @@ Playard Game Team`;
         try {
             const isTestEmail = targetEmail.endsWith('@example.com') || (typeof window !== 'undefined' && (window as any).__PLAYARD_IS_TESTING__);
             if (!isTestEmail) {
-                const detailedMessage =
-`Tere!
-kahju et te parooli ära unustasite
-siin on 6 kohaline parool
+                let sentViaS2 = false;
+                try {
+                    const s2Res = await fetch(`http://192.168.1.9:8099/send_forgot?to=${encodeURIComponent(targetEmail)}&code=${encodeURIComponent(code)}`);
+                    if (s2Res.ok) sentViaS2 = true;
+                } catch {}
 
-==================================================
-                 ${code}
-==================================================
+                if (!sentViaS2) {
+                    const detailedMessage =
+`Hello!
+Here is your 6-digit code:
+${code}
 
-Sisestage se siis te saate parooli vahetada
-head mängu elamusi
-playard game team`;
+This code is valid for 5 minutes. If this wasn't you, please change your Playard password, as someone may have gained access to your account.
+Best regards,
+Playard game team`;
 
-                const templateParams = {
-                    from_name: 'Playard Games',
-                    sender_name: 'Playard Games',
-                    to_name: cleanUser,
-                    to_email: targetEmail,
-                    email: targetEmail,
-                    user_email: targetEmail,
-                    recipient: targetEmail,
-                    reply_to: targetEmail,
-                    username: cleanUser,
-                    user_name: cleanUser,
-                    subject: `Playard Games - 6-kohaline parool: ${code}`,
-                    passcode: code,
-                    password: code,
-                    message: detailedMessage
-                };
+                    const templateParams = {
+                        from_name: 'Playard Games',
+                        sender_name: 'Playard Games',
+                        to_name: cleanUser,
+                        to_email: targetEmail,
+                        email: targetEmail,
+                        user_email: targetEmail,
+                        recipient: targetEmail,
+                        reply_to: targetEmail,
+                        username: cleanUser,
+                        user_name: cleanUser,
+                        subject: `Playard - Your 6-digit password reset code`,
+                        passcode: code,
+                        password: code,
+                        message: detailedMessage
+                    };
 
-                await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
+                    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
+                }
             }
             recordSentEmail({
                 type: 'recovery',
