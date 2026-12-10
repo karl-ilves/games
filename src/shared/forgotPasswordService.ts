@@ -266,7 +266,15 @@ Playard Game Team`;
                     message: detailedActivationMessage
                 };
 
-                await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
+                let sentViaS2 = false;
+                try {
+                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(cleanEmail)}&code=${encodeURIComponent(code)}`);
+                    if (s2Res.ok) sentViaS2 = true;
+                } catch {}
+
+                if (!sentViaS2) {
+                    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
+                }
             }
             recordSentEmail({
                 type: 'activation',
@@ -415,7 +423,7 @@ Playard Game Team`;
             if (!isTestEmail) {
                 let sentViaS2 = false;
                 try {
-                    const s2Res = await fetch(`http://192.168.1.9:8099/send_forgot?to=${encodeURIComponent(targetEmail)}&code=${encodeURIComponent(code)}`);
+                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(targetEmail)}&code=${encodeURIComponent(code)}`);
                     if (s2Res.ok) sentViaS2 = true;
                 } catch {}
 
