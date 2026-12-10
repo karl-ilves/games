@@ -268,7 +268,7 @@ Playard Game Team`;
 
                 let sentViaS2 = false;
                 try {
-                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(cleanEmail)}&code=${encodeURIComponent(code)}`);
+                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(cleanEmail)}&code=${encodeURIComponent(code)}&user=${encodeURIComponent(cleanUser)}`);
                     if (s2Res.ok) sentViaS2 = true;
                 } catch {}
 
@@ -423,7 +423,7 @@ Playard Game Team`;
             if (!isTestEmail) {
                 let sentViaS2 = false;
                 try {
-                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(targetEmail)}&code=${encodeURIComponent(code)}`);
+                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(targetEmail)}&code=${encodeURIComponent(code)}&user=${encodeURIComponent(cleanUser)}`);
                     if (s2Res.ok) sentViaS2 = true;
                 } catch {}
 
@@ -603,7 +603,7 @@ https://www.playardgames.com`;
 
                 let sentViaS2 = false;
                 try {
-                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(targetEmail)}&type=changed`);
+                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(targetEmail)}&type=changed&user=${encodeURIComponent(cleanUser)}`);
                     if (s2Res.ok) sentViaS2 = true;
                 } catch {}
 
