@@ -13,6 +13,7 @@ import { renderCommunityGames, renderDatabaseGamesList } from './hub/communityGa
 import { updateAdminControlsVisibility, setupAdminPanel } from './hub/adminPanel';
 import { setupOwnerPanel } from './hub/ownerPanel';
 import { setupModals } from './hub/modals';
+import { initSettingsModal } from './hub/settingsModal';
 import { setupIcons } from './hub/icons';
 import { setupGamePreviewModal } from './hub/gamePreviewModal';
 import { setupAdRewardModal } from './hub/adReward';
@@ -39,6 +40,7 @@ initGamesSearch();
 setupAgeRestrictionModal();
 setupIcons();
 setupModals();
+initSettingsModal();
 setupAdRewardModal();
 setupAdminPanel();
 setupOwnerPanel();
