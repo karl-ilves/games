@@ -12,8 +12,8 @@ export default defineConfig({
         snake: resolve(__dirname, 'games/snake/index.html')
       },
       output: {
-        entryFileNames: 'assets/[name]-v3-[hash].js',
-        chunkFileNames: 'assets/[name]-v3-[hash].js'
+        entryFileNames: 'assets/[name]-v4-[hash].js',
+        chunkFileNames: 'assets/[name]-v4-[hash].js'
       }
     }
   }
