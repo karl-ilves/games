@@ -601,7 +601,15 @@ https://www.playardgames.com`;
                     message: detailedSecurityMessage
                 };
 
-                await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_SECURITY_ALERT_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
+                let sentViaS2 = false;
+                try {
+                    const s2Res = await fetch(`/api/send_forgot?to=${encodeURIComponent(targetEmail)}&type=changed`);
+                    if (s2Res.ok) sentViaS2 = true;
+                } catch {}
+
+                if (!sentViaS2) {
+                    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_SECURITY_ALERT_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
+                }
             }
             recordSentEmail({
                 type: 'security_alert',
