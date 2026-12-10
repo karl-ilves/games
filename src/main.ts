@@ -30,7 +30,7 @@ export {
     forgotPasswordService
 };
 
-console.log("Playard Hub & Platform Loaded.");
+console.log("Playard Hub & Platform Loaded v2.");
 initAuth();
 initGamesSearch();
 (window as any).yardService = yardService;
