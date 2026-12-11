@@ -79,7 +79,7 @@
             display: flex; align-items: center; justify-content: center;
             touch-action: manipulation;
         }
-        @media (max-width: 900px), (hover: none) and (pointer: coarse) {
+        @media (max-width: 1200px), (pointer: coarse) {
             body, html { height: 100dvh; width: 100vw; justify-content: space-between; }
             .game-wrap {
                 flex: 1; width: 100%; margin-top: 52px; padding: 4px 6px;
@@ -89,17 +89,18 @@
                 display: flex; width: 100%; padding: 4px 8px calc(env(safe-area-inset-bottom, 6px) + 6px);
                 margin-top: 0; gap: 6px;
             }
-            .t-btn { flex: 1; max-width: 60px; height: 48px; }
-            .side-col { width: 66px; gap: 6px; }
+            .t-btn { flex: 1; max-width: 68px; height: 50px; }
+            .side-col { width: 72px; gap: 6px; }
             .panel { padding: 6px 4px; }
             .panel-val { font-size: 1rem; }
             #tetris-board {
-                height: calc(100dvh - 126px);
-                max-height: calc(100dvh - 126px);
+                height: calc(100dvh - 132px);
+                max-height: calc(100dvh - 132px);
                 width: auto;
-                max-width: calc(100vw - 152px);
+                max-width: calc(100vw - 164px);
             }
         }
+        body.is-touch .touch-controls { display: flex; }
     </style>
 </head>
 <body>
@@ -162,6 +163,11 @@
         <button id="btn-right" class="t-btn">▶</button>
     </div>
 
+    <script>
+        if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+            document.body.classList.add('is-touch');
+        }
+    </script>
     <script type="module" src="/src/games/tetris/main.ts"></script>
 </body>
 </html>
