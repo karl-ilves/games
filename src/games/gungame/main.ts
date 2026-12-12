@@ -588,6 +588,7 @@ export function startGunGame(): () => void {
 
         syncBotTeamVisuals(bots, state.activeGameMode, state.localTeam);
         multiplayer.syncRemoteTeamVisuals(state.activeGameMode === 'team', state.localTeam);
+        multiplayer.updateRemoteAnimations(dt);
 
         state.leaderboard = [
             { name: localName, kills: state.playerKills, isLocal: true },
@@ -607,7 +608,19 @@ export function startGunGame(): () => void {
             camera.rotation.x = pitch;
         }
 
-        void multiplayer.trackLocal(state.mode, playerPos, localRig.rootGroup.rotation.y, state.playerWeaponIndex, state.playerHp, true, state.localTeam);
+        const localMoving = Math.hypot(inp.moveX, inp.moveZ) > 0.05;
+        void multiplayer.trackLocal(
+            state.mode,
+            playerPos,
+            localRig.rootGroup.rotation.y,
+            state.playerWeaponIndex,
+            state.playerHp,
+            true,
+            state.localTeam,
+            pitch,
+            state.isReloading,
+            localMoving,
+        );
 
         effects.update(dt);
         hud.update(state, dt);

@@ -73,9 +73,12 @@ export interface RemotePlayerState {
     y: number;
     z: number;
     yaw: number;
+    pitch?: number;
     weaponIndex: number;
     hp: number;
     alive: boolean;
+    isReloading?: boolean;
+    isMoving?: boolean;
     team?: TeamId;
     avatarConfig?: AvatarConfig;
 }

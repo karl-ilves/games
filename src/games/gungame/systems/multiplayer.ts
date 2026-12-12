@@ -3,13 +3,19 @@ import { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../../../lib/supabase';
 import { AvatarRig } from '../../../shared/avatar/AvatarRig';
 import { AvatarConfig } from '../../../shared/avatar/types';
-import { MAX_SERVER_PLAYERS } from '../catalog';
+import { MAX_SERVER_PLAYERS, WEAPON_CATALOG } from '../catalog';
+import { buildViewWeapon } from '../models/weaponModels';
 import { GameMode, RemotePlayerState } from '../types';
 
 export interface RemotePlayerEntity {
     state: RemotePlayerState;
     rig: AvatarRig;
     nameSprite: THREE.Sprite;
+    weaponMesh: THREE.Group;
+    weaponIndex: number;
+    walkPhase: number;
+    reloadPhase: number;
+    targetPos: THREE.Vector3;
 }
 
 export class GunGameMultiplayer {
@@ -198,8 +204,21 @@ export class GunGameMultiplayer {
         this.onPlayerCountChange(Math.max(1, activeIds.size));
     }
 
+    private attachWeaponToRig(rig: AvatarRig, weaponIndex: number): THREE.Group {
+        const w = WEAPON_CATALOG[weaponIndex] ?? WEAPON_CATALOG[0];
+        const weaponMesh = buildViewWeapon(w);
+        weaponMesh.scale.setScalar(1.35);
+        // Arm points down (-Y); when rightArm.rotation.x = -PI/2, arm points forward (+Z).
+        // Weapon points -Z in local space, so rotating X by -PI/2 aligns barrel with +Z when arm is raised!
+        weaponMesh.rotation.set(-Math.PI / 2, Math.PI, 0);
+        weaponMesh.position.set(0, -0.58, 0.08);
+        rig.bones.rightArm.add(weaponMesh);
+        return weaponMesh;
+    }
+
     private upsertRemotePlayer(data: RemotePlayerState): void {
         let entity = this.remotePlayers.get(data.id);
+        const wIdx = Math.max(0, Math.min(WEAPON_CATALOG.length - 1, data.weaponIndex ?? 0));
         if (!entity) {
             const rig = new AvatarRig(data.avatarConfig);
             rig.rootGroup.scale.setScalar(0.68);
@@ -218,15 +237,89 @@ export class GunGameMultiplayer {
             rig.rootGroup.add(teamSquare);
             rig.rootGroup.userData.teamSquare = teamSquare;
 
+            const weaponMesh = this.attachWeaponToRig(rig, wIdx);
+            weaponMesh.visible = data.mode === 'arena';
+
             this.scene.add(rig.rootGroup);
 
-            entity = { state: { ...data }, rig, nameSprite };
+            entity = {
+                state: { ...data },
+                rig,
+                nameSprite,
+                weaponMesh,
+                weaponIndex: wIdx,
+                walkPhase: 0,
+                reloadPhase: 0,
+                targetPos: new THREE.Vector3(data.x, data.y, data.z),
+            };
             this.remotePlayers.set(data.id, entity);
         } else {
             entity.state = { ...data };
-            entity.rig.rootGroup.position.set(data.x, data.y, data.z);
+            entity.targetPos.set(data.x, data.y, data.z);
             entity.rig.rootGroup.rotation.y = data.yaw;
             entity.rig.rootGroup.visible = data.alive;
+            if (wIdx !== entity.weaponIndex) {
+                entity.rig.bones.rightArm.remove(entity.weaponMesh);
+                entity.weaponMesh = this.attachWeaponToRig(entity.rig, wIdx);
+                entity.weaponIndex = wIdx;
+            }
+            entity.weaponMesh.visible = data.mode === 'arena';
+        }
+    }
+
+    public updateRemoteAnimations(dt: number): void {
+        for (const entity of this.remotePlayers.values()) {
+            const { rig, state, targetPos, weaponMesh } = entity;
+            const prevPos = rig.rootGroup.position;
+            const moveDist = prevPos.distanceTo(targetPos);
+            rig.rootGroup.position.lerp(targetPos, Math.min(1, dt * 16));
+
+            const moving = state.isMoving || moveDist > 0.03;
+            if (moving) {
+                entity.walkPhase += dt * 11;
+                const swing = Math.sin(entity.walkPhase) * 0.65;
+                rig.bones.leftLeg.rotation.x = swing;
+                rig.bones.rightLeg.rotation.x = -swing;
+                rig.bones.hips.position.y = Math.abs(Math.cos(entity.walkPhase)) * 0.06;
+                if (state.mode !== 'arena') {
+                    rig.bones.leftArm.rotation.x = -swing * 0.55;
+                    rig.bones.rightArm.rotation.x = swing * 0.55;
+                }
+            } else {
+                rig.bones.leftLeg.rotation.x *= 0.8;
+                rig.bones.rightLeg.rotation.x *= 0.8;
+                rig.bones.hips.position.y *= 0.8;
+                if (state.mode !== 'arena') {
+                    rig.bones.leftArm.rotation.x *= 0.8;
+                    rig.bones.rightArm.rotation.x *= 0.8;
+                }
+            }
+
+            if (state.mode === 'arena') {
+                const pitch = state.pitch ?? 0;
+                rig.bones.head.rotation.x = -pitch * 0.6;
+                if (state.isReloading) {
+                    entity.reloadPhase += dt * 7;
+                    const tilt = Math.sin(entity.reloadPhase) * 0.45;
+                    rig.bones.rightArm.rotation.x = -Math.PI / 2 + 0.45 + tilt * 0.4;
+                    rig.bones.rightArm.rotation.z = 0.35;
+                    rig.bones.leftArm.rotation.x = -Math.PI / 2 + 0.35 - tilt * 0.5;
+                    const mag = weaponMesh.userData.magazine as THREE.Group | undefined;
+                    const baseY = (weaponMesh.userData.magBaseY as number | undefined) ?? -0.055;
+                    if (mag) mag.position.y = baseY - Math.abs(Math.sin(entity.reloadPhase)) * 0.22;
+                } else {
+                    entity.reloadPhase = 0;
+                    rig.bones.rightArm.rotation.x = -Math.PI / 2 - pitch;
+                    rig.bones.rightArm.rotation.z = 0;
+                    rig.bones.leftArm.rotation.x = -Math.PI / 2 * 0.82 - pitch * 0.8;
+                    const mag = weaponMesh.userData.magazine as THREE.Group | undefined;
+                    const baseY = (weaponMesh.userData.magBaseY as number | undefined) ?? -0.055;
+                    if (mag) mag.position.y = baseY;
+                }
+            } else {
+                rig.bones.head.rotation.x = 0;
+                rig.bones.rightArm.rotation.z = 0;
+            }
         }
     }
 
@@ -247,6 +340,9 @@ export class GunGameMultiplayer {
         hp: number,
         alive: boolean,
         team?: 'blue' | 'red',
+        pitch = 0,
+        isReloading = false,
+        isMoving = false,
     ): void {
         if (!this.channel || !this.isSubscribed) return;
         const now = performance.now();
@@ -261,9 +357,12 @@ export class GunGameMultiplayer {
             y: pos.y,
             z: pos.z,
             yaw,
+            pitch,
             weaponIndex,
             hp,
             alive,
+            isReloading,
+            isMoving,
             team,
             avatarConfig: this.localAvatarConfig,
         };
