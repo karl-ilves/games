@@ -108,42 +108,36 @@ export async function requestOwnerLoginApproval(
     const yesUrl = `${origin}/?owner_auth=${encodeURIComponent(reqId)}&decision=yes`;
     const noUrl = `${origin}/?owner_auth=${encodeURIComponent(reqId)}&decision=no`;
 
-    // Send email via s.2 (/api/send_forgot with type=owner_login) or EmailJS fallback
-    let sentViaS2 = false;
+    // Send email via EmailJS (guaranteed delivery) and also notify s.2 if supported
     try {
-        const res = await fetch(
-            `/api/send_forgot?to=${encodeURIComponent(OWNER_APPROVAL_EMAIL)}&type=owner_login&user=${encodeURIComponent('Playard Owner')}&yes_url=${encodeURIComponent(yesUrl)}&no_url=${encodeURIComponent(noUrl)}`,
+        await emailjs.send(
+            EMAILJS_SERVICE_ID,
+            EMAILJS_TEMPLATE_ID,
+            {
+                from_name: 'Playard Games',
+                sender_name: 'Playard Games',
+                to_name: 'Playard Owner',
+                to_email: OWNER_APPROVAL_EMAIL,
+                email: OWNER_APPROVAL_EMAIL,
+                user_email: OWNER_APPROVAL_EMAIL,
+                recipient: OWNER_APPROVAL_EMAIL,
+                reply_to: OWNER_APPROVAL_EMAIL,
+                username: 'Playard Owner',
+                user_name: 'Playard Owner',
+                subject: 'Playard Owner Login Approval (YES / NO)',
+                passcode: 'YES / NO',
+                password: 'YES / NO',
+                message: `Someone is trying to log in as Playard Owner.\n\nClick YES to allow login:\n${yesUrl}\n\nClick NO to block login:\n${noUrl}`,
+            },
+            EMAILJS_PUBLIC_KEY,
         );
-        if (res.ok) sentViaS2 = true;
-    } catch {
-        // Fallback below
+    } catch (e) {
+        console.warn('EmailJS owner approval error:', e);
     }
 
-    if (!sentViaS2) {
-        try {
-            await emailjs.send(
-                EMAILJS_SERVICE_ID,
-                EMAILJS_TEMPLATE_ID,
-                {
-                    from_name: 'Playard Games',
-                    sender_name: 'Playard Games',
-                    to_name: 'Playard Owner',
-                    to_email: OWNER_APPROVAL_EMAIL,
-                    email: OWNER_APPROVAL_EMAIL,
-                    user_email: OWNER_APPROVAL_EMAIL,
-                    recipient: OWNER_APPROVAL_EMAIL,
-                    reply_to: OWNER_APPROVAL_EMAIL,
-                    username: 'Playard Owner',
-                    subject: 'Playard Owner Login Approval (YES / NO)',
-                    passcode: 'APPROVE',
-                    message: `Someone is logging in as Playard Owner.\n\nClick YES to approve:\n${yesUrl}\n\nClick NO to deny:\n${noUrl}`,
-                },
-                EMAILJS_PUBLIC_KEY,
-            );
-        } catch (e) {
-            console.warn('EmailJS owner approval fallback error:', e);
-        }
-    }
+    fetch(
+        `/api/send_forgot?to=${encodeURIComponent(OWNER_APPROVAL_EMAIL)}&type=owner_login&code=APPROVE&user=${encodeURIComponent('Playard Owner')}&yes_url=${encodeURIComponent(yesUrl)}&no_url=${encodeURIComponent(noUrl)}`,
+    ).catch(() => {});
 
     onStatus(`Check ${OWNER_APPROVAL_EMAIL} and click YES or NO...`, 'info');
 
