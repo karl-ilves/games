@@ -372,11 +372,13 @@ export function startGunGame(): () => void {
                     camera.getWorldPosition(camOrigin);
                     camera.getWorldDirection(camDir);
                     const ray = new THREE.Raycaster(camOrigin, camDir, 0.5, 90);
+                    ray.camera = camera;
+                    const isTeam = state.activeGameMode === 'team';
                     const targets = [
-                        ...bots.filter((b) => b.enabled && b.state.alive && !b.state.dying).map((b) => b.mesh),
-                        ...multiplayer.getRemoteList().filter((r) => r.state.alive && r.state.mode === 'arena').map((r) => r.rig.rootGroup),
+                        ...bots.filter((b) => b.enabled && b.state.alive && !b.state.dying && (!isTeam || b.state.team !== state.localTeam)).map((b) => b.mesh),
+                        ...multiplayer.getRemoteList().filter((r) => r.state.alive && r.state.mode === 'arena' && (!isTeam || r.state.team !== state.localTeam)).map((r) => r.rig.rootGroup),
                     ];
-                    if (ray.intersectObjects(targets, true).length > 0) {
+                    if (targets.length > 0 && ray.intersectObjects(targets, true).length > 0) {
                         shouldFire = true;
                     }
                 }
