@@ -160,7 +160,7 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
         id: 'gungame',
         title: '🔫 Gun Game (20 Mängijat)',
         description: '20 mängijaga 3D relvade võidujooks! Alusta Glock-18-ga ja jõua esimesena Kuldse Relvani nii arvutis kui telefonis!',
-        url: './games/gungame/index.html',
+        url: './games/gungame/index.html?v=5',
         icon: '🔫',
         badgeText: '👥 20 MÄNGIJAT',
         badgeColor: '#facc15',

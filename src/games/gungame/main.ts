@@ -161,6 +161,7 @@ export function startGunGame(): () => void {
     });
 
     const hud = new GunGameHUD(() => crateModal.open(), enterArena, returnToHub);
+    document.getElementById('gg-loading')?.remove();
 
     const onResize = () => {
         camera.aspect = window.innerWidth / window.innerHeight;
