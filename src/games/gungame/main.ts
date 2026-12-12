@@ -57,7 +57,7 @@ export function startGunGame(): () => void {
     renderer.domElement.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;z-index:10;';
     document.body.appendChild(renderer.domElement);
 
-    const arena = buildArena(scene);
+    let arena = buildArena(scene, 'neon_arena');
     const hub = buildGunHub(scene);
     const state = createInitialGameState();
     const effects = new CombatEffects(scene);
@@ -174,7 +174,19 @@ export function startGunGame(): () => void {
         }
     });
 
-    const hud = new GunGameHUD(() => crateModal.open(), enterArena, returnToHub);
+    const hud = new GunGameHUD(
+        () => crateModal.open(),
+        enterArena,
+        returnToHub,
+        (mapId) => {
+            if (state.lobbyPhase !== 'map_vote') return;
+            if (state.myVotedMap) {
+                state.mapVotes[state.myVotedMap] = Math.max(0, (state.mapVotes[state.myVotedMap] ?? 1) - 1);
+            }
+            state.myVotedMap = mapId;
+            state.mapVotes[mapId] = (state.mapVotes[mapId] ?? 0) + 1;
+        },
+    );
     document.getElementById('gg-loading')?.remove();
 
     const onResize = () => {
@@ -196,16 +208,44 @@ export function startGunGame(): () => void {
         const inp = input.poll();
 
         if (!state.gameOver) {
-            if (state.mode === 'arena') {
-                yaw += inp.yawDelta;
-                pitch = Math.max(-1.2, Math.min(1.2, pitch + inp.pitchDelta));
-
+            if (state.lobbyPhase === 'intermission') {
+                state.phaseTimeRemainingSec -= dt;
+                if (state.phaseTimeRemainingSec <= 0) {
+                    state.lobbyPhase = 'map_vote';
+                    state.phaseTimeRemainingSec = 15;
+                    state.mapVotes = { neon_arena: 0, desert_base: 0, night_lab: 0 };
+                    state.myVotedMap = null;
+                }
+            } else if (state.lobbyPhase === 'map_vote') {
+                state.phaseTimeRemainingSec -= dt;
+                if (state.phaseTimeRemainingSec <= 0) {
+                    const entries = Object.entries(state.mapVotes) as [typeof state.selectedMapId, number][];
+                    entries.sort((a, b) => b[1] - a[1]);
+                    state.selectedMapId = entries[0]?.[0] ?? 'neon_arena';
+                    scene.remove(arena.group);
+                    arena = buildArena(scene, state.selectedMapId);
+                    state.lobbyPhase = 'pre_match';
+                    state.phaseTimeRemainingSec = 10;
+                }
+            } else if (state.lobbyPhase === 'pre_match') {
+                state.phaseTimeRemainingSec -= dt;
+                if (state.phaseTimeRemainingSec <= 0) {
+                    state.lobbyPhase = 'match_active';
+                    matchEndsAt = Date.now() + MATCH_DURATION_SEC * 1000;
+                    multiplayer.broadcastTimer(matchEndsAt);
+                }
+            } else if (state.lobbyPhase === 'match_active') {
                 state.matchTimeRemainingSec = Math.max(0, (matchEndsAt - Date.now()) / 1000);
                 if (state.matchTimeRemainingSec <= 0) {
                     state.gameOver = true;
                     state.winnerName = state.leaderboard[0]?.name || localName;
                     input.setMode('gunhub');
                 }
+            }
+
+            if (state.mode === 'arena') {
+                yaw += inp.yawDelta;
+                pitch = Math.max(-1.2, Math.min(1.2, pitch + inp.pitchDelta));
             }
 
             const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));

@@ -60,6 +60,11 @@ export function createInitialGameState(): GameState {
         realPlayerCount: 1,
         npcCount: computeNpcCount(1),
         matchTimeRemainingSec: MATCH_DURATION_SEC,
+        lobbyPhase: 'intermission',
+        phaseTimeRemainingSec: 30,
+        selectedMapId: 'neon_arena',
+        mapVotes: { neon_arena: 0, desert_base: 0, night_lab: 0 },
+        myVotedMap: null,
         lastKillFeed: [],
         leaderboard: [],
     };

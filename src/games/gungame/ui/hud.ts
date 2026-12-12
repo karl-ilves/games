@@ -1,5 +1,5 @@
-import { RARITY_META, WEAPON_CATALOG } from '../catalog';
-import { GameState } from '../types';
+import { MAP_CATALOG, RARITY_META, WEAPON_CATALOG } from '../catalog';
+import { GameState, MapId } from '../types';
 
 export class GunGameHUD {
     private root: HTMLDivElement;
@@ -15,6 +15,9 @@ export class GunGameHUD {
     private ammoCountEl: HTMLDivElement;
     private ammoSubEl: HTMLDivElement;
     private hubPanel: HTMLDivElement;
+    private hubPhaseEl: HTMLDivElement;
+    private mapVoteBox: HTMLDivElement;
+    private playBtn: HTMLButtonElement;
     private weaponsBtn: HTMLButtonElement;
     private hpEl: HTMLSpanElement;
     private hpBarFill: HTMLDivElement;
@@ -39,6 +42,7 @@ export class GunGameHUD {
         onOpenWeapons: () => void,
         onTeleportPlay: () => void,
         onReturnHub: () => void,
+        private onVoteMap: (mapId: MapId) => void,
     ) {
         this.root = document.createElement('div');
         this.root.id = 'gungame-hud';
@@ -139,11 +143,16 @@ export class GunGameHUD {
         this.hubPanel.style.cssText = 'position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:14px;';
 
         const hubTop = document.createElement('div');
-        hubTop.style.cssText = 'background:rgba(15,23,42,0.82);padding:10px 18px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);text-align:center;pointer-events:auto;';
+        hubTop.style.cssText = 'background:rgba(15,23,42,0.85);padding:10px 18px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);text-align:center;pointer-events:auto;';
         hubTop.innerHTML = `
             <div style="font-weight:900;font-size:16px;color:#38bdf8;">GUNHUB (Hiir vaba)</div>
-            <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Serveris: <span id="gg-hub-players" style="color:#facc15;font-weight:700;">1/20 · 4 NPC</span> · 5-min matš</div>
+            <div id="gg-hub-phase" style="font-size:15px;font-weight:900;color:#facc15;margin-top:4px;">⏳ INTERMISSION: 00:30</div>
+            <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Serveris: <span id="gg-hub-players" style="color:#4ade80;font-weight:700;">1/20 · 4 NPC</span></div>
         `;
+        this.hubPhaseEl = hubTop.querySelector('#gg-hub-phase')!;
+
+        this.mapVoteBox = document.createElement('div');
+        this.mapVoteBox.style.cssText = 'display:none;pointer-events:auto;background:rgba(15,23,42,0.9);padding:12px 16px;border-radius:14px;border:1.5px solid #38bdf8;gap:10px;flex-wrap:wrap;justify-content:center;max-width:92vw;';
 
         this.weaponsBtn = document.createElement('button');
         this.weaponsBtn.style.cssText = 'position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:auto;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 14px;border-radius:14px;border:2px solid #facc15;background:rgba(15,23,42,0.88);color:#facc15;font-weight:900;font-size:12px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
@@ -158,12 +167,12 @@ export class GunGameHUD {
         `;
         this.weaponsBtn.addEventListener('click', onOpenWeapons);
 
-        const playBtn = document.createElement('button');
-        playBtn.textContent = '▶ PLAY (Teleporteeru areenile)';
-        playBtn.style.cssText = 'pointer-events:auto;touch-action:manipulation;padding:13px 30px;font-size:16px;font-weight:900;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,0.4);';
-        playBtn.addEventListener('click', onTeleportPlay);
+        this.playBtn = document.createElement('button');
+        this.playBtn.textContent = '▶ PLAY (Teleporteeru areenile)';
+        this.playBtn.style.cssText = 'display:none;pointer-events:auto;touch-action:manipulation;padding:13px 30px;font-size:16px;font-weight:900;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,0.4);';
+        this.playBtn.addEventListener('click', onTeleportPlay);
 
-        this.hubPanel.append(hubTop, this.weaponsBtn, playBtn);
+        this.hubPanel.append(hubTop, this.mapVoteBox, this.weaponsBtn, this.playBtn);
 
         // Võidu ekraan (pärast 5-min taimeri lõppu)
         this.winOverlay = document.createElement('div');
@@ -255,6 +264,36 @@ export class GunGameHUD {
         const secs = secLeft % 60;
         this.timerEl.textContent = `⏱️ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         this.timerEl.style.color = secLeft <= 30 ? '#ef4444' : '#facc15';
+
+        const pSec = Math.max(0, Math.ceil(state.phaseTimeRemainingSec));
+        if (state.lobbyPhase === 'intermission') {
+            this.hubPhaseEl.textContent = `⏳ INTERMISSION: 00:${String(pSec).padStart(2, '0')}`;
+            this.mapVoteBox.style.display = 'none';
+            this.playBtn.style.display = 'none';
+        } else if (state.lobbyPhase === 'map_vote') {
+            this.hubPhaseEl.textContent = `🗳️ MAP VOTE: 00:${String(pSec).padStart(2, '0')}`;
+            this.mapVoteBox.style.display = 'flex';
+            this.playBtn.style.display = 'none';
+            this.mapVoteBox.innerHTML = '';
+            for (const m of MAP_CATALOG) {
+                const votes = state.mapVotes[m.id] ?? 0;
+                const picked = state.myVotedMap === m.id;
+                const btn = document.createElement('button');
+                btn.style.cssText = `padding:10px 14px;border-radius:10px;border:2px solid ${picked ? '#22c55e' : m.color};background:${picked ? '#14532d' : '#1e293b'};color:#f8fafc;cursor:pointer;text-align:left;min-width:140px;touch-action:manipulation;`;
+                btn.innerHTML = `<div style="font-weight:900;font-size:13px;color:${m.color};">${m.name}</div><div style="font-size:11px;color:#cbd5e1;">Hääli: ${votes}</div>`;
+                btn.addEventListener('click', () => this.onVoteMap(m.id));
+                this.mapVoteBox.appendChild(btn);
+            }
+        } else if (state.lobbyPhase === 'pre_match') {
+            const chosen = MAP_CATALOG.find((m) => m.id === state.selectedMapId)?.name ?? 'Areen';
+            this.hubPhaseEl.textContent = `🚀 ALGAB (${chosen}): 00:${String(pSec).padStart(2, '0')}`;
+            this.mapVoteBox.style.display = 'none';
+            this.playBtn.style.display = 'none';
+        } else {
+            this.hubPhaseEl.textContent = `🔥 MÄNG KÄIB: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            this.mapVoteBox.style.display = 'none';
+            this.playBtn.style.display = 'block';
+        }
 
         const serverText = `${state.realPlayerCount}/${state.maxPlayers} · ${state.npcCount} NPC · 💰 ${state.money}€`;
         this.playersEl.textContent = serverText;

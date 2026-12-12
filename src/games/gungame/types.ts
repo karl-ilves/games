@@ -4,6 +4,15 @@ import { AvatarConfig } from '../../shared/avatar/types';
 export type WeaponCategory = 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'sniper' | 'golden';
 export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
 export type GameMode = 'gunhub' | 'arena';
+export type LobbyPhase = 'intermission' | 'map_vote' | 'pre_match' | 'match_active';
+export type MapId = 'neon_arena' | 'desert_base' | 'night_lab';
+
+export interface MapDef {
+    id: MapId;
+    name: string;
+    description: string;
+    color: string;
+}
 
 export interface WeaponDef {
     id: string;
@@ -93,6 +102,11 @@ export interface GameState {
     realPlayerCount: number;
     npcCount: number;
     matchTimeRemainingSec: number;
+    lobbyPhase: LobbyPhase;
+    phaseTimeRemainingSec: number;
+    selectedMapId: MapId;
+    mapVotes: Record<MapId, number>;
+    myVotedMap: MapId | null;
     lastKillFeed: string[];
     leaderboard: LeaderboardEntry[];
 }

@@ -1,7 +1,13 @@
-import { CrateDef, WeaponDef, WeaponRarity } from './types';
+import { CrateDef, MapDef, WeaponDef, WeaponRarity } from './types';
 
 export const MAX_SERVER_PLAYERS = 20;
 export const MATCH_DURATION_SEC = 300; // 5 minutit
+
+export const MAP_CATALOG: MapDef[] = [
+    { id: 'neon_arena', name: '1. Neoon Küberareen', description: 'Klassikaline neoon-küber areen', color: '#38bdf8' },
+    { id: 'desert_base', name: '2. Kõrbe Baas', description: 'Liivakarva taktikaline baas', color: '#f59e0b' },
+    { id: 'night_lab', name: '3. Öine Labor', description: 'Tume lilla-tsüaan küberlabor', color: '#a855f7' },
+];
 
 export const RARITY_META: Record<WeaponRarity, { label: string; color: string }> = {
     common: { label: 'Tavaline', color: '#94a3b8' },
