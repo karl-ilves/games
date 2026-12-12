@@ -29,11 +29,30 @@ export class UtilitySystem {
     private burningRemotes = new Map<string, { root: THREE.Group; timer: number; flames: THREE.Group }>();
     private flashOverlay: HTMLDivElement;
     private flashTimer = 0;
+    private trajectoryLine: THREE.Line;
+    private trajectoryMarker: THREE.Mesh;
 
     constructor(private scene: THREE.Scene) {
         this.flashOverlay = document.createElement('div');
         this.flashOverlay.style.cssText = 'position:fixed;inset:0;background:#ffffff;opacity:0;pointer-events:none;z-index:40;transition:opacity 0.1s;';
         document.body.appendChild(this.flashOverlay);
+
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(
+            Array.from({ length: 26 }, () => new THREE.Vector3()),
+        );
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 });
+        this.trajectoryLine = new THREE.Line(lineGeo, lineMat);
+        this.trajectoryLine.visible = false;
+        this.trajectoryLine.frustumCulled = false;
+        this.scene.add(this.trajectoryLine);
+
+        this.trajectoryMarker = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.52, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }),
+        );
+        this.trajectoryMarker.rotation.x = -Math.PI / 2;
+        this.trajectoryMarker.visible = false;
+        this.scene.add(this.trajectoryMarker);
     }
 
     private createFlameCluster(count: number, radius: number): { group: THREE.Group; flames: THREE.Mesh[] } {
@@ -55,6 +74,59 @@ export class UtilitySystem {
             flames.push(cone);
         }
         return { group, flames };
+    }
+
+    public clearTrajectoryPreview(): void {
+        this.trajectoryLine.visible = false;
+        this.trajectoryMarker.visible = false;
+    }
+
+    public updateTrajectoryPreview(camera: THREE.Camera, utilityId: UtilityId, active: boolean): void {
+        if (!active || utilityId === 'medkit') {
+            this.clearTrajectoryPreview();
+            return;
+        }
+
+        const color = utilityId === 'smoke'
+            ? 0x94a3b8
+            : utilityId === 'molotov'
+                ? 0xf97316
+                : utilityId === 'flashbang'
+                    ? 0xfacc15
+                    : 0xef4444;
+        (this.trajectoryLine.material as THREE.LineBasicMaterial).color.setHex(color);
+        (this.trajectoryMarker.material as THREE.MeshBasicMaterial).color.setHex(color);
+
+        const pos = new THREE.Vector3();
+        const dir = new THREE.Vector3();
+        camera.getWorldPosition(pos);
+        camera.getWorldDirection(dir);
+        pos.addScaledVector(dir, 0.8);
+
+        const vel = dir.clone().multiplyScalar(19);
+        vel.y += 4.5;
+
+        const steps = 25;
+        const stepDt = 1.05 / steps;
+        const attr = this.trajectoryLine.geometry.getAttribute('position') as THREE.BufferAttribute;
+        attr.setXYZ(0, pos.x, pos.y, pos.z);
+
+        for (let i = 1; i <= steps; i++) {
+            vel.y -= 18 * stepDt;
+            pos.addScaledVector(vel, stepDt);
+            if (pos.y <= 0.25) {
+                pos.y = 0.25;
+                vel.y *= -0.35;
+                vel.x *= 0.65;
+                vel.z *= 0.65;
+            }
+            attr.setXYZ(i, pos.x, pos.y, pos.z);
+        }
+        attr.needsUpdate = true;
+
+        this.trajectoryLine.visible = true;
+        this.trajectoryMarker.position.set(pos.x, 0.06, pos.z);
+        this.trajectoryMarker.visible = true;
     }
 
     public tryUseUtility(

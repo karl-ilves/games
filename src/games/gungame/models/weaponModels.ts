@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WeaponDef } from '../types';
+import { UtilityId, WeaponDef } from '../types';
 
 export function buildViewWeapon(weapon: WeaponDef): THREE.Group {
     const group = new THREE.Group();
@@ -91,6 +91,127 @@ export function buildViewWeapon(weapon: WeaponDef): THREE.Group {
         const frontSight = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.018, 0.014), metalMat);
         frontSight.position.set(0, 0.075, -recLen * 0.72);
         group.add(frontSight);
+    }
+
+    group.position.set(0.28, -0.24, -0.45);
+    return group;
+}
+
+export function buildViewUtility(utilityId: UtilityId): THREE.Group {
+    const group = new THREE.Group();
+
+    // Stylized forearm + hand gripping the utility
+    const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.28), sleeveMat);
+    arm.position.set(0.03, -0.09, 0.14);
+    arm.rotation.set(-0.22, -0.15, 0);
+    group.add(arm);
+
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.072, 0.09), skinMat);
+    hand.position.set(0, -0.035, 0.015);
+    group.add(hand);
+
+    if (utilityId === 'grenade') {
+        const body = new THREE.Mesh(
+            new THREE.SphereGeometry(0.068, 14, 14),
+            new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.45, metalness: 0.35 }),
+        );
+        body.scale.set(0.92, 1.22, 0.92);
+        body.position.set(0, 0.03, -0.01);
+        group.add(body);
+
+        const stripe = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.066, 0.066, 0.022, 14),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.35 }),
+        );
+        stripe.position.set(0, 0.04, -0.01);
+        group.add(stripe);
+
+        const cap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.024, 0.028, 0.035, 10),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25 }),
+        );
+        cap.position.set(0, 0.115, -0.01);
+        group.add(cap);
+    } else if (utilityId === 'smoke') {
+        const canister = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.048, 0.048, 0.16, 14),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5, roughness: 0.4 }),
+        );
+        canister.position.set(0, 0.045, -0.01);
+        group.add(canister);
+
+        const band = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.05, 0.03, 14),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
+        );
+        band.position.set(0, 0.055, -0.01);
+        group.add(band);
+
+        const cap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.025, 0.03, 0.025, 10),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 }),
+        );
+        cap.position.set(0, 0.135, -0.01);
+        group.add(cap);
+    } else if (utilityId === 'molotov') {
+        const bottle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.045, 0.05, 0.13, 12),
+            new THREE.MeshStandardMaterial({ color: 0xd97706, transparent: true, opacity: 0.88, roughness: 0.2 }),
+        );
+        bottle.position.set(0, 0.035, -0.01);
+        group.add(bottle);
+
+        const neck = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.018, 0.032, 0.065, 10),
+            new THREE.MeshStandardMaterial({ color: 0xb45309, transparent: true, opacity: 0.9 }),
+        );
+        neck.position.set(0, 0.125, -0.01);
+        group.add(neck);
+
+        const wick = new THREE.Mesh(
+            new THREE.ConeGeometry(0.024, 0.06, 8),
+            new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.9 }),
+        );
+        wick.position.set(0, 0.175, -0.01);
+        group.add(wick);
+    } else if (utilityId === 'flashbang') {
+        const body = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.044, 0.044, 0.15, 14),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 }),
+        );
+        body.position.set(0, 0.045, -0.01);
+        group.add(body);
+
+        const band = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.046, 0.046, 0.035, 14),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.45 }),
+        );
+        band.position.set(0, 0.05, -0.01);
+        group.add(band);
+
+        const cap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.022, 0.026, 0.028, 10),
+            new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 }),
+        );
+        cap.position.set(0, 0.13, -0.01);
+        group.add(cap);
+    } else {
+        // medkit
+        const box = new THREE.Mesh(
+            new THREE.BoxGeometry(0.14, 0.11, 0.075),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }),
+        );
+        box.position.set(0, 0.03, -0.02);
+        group.add(box);
+
+        const crossMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.4 });
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.02, 0.08), crossMat);
+        crossH.position.set(0, 0.03, -0.02);
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.065, 0.08), crossMat);
+        crossV.position.set(0, 0.03, -0.02);
+        group.add(crossH, crossV);
     }
 
     group.position.set(0.28, -0.24, -0.45);

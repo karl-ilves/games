@@ -4,7 +4,7 @@ import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
 import { AvatarConfig } from '../../shared/avatar/types';
 import { MATCH_DURATION_SEC, UTILITY_CATALOG, WEAPON_CATALOG } from './catalog';
 import { CombatEffects } from './effects/combatEffects';
-import { buildViewWeapon } from './models/weaponModels';
+import { buildViewUtility, buildViewWeapon } from './models/weaponModels';
 import { advancePlayerWeapon, computeNpcCount, createInitialGameState, pushKillFeed, saveWeaponProgress } from './state/gameState';
 import { BulletSystem } from './systems/bulletSystem';
 import { CombatSystem } from './systems/combatSystem';
@@ -120,11 +120,26 @@ export function startGunGame(): () => void {
     viewWeapon.visible = false;
     camera.add(viewWeapon);
 
+    let lastEquippedUtilityId = state.equippedUtilityId;
+    let viewUtility = buildViewUtility(state.equippedUtilityId);
+    viewUtility.visible = false;
+    camera.add(viewUtility);
+    let isChargingUtility = false;
+    let utilityChargeProgress = 0;
+
     const refreshWeaponModel = () => {
         camera.remove(viewWeapon);
         viewWeapon = buildViewWeapon(WEAPON_CATALOG[state.playerWeaponIndex]);
-        viewWeapon.visible = state.mode === 'arena';
+        viewWeapon.visible = state.mode === 'arena' && state.activeSlot === 1;
         camera.add(viewWeapon);
+    };
+
+    const refreshUtilityModel = () => {
+        camera.remove(viewUtility);
+        lastEquippedUtilityId = state.equippedUtilityId;
+        viewUtility = buildViewUtility(state.equippedUtilityId);
+        viewUtility.visible = state.mode === 'arena' && state.activeSlot === 2;
+        camera.add(viewUtility);
     };
 
     const playerPos = hub.spawnPoint.clone();
@@ -273,6 +288,10 @@ export function startGunGame(): () => void {
         playerPos.set(sp.x, 0, sp.z);
         localRig.rootGroup.visible = false;
         refreshWeaponModel();
+        refreshUtilityModel();
+        isChargingUtility = false;
+        utilityChargeProgress = 0;
+        utilities.clearTrajectoryPreview();
         input.setMode('arena');
         if (!input.isMobile) {
             renderer.domElement.requestPointerLock?.();
@@ -288,6 +307,10 @@ export function startGunGame(): () => void {
         pitch = 0;
         localRig.rootGroup.visible = true;
         viewWeapon.visible = false;
+        viewUtility.visible = false;
+        isChargingUtility = false;
+        utilityChargeProgress = 0;
+        utilities.clearTrajectoryPreview();
         input.setMode('gunhub');
     };
 
@@ -484,18 +507,77 @@ export function startGunGame(): () => void {
                         shouldFire = true;
                     }
                 }
+                if (state.equippedUtilityId !== lastEquippedUtilityId) {
+                    refreshUtilityModel();
+                }
                 if (inp.slotSelect) {
                     state.activeSlot = inp.slotSelect;
+                    if (state.activeSlot === 1) {
+                        isChargingUtility = false;
+                        utilityChargeProgress = 0;
+                        utilities.clearTrajectoryPreview();
+                    }
                 }
-                if (inp.useUtility || (state.activeSlot === 2 && inp.firing)) {
+                viewWeapon.visible = state.activeSlot === 1;
+                viewUtility.visible = state.activeSlot === 2;
+
+                if (inp.useUtility) {
                     if (utilities.tryUseUtility(camera, state)) {
                         state.activeSlot = 1;
+                        isChargingUtility = false;
+                        utilityChargeProgress = 0;
+                        utilities.clearTrajectoryPreview();
                     }
-                } else if (state.activeSlot === 1 && shouldFire) {
-                    combat.tryPlayerFire(camera, state, multiplayer);
+                } else if (state.activeSlot === 2) {
+                    if (inp.firing) {
+                        if (state.utilityCooldownSec <= 0) {
+                            if (state.equippedUtilityId === 'medkit') {
+                                if (utilities.tryUseUtility(camera, state)) {
+                                    state.activeSlot = 1;
+                                }
+                            } else {
+                                isChargingUtility = true;
+                                utilityChargeProgress = Math.min(1, utilityChargeProgress + dt * 4.5);
+                                utilities.updateTrajectoryPreview(camera, state.equippedUtilityId, true);
+                            }
+                        } else {
+                            isChargingUtility = false;
+                            utilityChargeProgress = Math.max(0, utilityChargeProgress - dt * 6);
+                            utilities.clearTrajectoryPreview();
+                        }
+                    } else if (isChargingUtility) {
+                        isChargingUtility = false;
+                        utilityChargeProgress = 0;
+                        utilities.clearTrajectoryPreview();
+                        if (utilities.tryUseUtility(camera, state)) {
+                            state.activeSlot = 1;
+                        }
+                    } else {
+                        utilityChargeProgress = Math.max(0, utilityChargeProgress - dt * 6);
+                        utilities.clearTrajectoryPreview();
+                    }
+
+                    const bob = isMoving ? Math.sin(walkPhase) * 0.01 : 0;
+                    viewUtility.position.set(
+                        0.28 + utilityChargeProgress * 0.08,
+                        -0.24 + bob + utilityChargeProgress * 0.09,
+                        -0.45 + utilityChargeProgress * 0.24,
+                    );
+                    viewUtility.rotation.set(
+                        utilityChargeProgress * 0.65,
+                        0,
+                        -utilityChargeProgress * 0.22,
+                    );
+                } else if (state.activeSlot === 1) {
+                    isChargingUtility = false;
+                    utilityChargeProgress = 0;
+                    utilities.clearTrajectoryPreview();
+                    if (shouldFire) {
+                        combat.tryPlayerFire(camera, state, multiplayer);
+                    }
                 }
-                combat.update(dt, state, viewWeapon, inp.aiming);
-                const targetFov = inp.aiming && !state.isReloading ? 50 : 75;
+                combat.update(dt, state, viewWeapon, inp.aiming && state.activeSlot === 1);
+                const targetFov = inp.aiming && state.activeSlot === 1 && !state.isReloading ? 50 : 75;
                 if (Math.abs(camera.fov - targetFov) > 0.05) {
                     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 14);
                     camera.updateProjectionMatrix();
