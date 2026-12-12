@@ -22,6 +22,7 @@ export class CombatSystem {
         state.isReloading = true;
         state.reloadProgress = 0;
         this.reloadStartTime = performance.now();
+        this.effects.playReloadSound();
     }
 
     public update(dt: number, state: GameState, viewWeapon: THREE.Group): void {

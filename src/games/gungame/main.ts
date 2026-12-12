@@ -210,6 +210,7 @@ export function startGunGame(): () => void {
             if (inp.jump && grounded) {
                 velY = 7.2;
                 grounded = false;
+                effects.playJumpSound();
             }
             velY -= 18 * dt;
             playerPos.y += velY * dt;
@@ -257,12 +258,7 @@ export function startGunGame(): () => void {
                     effects.playKillSound();
                     state.playerKills += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}] -> ${bot.state.name}`);
-                    const prevIdx = state.playerWeaponIndex;
-                    advancePlayerWeapon(state);
-                    if (state.playerWeaponIndex !== prevIdx) {
-                        refreshWeaponModel();
-                        hud.showBanner(`⚡ UUS RELV: ${WEAPON_CATALOG[state.playerWeaponIndex].name}!`);
-                    }
+                    hud.showBanner(`🔥 TABAMUS! (${state.playerKills} tapmist)`);
                 }
             },
             (rp, bullet) => {
@@ -275,12 +271,7 @@ export function startGunGame(): () => void {
                     effects.playKillSound();
                     state.playerKills += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}] -> ${rp.state.name}`);
-                    const prevIdx = state.playerWeaponIndex;
-                    advancePlayerWeapon(state);
-                    if (state.playerWeaponIndex !== prevIdx) {
-                        refreshWeaponModel();
-                        hud.showBanner(`⚡ UUS RELV: ${WEAPON_CATALOG[state.playerWeaponIndex].name}!`);
-                    }
+                    hud.showBanner(`🔥 TABAMUS! (${state.playerKills} tapmist)`);
                 }
             },
         );

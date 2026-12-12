@@ -59,6 +59,70 @@ export class CombatEffects {
         osc.stop(ctx.currentTime + 0.09);
     }
 
+    public playReloadSound(): void {
+        const ctx = this.getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // 1. Salve väljavõtmise klõps
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'square';
+        osc1.frequency.setValueAtTime(320, now);
+        osc1.frequency.exponentialRampToValueAtTime(140, now + 0.07);
+        gain1.gain.setValueAtTime(0.12, now);
+        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.08);
+
+        // 2. Salve sisestamine + kelgu tõmme
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(220, now + 0.45);
+        osc2.frequency.exponentialRampToValueAtTime(520, now + 0.56);
+        gain2.gain.setValueAtTime(0.14, now + 0.45);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(now + 0.45);
+        osc2.stop(now + 0.58);
+    }
+
+    public playEmptyClickSound(): void {
+        const ctx = this.getAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(800, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.03);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.035);
+    }
+
+    public playJumpSound(): void {
+        const ctx = this.getAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(150, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(320, ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.11);
+    }
+
     public playHitSound(): void {
         const ctx = this.getAudio();
         if (!ctx) return;
