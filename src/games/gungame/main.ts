@@ -220,46 +220,37 @@ export function startGunGame(): () => void {
         const inp = input.poll();
 
         if (!state.gameOver) {
-            state.phaseTimeRemainingSec = Math.max(0, (phaseEndsAt - Date.now()) / 1000);
+            const CYCLE_SEC = 30 + 15 + 10 + MATCH_DURATION_SEC; // 355s
+            const secInCycle = (Date.now() / 1000) % CYCLE_SEC;
+            const prevPhase = state.lobbyPhase;
 
-            if (state.lobbyPhase === 'intermission') {
-                if (state.phaseTimeRemainingSec <= 0) {
-                    state.lobbyPhase = 'map_vote';
-                    phaseEndsAt = Date.now() + 15_000;
-                    state.phaseTimeRemainingSec = 15;
+            if (secInCycle < 30) {
+                state.lobbyPhase = 'intermission';
+                state.phaseTimeRemainingSec = 30 - secInCycle;
+                if (prevPhase === 'match_active' && state.mode === 'arena') {
+                    returnToHub();
+                }
+            } else if (secInCycle < 45) {
+                state.lobbyPhase = 'map_vote';
+                state.phaseTimeRemainingSec = 45 - secInCycle;
+                if (prevPhase !== 'map_vote') {
                     state.mapVotes = { neon_arena: 0, desert_base: 0, night_lab: 0 };
                     state.myVotedMap = null;
-                    multiplayer.broadcastPhase(state.lobbyPhase, phaseEndsAt, state.selectedMapId);
                 }
-            } else if (state.lobbyPhase === 'map_vote') {
-                if (state.phaseTimeRemainingSec <= 0) {
+            } else if (secInCycle < 55) {
+                state.lobbyPhase = 'pre_match';
+                state.phaseTimeRemainingSec = 55 - secInCycle;
+                if (prevPhase === 'map_vote') {
                     const entries = Object.entries(state.mapVotes) as [typeof state.selectedMapId, number][];
                     entries.sort((a, b) => b[1] - a[1]);
                     state.selectedMapId = entries[0]?.[0] ?? 'neon_arena';
                     scene.remove(arena.group);
                     arena = buildArena(scene, state.selectedMapId);
-                    state.lobbyPhase = 'pre_match';
-                    phaseEndsAt = Date.now() + 10_000;
-                    state.phaseTimeRemainingSec = 10;
-                    multiplayer.broadcastPhase(state.lobbyPhase, phaseEndsAt, state.selectedMapId);
                 }
-            } else if (state.lobbyPhase === 'pre_match') {
-                if (state.phaseTimeRemainingSec <= 0) {
-                    state.lobbyPhase = 'match_active';
-                    matchEndsAt = Date.now() + MATCH_DURATION_SEC * 1000;
-                    multiplayer.broadcastPhase(state.lobbyPhase, matchEndsAt, state.selectedMapId);
-                    multiplayer.broadcastTimer(matchEndsAt);
-                }
-            } else if (state.lobbyPhase === 'match_active') {
-                state.matchTimeRemainingSec = Math.max(0, (matchEndsAt - Date.now()) / 1000);
-                if (state.matchTimeRemainingSec <= 0) {
-                    // 5 min täis -> kõik teleporteeruvad tagasi GunHubi ja tsükkel hakkab otsast peale (30s -> 15s -> 10s)
-                    returnToHub();
-                    state.lobbyPhase = 'intermission';
-                    phaseEndsAt = Date.now() + 30_000;
-                    state.phaseTimeRemainingSec = 30;
-                    multiplayer.broadcastPhase(state.lobbyPhase, phaseEndsAt, state.selectedMapId);
-                }
+            } else {
+                state.lobbyPhase = 'match_active';
+                state.matchTimeRemainingSec = CYCLE_SEC - secInCycle;
+                state.phaseTimeRemainingSec = state.matchTimeRemainingSec;
             }
 
             if (state.mode === 'arena') {
