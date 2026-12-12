@@ -35,7 +35,7 @@ export class BulletSystem {
         const mat = new THREE.MeshBasicMaterial({ color });
         const mesh = new THREE.Mesh(this.bulletGeo, mat);
         mesh.position.copy(origin);
-        mesh.scale.set(1, 1, 2.6);
+        mesh.scale.set(isLocal ? 1 : 1.7, isLocal ? 1 : 1.7, isLocal ? 2.6 : 7.5);
         mesh.lookAt(origin.clone().add(dir));
         this.scene.add(mesh);
 

@@ -406,7 +406,15 @@ export function startGunGame(): () => void {
                     }
                 }
                 if (shouldFire) combat.tryPlayerFire(camera, state, multiplayer);
-                combat.update(dt, state, viewWeapon);
+                combat.update(dt, state, viewWeapon, inp.aiming);
+                const targetFov = inp.aiming && !state.isReloading ? 50 : 75;
+                if (Math.abs(camera.fov - targetFov) > 0.05) {
+                    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 14);
+                    camera.updateProjectionMatrix();
+                }
+            } else if (Math.abs(camera.fov - 75) > 0.05) {
+                camera.fov = 75;
+                camera.updateProjectionMatrix();
             }
 
             updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {

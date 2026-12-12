@@ -9,6 +9,7 @@ export class CombatSystem {
     private lastFireTime = 0;
     private reloadStartTime = 0;
     public recoilAmount = 0;
+    private aimProgress = 0;
 
     constructor(
         private effects: CombatEffects,
@@ -25,8 +26,10 @@ export class CombatSystem {
         this.effects.playReloadSound();
     }
 
-    public update(dt: number, state: GameState, viewWeapon: THREE.Group): void {
+    public update(dt: number, state: GameState, viewWeapon: THREE.Group, isAiming = false): void {
         this.recoilAmount = Math.max(0, this.recoilAmount - dt * 8);
+        const targetAim = isAiming && !state.isReloading ? 1 : 0;
+        this.aimProgress += (targetAim - this.aimProgress) * Math.min(1, dt * 14);
 
         if (state.isReloading) {
             const weapon = WEAPON_CATALOG[state.playerWeaponIndex];
@@ -53,8 +56,11 @@ export class CombatSystem {
                 if (mag) mag.position.y = baseY;
             }
         } else {
-            // Tagasilöök (recoil)
-            viewWeapon.position.set(0.28, -0.24, -0.45 + this.recoilAmount * 0.09);
+            // Tagasilöök (recoil) + sihtimine (ADS)
+            const wx = 0.28 * (1 - this.aimProgress);
+            const wy = -0.24 + 0.075 * this.aimProgress;
+            const wz = -0.45 + 0.09 * this.aimProgress + this.recoilAmount * 0.08;
+            viewWeapon.position.set(wx, wy, wz);
             viewWeapon.rotation.set(this.recoilAmount * 0.16, 0, 0);
         }
     }

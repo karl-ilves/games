@@ -7,6 +7,7 @@ export interface InputState {
     pitchDelta: number;
     firing: boolean;
     autoFire: boolean;
+    aiming: boolean;
     jump: boolean;
     reload: boolean;
     isMobile: boolean;
@@ -15,6 +16,7 @@ export interface InputState {
 export class GunGameInput {
     private keys = new Set<string>();
     private firingMouse = false;
+    private aimingMouse = false;
     private firingTouch = false;
     private autoFireEnabled = false;
     private jumpPressed = false;
@@ -75,10 +77,15 @@ export class GunGameInput {
             if (e.button === 0 && document.pointerLockElement === this.canvas) {
                 this.firingMouse = true;
             }
+            if (e.button === 2 && document.pointerLockElement === this.canvas) {
+                this.aimingMouse = true;
+            }
         });
         window.addEventListener('mouseup', (e) => {
             if (e.button === 0) this.firingMouse = false;
+            if (e.button === 2) this.aimingMouse = false;
         });
+        this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
     private createMobileControls(): void {
@@ -225,6 +232,7 @@ export class GunGameInput {
             pitchDelta: this.pitchDelta,
             firing: this.firingMouse || this.firingTouch,
             autoFire: this.autoFireEnabled,
+            aiming: this.aimingMouse || this.keys.has('KeyQ'),
             jump: this.jumpPressed,
             reload: this.reloadPressed,
             isMobile: this.isMobile,
