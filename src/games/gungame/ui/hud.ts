@@ -146,7 +146,7 @@ export class GunGameHUD {
         `;
 
         this.weaponsBtn = document.createElement('button');
-        this.weaponsBtn.style.cssText = 'position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 14px;border-radius:14px;border:2px solid #facc15;background:rgba(15,23,42,0.88);color:#facc15;font-weight:900;font-size:12px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
+        this.weaponsBtn.style.cssText = 'position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:auto;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 14px;border-radius:14px;border:2px solid #facc15;background:rgba(15,23,42,0.88);color:#facc15;font-weight:900;font-size:12px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
         this.weaponsBtn.innerHTML = `
             <svg width="42" height="24" viewBox="0 0 64 36" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="6" y="8" width="46" height="9" rx="2" fill="#facc15"/>
@@ -160,7 +160,7 @@ export class GunGameHUD {
 
         const playBtn = document.createElement('button');
         playBtn.textContent = '▶ PLAY (Teleporteeru areenile)';
-        playBtn.style.cssText = 'pointer-events:auto;padding:13px 30px;font-size:16px;font-weight:900;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,0.4);';
+        playBtn.style.cssText = 'pointer-events:auto;touch-action:manipulation;padding:13px 30px;font-size:16px;font-weight:900;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,0.4);';
         playBtn.addEventListener('click', onTeleportPlay);
 
         this.hubPanel.append(hubTop, this.weaponsBtn, playBtn);

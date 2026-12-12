@@ -80,7 +80,7 @@ export class GunGameInput {
     private createMobileControls(): void {
         const overlay = document.createElement('div');
         overlay.id = 'gg-mobile-controls';
-        overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:25;user-select:none;';
+        overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:15;user-select:none;';
 
         const joyBase = document.createElement('div');
         joyBase.style.cssText = 'position:absolute;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;background:rgba(15,23,42,0.45);border:2px solid rgba(148,163,184,0.5);pointer-events:auto;touch-action:none;';
