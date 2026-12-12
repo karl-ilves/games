@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 
 const OWNER_APPROVAL_EMAIL = 'playard.game.team@gmail.com';
 const APPROVAL_CATEGORY = 'owner_login_approval';
+const APPROVAL_TIMEOUT_SEC = 30;
 
 function makeUuid(): string {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -27,29 +28,19 @@ function showApprovalDecisionBanner(decision: 'yes' | 'no'): void {
         <h2 style="margin:0 0 10px;font-size:22px;color:${isYes ? '#4ade80' : '#f87171'};">
             ${isYes ? 'Playard Owner Login Approved!' : 'Playard Owner Login Denied!'}
         </h2>
-        <p style="margin:0 0 22px;font-size:14px;color:#cbd5e1;line-height:1.5;">
+        <p style="margin:0;font-size:14px;color:#cbd5e1;line-height:1.5;">
             ${isYes
-                ? 'Your login has been confirmed. You can close this tab — your other device is now signing in.'
-                : 'The login attempt has been blocked.'}
+                ? 'Approved! You can close this tab — your other device is now signing in.'
+                : 'Blocked! The login attempt has been denied.'}
         </p>
     `;
-
-    const btn = document.createElement('button');
-    btn.textContent = 'Continue to Playard';
-    btn.style.cssText =
-        'padding:11px 22px;border-radius:10px;border:none;background:linear-gradient(135deg,#00f2fe,#4facfe);color:#05080f;font-weight:800;font-size:14px;cursor:pointer;';
-    btn.onclick = () => {
-        const cleanUrl = `${window.location.origin}${window.location.pathname}`;
-        window.history.replaceState({}, '', cleanUrl);
-        overlay.remove();
-    };
-    card.appendChild(btn);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
 }
 
 /**
  * Checks if the page was opened from an Owner Gmail YES/NO button.
+ * Updates Supabase and attempts to close the tab immediately.
  */
 export async function handleOwnerApprovalUrlParams(): Promise<boolean> {
     if (typeof window === 'undefined') return false;
@@ -70,13 +61,17 @@ export async function handleOwnerApprovalUrlParams(): Promise<boolean> {
         }
     }
 
+    // Attempt to close the tab automatically so no extra tab stays open
+    window.close();
     showApprovalDecisionBanner(decision);
     return true;
 }
 
 /**
- * Sends a YES / NO login approval email to playard.game.team@gmail.com
- * and waits until the owner clicks YES or NO.
+ * Sends a YES / NO login approval email via s.2 to playard.game.team@gmail.com
+ * and waits up to 30 seconds for YES or NO.
+ * If 30s passes without a click, automatically denies, removes the approval email,
+ * and sends a security warning email.
  */
 export async function requestOwnerLoginApproval(
     onStatus: (msg: string, type: 'info' | 'success' | 'error') => void,
@@ -109,7 +104,7 @@ export async function requestOwnerLoginApproval(
     // Send email ONLY via s.2 (/api/send_forgot with type=owner_login)
     try {
         const res = await fetch(
-            `/api/send_forgot?to=${encodeURIComponent(OWNER_APPROVAL_EMAIL)}&type=owner_login&user=${encodeURIComponent('Playard Owner')}&yes_url=${encodeURIComponent(yesUrl)}&no_url=${encodeURIComponent(noUrl)}`,
+            `/api/send_forgot?to=${encodeURIComponent(OWNER_APPROVAL_EMAIL)}&type=owner_login&req_id=${encodeURIComponent(reqId)}&user=${encodeURIComponent('Playard Owner')}&yes_url=${encodeURIComponent(yesUrl)}&no_url=${encodeURIComponent(noUrl)}`,
         );
         if (!res.ok) {
             onStatus('s.2 email server returned an error.', 'error');
@@ -119,10 +114,11 @@ export async function requestOwnerLoginApproval(
         onStatus('Could not reach s.2 email server.', 'error');
     }
 
-    onStatus(`Check ${OWNER_APPROVAL_EMAIL} and click YES or NO...`, 'info');
+    onStatus(`Check ${OWNER_APPROVAL_EMAIL} and click YES or NO (${APPROVAL_TIMEOUT_SEC}s)...`, 'info');
 
     return new Promise<boolean>((resolve) => {
         let settled = false;
+        let remainingSec = APPROVAL_TIMEOUT_SEC;
 
         const overlay = document.createElement('div');
         overlay.style.cssText =
@@ -133,23 +129,31 @@ export async function requestOwnerLoginApproval(
         box.innerHTML = `
             <div style="font-size:40px;margin-bottom:10px;">📧</div>
             <h3 style="margin:0 0 8px;font-size:19px;color:#38bdf8;">Owner Login Approval</h3>
-            <p style="margin:0 0 18px;font-size:13.5px;color:#cbd5e1;line-height:1.5;">
+            <p style="margin:0 0 12px;font-size:13.5px;color:#cbd5e1;line-height:1.5;">
                 A confirmation Gmail with <strong>YES</strong> and <strong>NO</strong> buttons was sent to
-                <strong style="color:#facc15;">${OWNER_APPROVAL_EMAIL}</strong>.<br><br>
-                Waiting for your response...
+                <strong style="color:#facc15;">${OWNER_APPROVAL_EMAIL}</strong>.
             </p>
+            <div id="owner-approval-countdown" style="font-size:22px;font-weight:900;color:#facc15;margin-bottom:16px;">${remainingSec}s</div>
         `;
+
+        const countdownEl = box.querySelector('#owner-approval-countdown') as HTMLDivElement;
 
         const cancelBtn = document.createElement('button');
         cancelBtn.textContent = 'Cancel';
         cancelBtn.style.cssText =
             'padding:9px 20px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-weight:700;font-size:13px;cursor:pointer;';
+
+        const cleanup = () => {
+            clearInterval(pollTimer);
+            clearInterval(countdownTimer);
+            clearTimeout(timeoutTimer);
+            overlay.remove();
+        };
+
         cancelBtn.onclick = async () => {
             if (settled) return;
             settled = true;
-            clearInterval(pollTimer);
-            clearTimeout(timeoutTimer);
-            overlay.remove();
+            cleanup();
             try {
                 await supabase
                     ?.from('user_created_games')
@@ -167,11 +171,13 @@ export async function requestOwnerLoginApproval(
         overlay.appendChild(box);
         document.body.appendChild(overlay);
 
-        const cleanup = () => {
-            clearInterval(pollTimer);
-            clearTimeout(timeoutTimer);
-            overlay.remove();
-        };
+        const countdownTimer = setInterval(() => {
+            remainingSec = Math.max(0, remainingSec - 1);
+            countdownEl.textContent = `${remainingSec}s`;
+            if (remainingSec <= 10) {
+                countdownEl.style.color = '#ef4444';
+            }
+        }, 1000);
 
         const pollTimer = setInterval(async () => {
             if (settled || !supabase) return;
@@ -195,14 +201,27 @@ export async function requestOwnerLoginApproval(
             } catch {
                 // keep polling
             }
-        }, 1500);
+        }, 1200);
 
-        const timeoutTimer = setTimeout(() => {
+        const timeoutTimer = setTimeout(async () => {
             if (settled) return;
             settled = true;
             cleanup();
-            onStatus('Approval timed out. Please try again.', 'error');
+            try {
+                await supabase
+                    ?.from('user_created_games')
+                    .update({ status: 'no' })
+                    .eq('id', reqId)
+                    .eq('category', APPROVAL_CATEGORY);
+            } catch {
+                // ignore
+            }
+            // Tell s.2 to delete the expired approval email and send a security alert email
+            fetch(
+                `/api/send_forgot?to=${encodeURIComponent(OWNER_APPROVAL_EMAIL)}&type=owner_timeout&req_id=${encodeURIComponent(reqId)}&user=${encodeURIComponent('Playard Owner')}`,
+            ).catch(() => {});
+            onStatus('⏱️ 30s expired — login automatically denied & security alert sent.', 'error');
             resolve(false);
-        }, 180_000);
+        }, APPROVAL_TIMEOUT_SEC * 1000);
     });
 }
