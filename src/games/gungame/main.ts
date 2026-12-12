@@ -141,11 +141,16 @@ export function startGunGame(): () => void {
 
     let killStreak = 0;
 
-    const crateModal = new WeaponsCrateModal(state, () => {
-        state.playerWeaponIndex = state.selectedStartWeaponIndex;
-        state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
-        saveWeaponProgress(state);
-    });
+    const crateModal = new WeaponsCrateModal(
+        state,
+        () => {
+            state.playerWeaponIndex = state.selectedStartWeaponIndex;
+            state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
+            saveWeaponProgress(state);
+        },
+        () => effects.playCrateTickSound(),
+        () => effects.playCrateWinSound(),
+    );
 
     const enterArena = () => {
         crateModal.close();
@@ -311,7 +316,22 @@ export function startGunGame(): () => void {
 
             if (state.mode === 'arena') {
                 if (inp.reload) combat.startReload(state);
-                if (inp.firing) combat.tryPlayerFire(camera, state, multiplayer);
+                let shouldFire = inp.firing;
+                if (!shouldFire && inp.autoFire) {
+                    const camOrigin = new THREE.Vector3();
+                    const camDir = new THREE.Vector3();
+                    camera.getWorldPosition(camOrigin);
+                    camera.getWorldDirection(camDir);
+                    const ray = new THREE.Raycaster(camOrigin, camDir, 0.5, 90);
+                    const targets = [
+                        ...bots.filter((b) => b.enabled && b.state.alive && !b.state.dying).map((b) => b.mesh),
+                        ...multiplayer.getRemoteList().filter((r) => r.state.alive && r.state.mode === 'arena').map((r) => r.rig.rootGroup),
+                    ];
+                    if (ray.intersectObjects(targets, true).length > 0) {
+                        shouldFire = true;
+                    }
+                }
+                if (shouldFire) combat.tryPlayerFire(camera, state, multiplayer);
                 combat.update(dt, state, viewWeapon);
             }
 

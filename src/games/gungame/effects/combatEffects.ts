@@ -64,31 +64,64 @@ export class CombatEffects {
         if (!ctx) return;
         const now = ctx.currentTime;
 
-        // 1. Salve väljavõtmise klõps
-        const osc1 = ctx.createOscillator();
-        const gain1 = ctx.createGain();
-        osc1.type = 'square';
-        osc1.frequency.setValueAtTime(320, now);
-        osc1.frequency.exponentialRampToValueAtTime(140, now + 0.07);
-        gain1.gain.setValueAtTime(0.12, now);
-        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-        osc1.connect(gain1);
-        gain1.connect(ctx.destination);
-        osc1.start(now);
-        osc1.stop(now + 0.08);
+        const playClick = (time: number, freq: number, dur: number, vol: number) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, time);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.45, time + dur);
+            gain.gain.setValueAtTime(vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(time);
+            osc.stop(time + dur + 0.01);
+        };
 
-        // 2. Salve sisestamine + kelgu tõmme
-        const osc2 = ctx.createOscillator();
-        const gain2 = ctx.createGain();
-        osc2.type = 'triangle';
-        osc2.frequency.setValueAtTime(220, now + 0.45);
-        osc2.frequency.exponentialRampToValueAtTime(520, now + 0.56);
-        gain2.gain.setValueAtTime(0.14, now + 0.45);
-        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
-        osc2.connect(gain2);
-        gain2.connect(ctx.destination);
-        osc2.start(now + 0.45);
-        osc2.stop(now + 0.58);
+        // 1. Salve vabastus + väljatõmme
+        playClick(now, 420, 0.06, 0.14);
+        playClick(now + 0.09, 260, 0.08, 0.11);
+        // 2. Uue salve sisestamine
+        playClick(now + 0.48, 310, 0.07, 0.14);
+        playClick(now + 0.56, 520, 0.06, 0.16);
+        // 3. Kelgu/luku tõmme
+        playClick(now + 0.82, 680, 0.05, 0.15);
+        playClick(now + 0.90, 480, 0.07, 0.13);
+    }
+
+    public playCrateTickSound(): void {
+        const ctx = this.getAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1150, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(750, ctx.currentTime + 0.035);
+        gain.gain.setValueAtTime(0.09, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.04);
+    }
+
+    public playCrateWinSound(): void {
+        const ctx = this.getAudio();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+            const t = ctx.currentTime + i * 0.07;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.14, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.3);
+        });
     }
 
     public playEmptyClickSound(): void {

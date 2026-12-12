@@ -6,6 +6,7 @@ export interface InputState {
     yawDelta: number;
     pitchDelta: number;
     firing: boolean;
+    autoFire: boolean;
     jump: boolean;
     reload: boolean;
     isMobile: boolean;
@@ -15,6 +16,7 @@ export class GunGameInput {
     private keys = new Set<string>();
     private firingMouse = false;
     private firingTouch = false;
+    private autoFireEnabled = false;
     private jumpPressed = false;
     private reloadPressed = false;
     private yawDelta = 0;
@@ -29,6 +31,7 @@ export class GunGameInput {
     private mobileOverlay: HTMLDivElement | null = null;
     private fireBtn: HTMLButtonElement | null = null;
     private reloadBtn: HTMLButtonElement | null = null;
+    private autoBtn: HTMLButtonElement | null = null;
 
     constructor(private canvas: HTMLCanvasElement) {
         this.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -49,6 +52,7 @@ export class GunGameInput {
         }
         if (this.fireBtn) this.fireBtn.style.display = mode === 'arena' ? 'block' : 'none';
         if (this.reloadBtn) this.reloadBtn.style.display = mode === 'arena' ? 'block' : 'none';
+        if (this.autoBtn) this.autoBtn.style.display = mode === 'arena' ? 'block' : 'none';
     }
 
     private bindDesktop(): void {
@@ -187,7 +191,20 @@ export class GunGameInput {
             this.jumpPressed = true;
         }, { passive: false });
 
-        overlay.append(lookArea, joyBase, fireBtn, reloadBtn, jumpBtn);
+        const autoBtn = document.createElement('button');
+        autoBtn.textContent = 'AUTO: OFF';
+        autoBtn.style.cssText = 'display:none;position:absolute;right:24px;bottom:172px;padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.85);color:#94a3b8;font-weight:800;font-size:11px;border:1.5px solid #475569;pointer-events:auto;touch-action:manipulation;';
+        autoBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.autoFireEnabled = !this.autoFireEnabled;
+            autoBtn.textContent = this.autoFireEnabled ? 'AUTO: ON' : 'AUTO: OFF';
+            autoBtn.style.color = this.autoFireEnabled ? '#4ade80' : '#94a3b8';
+            autoBtn.style.borderColor = this.autoFireEnabled ? '#4ade80' : '#475569';
+        }, { passive: false });
+        this.autoBtn = autoBtn;
+
+        overlay.append(lookArea, joyBase, fireBtn, reloadBtn, jumpBtn, autoBtn);
         document.body.appendChild(overlay);
         this.mobileOverlay = overlay;
     }
@@ -207,6 +224,7 @@ export class GunGameInput {
             yawDelta: this.yawDelta,
             pitchDelta: this.pitchDelta,
             firing: this.firingMouse || this.firingTouch,
+            autoFire: this.autoFireEnabled,
             jump: this.jumpPressed,
             reload: this.reloadPressed,
             isMobile: this.isMobile,

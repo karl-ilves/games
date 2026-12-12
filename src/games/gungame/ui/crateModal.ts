@@ -5,24 +5,29 @@ export class WeaponsCrateModal {
     private overlay: HTMLDivElement;
     private cratesRow: HTMLDivElement;
     private weaponsGrid: HTMLDivElement;
+    private statsPanel: HTMLDivElement;
     private spinnerBox: HTMLDivElement;
     private spinnerStrip: HTMLDivElement;
     private resultLabel: HTMLDivElement;
+    private inspectedWeaponIdx: number;
     private isSpinning = false;
 
     constructor(
         private state: GameState,
         private onWeaponUnlockedOrSelected: () => void,
+        private onCrateTick?: () => void,
+        private onCrateWin?: () => void,
     ) {
+        this.inspectedWeaponIdx = state.selectedStartWeaponIndex;
         this.overlay = document.createElement('div');
-        this.overlay.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(2,6,23,0.88);backdrop-filter:blur(8px);z-index:40;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;color:#f8fafc;';
+        this.overlay.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(2,6,23,0.9);backdrop-filter:blur(8px);z-index:40;align-items:center;justify-content:center;padding:12px;font-family:system-ui,sans-serif;color:#f8fafc;';
 
         const card = document.createElement('div');
-        card.style.cssText = 'width:100%;max-width:780px;max-height:92vh;overflow-y:auto;background:#0f172a;border:1.5px solid rgba(56,189,248,0.45);border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.7);';
+        card.style.cssText = 'width:100%;max-width:920px;max-height:92vh;overflow-y:auto;background:#0f172a;border:1.5px solid rgba(56,189,248,0.45);border-radius:16px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.7);';
 
         const header = document.createElement('div');
-        header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
-        header.innerHTML = '<h2 style="margin:0;font-size:20px;color:#facc15;">🔫 20 RELVA & CRATED (Harulduse järgi)</h2>';
+        header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
+        header.innerHTML = '<h2 style="margin:0;font-size:19px;color:#facc15;">🔫 20 RELVA & CRATED (Harulduse järgi)</h2>';
         const closeBtn = document.createElement('button');
         closeBtn.textContent = '✕';
         closeBtn.style.cssText = 'background:#1e293b;border:1px solid #334155;color:#f8fafc;width:34px;height:34px;border-radius:8px;cursor:pointer;font-weight:800;';
@@ -31,13 +36,13 @@ export class WeaponsCrateModal {
 
         const crateTitle = document.createElement('div');
         crateTitle.textContent = 'CRATED (Mida tugevam lukk, seda haruldasemad relvad!)';
-        crateTitle.style.cssText = 'font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:8px;letter-spacing:0.6px;';
+        crateTitle.style.cssText = 'font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:8px;';
 
         this.cratesRow = document.createElement('div');
-        this.cratesRow.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:14px;';
+        this.cratesRow.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px;';
 
         this.spinnerBox = document.createElement('div');
-        this.spinnerBox.style.cssText = 'display:none;position:relative;overflow:hidden;height:90px;background:#020617;border:2px solid #facc15;border-radius:12px;margin-bottom:14px;';
+        this.spinnerBox.style.cssText = 'display:none;position:relative;overflow:hidden;height:86px;background:#020617;border:2px solid #facc15;border-radius:12px;margin-bottom:12px;';
         const centerLine = document.createElement('div');
         centerLine.style.cssText = 'position:absolute;left:50%;top:0;bottom:0;width:3px;background:#ef4444;z-index:5;transform:translateX(-50%);';
         this.spinnerStrip = document.createElement('div');
@@ -45,26 +50,38 @@ export class WeaponsCrateModal {
         this.spinnerBox.append(centerLine, this.spinnerStrip);
 
         this.resultLabel = document.createElement('div');
-        this.resultLabel.style.cssText = 'display:none;text-align:center;font-size:15px;font-weight:900;color:#4ade80;margin-bottom:12px;';
+        this.resultLabel.style.cssText = 'display:none;text-align:center;font-size:15px;font-weight:900;color:#4ade80;margin-bottom:10px;';
 
+        const bodySplit = document.createElement('div');
+        bodySplit.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;';
+
+        const leftWrap = document.createElement('div');
+        leftWrap.style.cssText = 'flex:1 1 420px;';
         const weaponsTitle = document.createElement('div');
-        weaponsTitle.textContent = 'KÕIK 20 RELVA (Tavaline → Müütiline)';
-        weaponsTitle.style.cssText = 'font-size:12px;font-weight:800;color:#94a3b8;margin-bottom:8px;letter-spacing:0.6px;';
-
+        weaponsTitle.textContent = 'KÕIK 20 RELVA (Vajuta relvale statistika jaoks)';
+        weaponsTitle.style.cssText = 'font-size:12px;font-weight:800;color:#94a3b8;margin-bottom:8px;';
         this.weaponsGrid = document.createElement('div');
-        this.weaponsGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;';
+        this.weaponsGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px;';
+        leftWrap.append(weaponsTitle, this.weaponsGrid);
 
-        card.append(header, crateTitle, this.cratesRow, this.spinnerBox, this.resultLabel, weaponsTitle, this.weaponsGrid);
+        // Paremal: Relva statistika paneel
+        this.statsPanel = document.createElement('div');
+        this.statsPanel.style.cssText = 'flex:0 0 250px;width:100%;max-width:270px;background:#1e293b;border:1.5px solid #38bdf8;border-radius:14px;padding:14px;';
+
+        bodySplit.append(leftWrap, this.statsPanel);
+        card.append(header, crateTitle, this.cratesRow, this.spinnerBox, this.resultLabel, bodySplit);
         this.overlay.appendChild(card);
         document.body.appendChild(this.overlay);
 
         this.renderCrates();
         this.renderWeapons();
+        this.renderStatsPanel();
     }
 
     public open(): void {
         this.renderCrates();
         this.renderWeapons();
+        this.renderStatsPanel();
         this.overlay.style.display = 'flex';
     }
 
@@ -78,7 +95,7 @@ export class WeaponsCrateModal {
         for (const crate of CRATE_CATALOG) {
             const canAfford = this.state.money >= crate.price;
             const btn = document.createElement('button');
-            btn.style.cssText = `background:linear-gradient(135deg,#1e293b,#0f172a);border:1.5px solid ${canAfford ? crate.color : '#334155'};border-radius:12px;padding:11px;color:#f8fafc;cursor:${canAfford ? 'pointer' : 'not-allowed'};text-align:left;opacity:${canAfford ? '1' : '0.6'};`;
+            btn.style.cssText = `background:linear-gradient(135deg,#1e293b,#0f172a);border:1.5px solid ${canAfford ? crate.color : '#334155'};border-radius:12px;padding:10px;color:#f8fafc;cursor:${canAfford ? 'pointer' : 'not-allowed'};text-align:left;opacity:${canAfford ? '1' : '0.6'};`;
             btn.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                     <span style="font-weight:900;font-size:13px;color:${crate.color};">${crate.name}</span>
@@ -132,7 +149,7 @@ export class WeaponsCrateModal {
             const w = i === winSlot ? wonWeapon : this.pickWeaponForCrate(crate);
             const rMeta = RARITY_META[w.rarity];
             const item = document.createElement('div');
-            item.style.cssText = `min-width:112px;height:68px;background:#1e293b;border:2px solid ${rMeta.color};border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;padding:4px;text-align:center;`;
+            item.style.cssText = `min-width:112px;height:66px;background:#1e293b;border:2px solid ${rMeta.color};border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;padding:4px;text-align:center;`;
             item.innerHTML = `<span style="font-size:18px;">🔫</span><span style="color:#f8fafc;">${w.name}</span><span style="color:${rMeta.color};font-size:10px;">${rMeta.label}</span>`;
             this.spinnerStrip.appendChild(item);
         }
@@ -140,6 +157,15 @@ export class WeaponsCrateModal {
         const slotWidth = 120;
         const boxWidth = this.spinnerBox.clientWidth || 560;
         const targetOffset = winSlot * slotWidth - boxWidth / 2 + 56;
+
+        // Ping-ping-ping heli crate'i keerlemisel
+        let tickCount = 0;
+        const tickInterval = setInterval(() => {
+            tickCount += 1;
+            if (tickCount <= 22) {
+                this.onCrateTick?.();
+            }
+        }, 145);
 
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
@@ -149,17 +175,20 @@ export class WeaponsCrateModal {
         });
 
         setTimeout(() => {
+            clearInterval(tickInterval);
             this.isSpinning = false;
+            this.onCrateWin?.();
             if (!this.state.unlockedWeaponIds.includes(wonWeapon.id)) {
                 this.state.unlockedWeaponIds.push(wonWeapon.id);
             }
             const idx = WEAPON_CATALOG.findIndex((w) => w.id === wonWeapon.id);
-            if (idx >= 0) this.state.selectedStartWeaponIndex = idx;
+            if (idx >= 0) this.inspectedWeaponIdx = idx;
 
             const rMeta = RARITY_META[wonWeapon.rarity];
             this.resultLabel.innerHTML = `🎉 AVASID: <span style="color:${rMeta.color};">${wonWeapon.name} (${rMeta.label})</span>!`;
             this.resultLabel.style.display = 'block';
             this.renderWeapons();
+            this.renderStatsPanel();
             this.onWeaponUnlockedOrSelected();
         }, 3550);
     }
@@ -168,26 +197,70 @@ export class WeaponsCrateModal {
         this.weaponsGrid.innerHTML = '';
         WEAPON_CATALOG.forEach((w, idx) => {
             const unlocked = this.state.unlockedWeaponIds.includes(w.id);
-            const selected = idx === this.state.selectedStartWeaponIndex;
+            const equipped = idx === this.state.selectedStartWeaponIndex;
+            const inspected = idx === this.inspectedWeaponIdx;
             const rMeta = RARITY_META[w.rarity];
 
             const card = document.createElement('button');
-            card.style.cssText = `position:relative;padding:10px 8px;border-radius:10px;border:1.5px solid ${selected ? '#facc15' : rMeta.color};background:${unlocked ? '#1e293b' : '#0b1120'};color:${unlocked ? '#f8fafc' : '#64748b'};cursor:${unlocked ? 'pointer' : 'not-allowed'};text-align:center;opacity:${unlocked ? '1' : '0.68'};`;
+            card.style.cssText = `padding:9px 7px;border-radius:10px;border:2px solid ${inspected ? '#ffffff' : equipped ? '#facc15' : rMeta.color};background:${unlocked ? '#1e293b' : '#0b1120'};color:${unlocked ? '#f8fafc' : '#64748b'};cursor:pointer;text-align:center;opacity:${unlocked ? '1' : '0.68'};`;
             card.innerHTML = `
                 <div style="font-size:10px;font-weight:900;color:${rMeta.color};text-transform:uppercase;">${rMeta.label}</div>
-                <div style="font-size:20px;margin:3px 0;">${unlocked ? '🔫' : '🔒'}</div>
-                <div style="font-weight:800;font-size:12px;">${w.name}</div>
-                <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${unlocked ? (selected ? 'VALITUD' : `DMG ${w.damage} · Salv ${w.magSize}`) : 'Lukus (Ava Crate)'}</div>
+                <div style="font-size:18px;margin:2px 0;">${unlocked ? '🔫' : '🔒'}</div>
+                <div style="font-weight:800;font-size:11px;">${w.name}</div>
+                <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${equipped ? 'EQUIPPED' : unlocked ? 'Vaata' : 'Lukus'}</div>
             `;
-            if (unlocked) {
-                card.addEventListener('click', () => {
-                    this.state.selectedStartWeaponIndex = idx;
-                    this.renderWeapons();
-                    this.onWeaponUnlockedOrSelected();
-                });
-            }
+            card.addEventListener('click', () => {
+                this.inspectedWeaponIdx = idx;
+                this.renderWeapons();
+                this.renderStatsPanel();
+            });
             this.weaponsGrid.appendChild(card);
         });
+    }
+
+    private renderStatsPanel(): void {
+        const w = WEAPON_CATALOG[this.inspectedWeaponIdx] ?? WEAPON_CATALOG[0];
+        const unlocked = this.state.unlockedWeaponIds.includes(w.id);
+        const equipped = this.inspectedWeaponIdx === this.state.selectedStartWeaponIndex;
+        const rMeta = RARITY_META[w.rarity];
+
+        const dmgPct = Math.min(100, Math.round((w.damage / 125) * 100));
+        const reloadPct = Math.min(100, Math.round(((2400 - w.reloadTimeMs) / 1400) * 100));
+        const walkPct = w.category === 'pistol' || w.category === 'golden' ? 95 : w.category === 'smg' ? 88 : w.category === 'shotgun' ? 75 : w.category === 'rifle' ? 78 : 62;
+        const firePct = Math.min(100, Math.round(((1200 - w.fireRateMs) / 1130) * 100));
+
+        const bar = (label: string, pct: number, color: string) => `
+            <div style="margin-bottom:9px;">
+                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:3px;">
+                    <span>${label}</span><span>${pct}%</span>
+                </div>
+                <div style="width:100%;height:7px;background:#0f172a;border-radius:999px;overflow:hidden;">
+                    <div style="width:${pct}%;height:100%;background:${color};"></div>
+                </div>
+            </div>
+        `;
+
+        this.statsPanel.innerHTML = `
+            <div style="font-size:11px;font-weight:900;color:${rMeta.color};text-transform:uppercase;">${rMeta.label}</div>
+            <div style="font-size:18px;font-weight:900;margin:2px 0 12px;">${w.name}</div>
+            ${bar('Damage', dmgPct, '#ef4444')}
+            ${bar('Reload Speed', reloadPct, '#38bdf8')}
+            ${bar('Walk Speed', walkPct, '#4ade80')}
+            ${bar('Shooting Speed', firePct, '#facc15')}
+            <button id="gg-equip-btn" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:none;font-weight:900;font-size:14px;cursor:${unlocked ? 'pointer' : 'not-allowed'};background:${!unlocked ? '#334155' : equipped ? '#22c55e' : '#38bdf8'};color:${!unlocked ? '#94a3b8' : '#020617'};">
+                ${!unlocked ? 'LOCKED 🔒' : equipped ? 'EQUIPPED ✓' : 'EQUIP'}
+            </button>
+        `;
+
+        const equipBtn = this.statsPanel.querySelector('#gg-equip-btn');
+        if (equipBtn && unlocked && !equipped) {
+            equipBtn.addEventListener('click', () => {
+                this.state.selectedStartWeaponIndex = this.inspectedWeaponIdx;
+                this.renderWeapons();
+                this.renderStatsPanel();
+                this.onWeaponUnlockedOrSelected();
+            });
+        }
     }
 
     public destroy(): void {
