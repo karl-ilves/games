@@ -280,7 +280,7 @@ export class GunGameMultiplayer {
                 const swing = Math.sin(entity.walkPhase) * 0.65;
                 rig.bones.leftLeg.rotation.x = swing;
                 rig.bones.rightLeg.rotation.x = -swing;
-                rig.bones.hips.position.y = Math.abs(Math.cos(entity.walkPhase)) * 0.06;
+                rig.bones.hips.position.y = 1.25 + Math.abs(Math.cos(entity.walkPhase)) * 0.06;
                 if (state.mode !== 'arena') {
                     rig.bones.leftArm.rotation.x = -swing * 0.55;
                     rig.bones.rightArm.rotation.x = swing * 0.55;
@@ -288,7 +288,7 @@ export class GunGameMultiplayer {
             } else {
                 rig.bones.leftLeg.rotation.x *= 0.8;
                 rig.bones.rightLeg.rotation.x *= 0.8;
-                rig.bones.hips.position.y *= 0.8;
+                rig.bones.hips.position.y += (1.25 - rig.bones.hips.position.y) * 0.2;
                 if (state.mode !== 'arena') {
                     rig.bones.leftArm.rotation.x *= 0.8;
                     rig.bones.rightArm.rotation.x *= 0.8;
