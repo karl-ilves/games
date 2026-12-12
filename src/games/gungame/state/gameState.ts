@@ -65,6 +65,10 @@ export function createInitialGameState(): GameState {
         selectedMapId: 'neon_arena',
         mapVotes: { neon_arena: 0, desert_base: 0, night_lab: 0 },
         myVotedMap: null,
+        activeGameMode: 'ffa',
+        localTeam: 'blue',
+        modeVotes: { ffa: 0, team: 0, random: 0 },
+        myVotedMode: null,
         lastKillFeed: [],
         leaderboard: [],
     };

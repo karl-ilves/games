@@ -8,7 +8,7 @@ import { buildViewWeapon } from './models/weaponModels';
 import { advancePlayerWeapon, computeNpcCount, createInitialGameState, pushKillFeed, saveWeaponProgress } from './state/gameState';
 import { BulletSystem } from './systems/bulletSystem';
 import { CombatSystem } from './systems/combatSystem';
-import { BotEntity, collidesWithObstacles, killBot, spawnBots, syncNpcCount, updateBots } from './systems/enemyAI';
+import { assignBotTeams, BotEntity, collidesWithObstacles, killBot, spawnBots, syncBotTeamVisuals, syncNpcCount, updateBots } from './systems/enemyAI';
 import { GunGameInput } from './systems/input';
 import { GunGameMultiplayer } from './systems/multiplayer';
 import { WeaponsCrateModal } from './ui/crateModal';
@@ -145,6 +145,14 @@ export function startGunGame(): () => void {
             }
             state.mapVotes[m] = (state.mapVotes[m] ?? 0) + 1;
         },
+        (modeId, prevModeId) => {
+            const m = modeId as typeof state.activeGameMode;
+            if (prevModeId) {
+                const pm = prevModeId as typeof state.activeGameMode;
+                state.modeVotes[pm] = Math.max(0, (state.modeVotes[pm] ?? 1) - 1);
+            }
+            state.modeVotes[m] = (state.modeVotes[m] ?? 0) + 1;
+        },
     );
 
     let killStreak = 0;
@@ -214,6 +222,17 @@ export function startGunGame(): () => void {
             state.mapVotes[mapId] = (state.mapVotes[mapId] ?? 0) + 1;
             multiplayer.broadcastMapVote(mapId, prev);
         },
+        (modeId) => {
+            if (state.lobbyPhase !== 'pre_match') return;
+            const prev = state.myVotedMode;
+            if (prev === modeId) return;
+            if (prev) {
+                state.modeVotes[prev] = Math.max(0, (state.modeVotes[prev] ?? 1) - 1);
+            }
+            state.myVotedMode = modeId;
+            state.modeVotes[modeId] = (state.modeVotes[modeId] ?? 0) + 1;
+            multiplayer.broadcastModeVote(modeId, prev);
+        },
     );
     document.getElementById('gg-loading')?.remove();
 
@@ -236,7 +255,7 @@ export function startGunGame(): () => void {
         const inp = input.poll();
 
         if (!state.gameOver) {
-            const CYCLE_SEC = 30 + 15 + 10 + MATCH_DURATION_SEC; // 355s
+            const CYCLE_SEC = 30 + 15 + 15 + MATCH_DURATION_SEC; // 360s
             const secInCycle = (Date.now() / 1000) % CYCLE_SEC;
             const prevPhase = state.lobbyPhase;
 
@@ -253,20 +272,33 @@ export function startGunGame(): () => void {
                     state.mapVotes = { neon_arena: 0, desert_base: 0, night_lab: 0 };
                     state.myVotedMap = null;
                 }
-            } else if (secInCycle < 55) {
+            } else if (secInCycle < 60) {
                 state.lobbyPhase = 'pre_match';
-                state.phaseTimeRemainingSec = 55 - secInCycle;
+                state.phaseTimeRemainingSec = 60 - secInCycle;
                 if (prevPhase === 'map_vote') {
                     const entries = Object.entries(state.mapVotes) as [typeof state.selectedMapId, number][];
                     entries.sort((a, b) => b[1] - a[1]);
                     state.selectedMapId = entries[0]?.[0] ?? 'neon_arena';
                     scene.remove(arena.group);
                     arena = buildArena(scene, state.selectedMapId);
+                    state.modeVotes = { ffa: 0, team: 0, random: 0 };
+                    state.myVotedMode = null;
                 }
             } else {
                 state.lobbyPhase = 'match_active';
                 state.matchTimeRemainingSec = CYCLE_SEC - secInCycle;
                 state.phaseTimeRemainingSec = state.matchTimeRemainingSec;
+                if (prevPhase === 'pre_match') {
+                    const mEntries = Object.entries(state.modeVotes) as [typeof state.activeGameMode, number][];
+                    mEntries.sort((a, b) => b[1] - a[1]);
+                    let chosenMode = mEntries[0]?.[0] ?? 'ffa';
+                    if (chosenMode === 'random') {
+                        chosenMode = Math.floor(Date.now() / 360000) % 2 === 0 ? 'ffa' : 'team';
+                    }
+                    state.activeGameMode = chosenMode;
+                    state.localTeam = multiplayer.localId.charCodeAt(multiplayer.localId.length - 1) % 2 === 0 ? 'blue' : 'red';
+                    assignBotTeams(bots);
+                }
             }
 
             if (state.mode === 'arena') {
@@ -371,6 +403,7 @@ export function startGunGame(): () => void {
             bots,
             multiplayer.getRemoteList(),
             (bot, bullet, isHeadshot) => {
+                if (state.activeGameMode === 'team' && bot.state.team === state.localTeam) return;
                 hud.triggerHitmarker();
                 effects.playHitSound();
                 effects.spawnHitSparks(bullet.position, isHeadshot ? 0xef4444 : 0xfacc15, isHeadshot ? 12 : 8);
@@ -388,6 +421,7 @@ export function startGunGame(): () => void {
                 }
             },
             (rp, bullet, isHeadshot) => {
+                if (state.activeGameMode === 'team' && rp.state.team === state.localTeam) return;
                 hud.triggerHitmarker();
                 effects.playHitSound();
                 effects.spawnHitSparks(bullet.position, isHeadshot ? 0xef4444 : 0x38bdf8, isHeadshot ? 12 : 8);
@@ -405,6 +439,9 @@ export function startGunGame(): () => void {
                 }
             },
         );
+
+        syncBotTeamVisuals(bots, state.activeGameMode, state.localTeam);
+        multiplayer.syncRemoteTeamVisuals(state.activeGameMode === 'team', state.localTeam);
 
         state.leaderboard = [
             { name: localName, kills: state.playerKills, isLocal: true },
@@ -424,7 +461,7 @@ export function startGunGame(): () => void {
             camera.rotation.x = pitch;
         }
 
-        void multiplayer.trackLocal(state.mode, playerPos, localRig.rootGroup.rotation.y, state.playerWeaponIndex, state.playerHp, true);
+        void multiplayer.trackLocal(state.mode, playerPos, localRig.rootGroup.rotation.y, state.playerWeaponIndex, state.playerHp, true, state.localTeam);
 
         effects.update(dt);
         hud.update(state, dt);

@@ -9,6 +9,12 @@ export const MAP_CATALOG: MapDef[] = [
     { id: 'night_lab', name: '3. Öine Labor', description: 'Tume lilla-tsüaan küberlabor', color: '#a855f7' },
 ];
 
+export const GAME_MODE_CATALOG: { id: 'ffa' | 'team' | 'random'; name: string; color: string }[] = [
+    { id: 'ffa', name: '1. Free For All', color: '#facc15' },
+    { id: 'team', name: '2. Team', color: '#38bdf8' },
+    { id: 'random', name: '3. Random', color: '#a855f7' },
+];
+
 export const RARITY_META: Record<WeaponRarity, { label: string; color: string }> = {
     common: { label: 'Tavaline', color: '#94a3b8' },
     uncommon: { label: 'Haruldane', color: '#22c55e' },

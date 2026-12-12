@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BOT_COLORS, BOT_NAMES } from '../catalog';
 import { buildBotMesh } from '../models/targetModels';
-import { ArenaObstacle, EnemyState } from '../types';
+import { ArenaObstacle, EnemyState, GameModeType, TeamId } from '../types';
 
 export interface BotEntity {
     state: EnemyState;
@@ -19,6 +19,16 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
         const mesh = buildBotMesh(color);
         const sp = spawnPoints[(i + 1) % spawnPoints.length];
         mesh.position.set(sp.x, 0, sp.z);
+
+        const teamSquare = new THREE.Mesh(
+            new THREE.BoxGeometry(0.32, 0.32, 0.32),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
+        );
+        teamSquare.position.set(0, 2.25, 0);
+        teamSquare.visible = false;
+        mesh.add(teamSquare);
+        mesh.userData.teamSquare = teamSquare;
+
         scene.add(mesh);
 
         const state: EnemyState = {
@@ -54,6 +64,22 @@ export function syncNpcCount(bots: BotEntity[], targetCount: number): void {
         const shouldEnable = i < targetCount;
         bots[i].enabled = shouldEnable;
         bots[i].mesh.visible = shouldEnable && (bots[i].state.alive || bots[i].state.dying);
+    }
+}
+
+export function assignBotTeams(bots: BotEntity[]): void {
+    for (let i = 0; i < bots.length; i++) {
+        bots[i].state.team = i % 2 === 0 ? 'blue' : 'red';
+    }
+}
+
+export function syncBotTeamVisuals(bots: BotEntity[], mode: GameModeType, localTeam: TeamId): void {
+    const isTeam = mode === 'team';
+    for (const bot of bots) {
+        const sq = bot.mesh.userData.teamSquare as THREE.Mesh | undefined;
+        if (sq) {
+            sq.visible = isTeam && bot.state.team === localTeam && bot.state.alive;
+        }
     }
 }
 

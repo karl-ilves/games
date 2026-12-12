@@ -44,6 +44,7 @@ export class GunGameMultiplayer {
         private onTimerSync?: (matchEndsAt: number) => void,
         private onPhaseSync?: (lobbyPhase: string, phaseEndsAt: number, selectedMapId: string) => void,
         private onMapVote?: (mapId: string, prevMapId: string | null) => void,
+        private onModeVote?: (modeId: string, prevModeId: string | null) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
         const params = new URLSearchParams(window.location.search);
@@ -104,6 +105,11 @@ export class GunGameMultiplayer {
             .on('broadcast', { event: 'map_vote' }, ({ payload }) => {
                 if (payload?.mapId && this.onMapVote) {
                     this.onMapVote(String(payload.mapId), payload.prevMapId ? String(payload.prevMapId) : null);
+                }
+            })
+            .on('broadcast', { event: 'mode_vote' }, ({ payload }) => {
+                if (payload?.modeId && this.onModeVote) {
+                    this.onModeVote(String(payload.modeId), payload.prevModeId ? String(payload.prevModeId) : null);
                 }
             })
             .subscribe(async (status) => {
@@ -173,6 +179,16 @@ export class GunGameMultiplayer {
             const nameSprite = createNameSprite(data.name || 'Mängija');
             nameSprite.position.set(0, 2.35, 0);
             rig.rootGroup.add(nameSprite);
+
+            const teamSquare = new THREE.Mesh(
+                new THREE.BoxGeometry(0.45, 0.45, 0.45),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
+            );
+            teamSquare.position.set(0, 2.95, 0);
+            teamSquare.visible = false;
+            rig.rootGroup.add(teamSquare);
+            rig.rootGroup.userData.teamSquare = teamSquare;
+
             this.scene.add(rig.rootGroup);
 
             entity = { state: { ...data }, rig, nameSprite };
@@ -185,6 +201,15 @@ export class GunGameMultiplayer {
         }
     }
 
+    public syncRemoteTeamVisuals(isTeamMode: boolean, localTeam: 'blue' | 'red'): void {
+        for (const entity of this.remotePlayers.values()) {
+            const sq = entity.rig.rootGroup.userData.teamSquare as THREE.Mesh | undefined;
+            if (sq) {
+                sq.visible = isTeamMode && entity.state.team === localTeam && entity.state.alive;
+            }
+        }
+    }
+
     public trackLocal(
         mode: GameMode,
         pos: THREE.Vector3,
@@ -192,6 +217,7 @@ export class GunGameMultiplayer {
         weaponIndex: number,
         hp: number,
         alive: boolean,
+        team?: 'blue' | 'red',
     ): void {
         if (!this.channel || !this.isSubscribed) return;
         const now = performance.now();
@@ -209,6 +235,7 @@ export class GunGameMultiplayer {
             weaponIndex,
             hp,
             alive,
+            team,
             avatarConfig: this.localAvatarConfig,
         };
         void this.channel.send({ type: 'broadcast', event: 'pos', payload });
@@ -273,6 +300,15 @@ export class GunGameMultiplayer {
             type: 'broadcast',
             event: 'map_vote',
             payload: { mapId, prevMapId },
+        });
+    }
+
+    public broadcastModeVote(modeId: string, prevModeId: string | null): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'mode_vote',
+            payload: { modeId, prevModeId },
         });
     }
 

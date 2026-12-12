@@ -1,5 +1,5 @@
-import { MAP_CATALOG, RARITY_META, WEAPON_CATALOG } from '../catalog';
-import { GameState, MapId } from '../types';
+import { GAME_MODE_CATALOG, MAP_CATALOG, RARITY_META, WEAPON_CATALOG } from '../catalog';
+import { GameModeType, GameState, MapId } from '../types';
 
 export class GunGameHUD {
     private root: HTMLDivElement;
@@ -18,6 +18,8 @@ export class GunGameHUD {
     private hubPhaseEl: HTMLDivElement;
     private mapVoteBox: HTMLDivElement;
     private mapVoteButtons: { id: MapId; btn: HTMLButtonElement; countEl: HTMLSpanElement }[] = [];
+    private modeVoteBox: HTMLDivElement;
+    private modeVoteButtons: { id: GameModeType; btn: HTMLButtonElement; countEl: HTMLSpanElement }[] = [];
     private playBtn: HTMLButtonElement;
     private weaponsBtn: HTMLButtonElement;
     private hpEl: HTMLSpanElement;
@@ -44,6 +46,7 @@ export class GunGameHUD {
         onTeleportPlay: () => void,
         onReturnHub: () => void,
         private onVoteMap: (mapId: MapId) => void,
+        private onVoteMode: (modeId: GameModeType) => void,
     ) {
         this.root = document.createElement('div');
         this.root.id = 'gungame-hud';
@@ -165,6 +168,17 @@ export class GunGameHUD {
             this.mapVoteButtons.push({ id: m.id, btn, countEl: btn.querySelector('.gg-vote-cnt')! });
         }
 
+        this.modeVoteBox = document.createElement('div');
+        this.modeVoteBox.style.cssText = 'display:none;pointer-events:auto;background:rgba(15,23,42,0.9);padding:12px 16px;border-radius:14px;border:1.5px solid #a855f7;gap:10px;flex-wrap:wrap;justify-content:center;max-width:92vw;';
+        for (const m of GAME_MODE_CATALOG) {
+            const btn = document.createElement('button');
+            btn.style.cssText = `padding:10px 14px;border-radius:10px;border:2px solid ${m.color};background:#1e293b;color:#f8fafc;cursor:pointer;text-align:left;min-width:140px;touch-action:manipulation;`;
+            btn.innerHTML = `<div style="font-weight:900;font-size:13px;color:${m.color};">${m.name}</div><div style="font-size:11px;color:#cbd5e1;">Hääli: <span class="gg-mode-cnt">0</span></div>`;
+            btn.addEventListener('click', () => this.onVoteMode(m.id));
+            this.modeVoteBox.appendChild(btn);
+            this.modeVoteButtons.push({ id: m.id, btn, countEl: btn.querySelector('.gg-mode-cnt')! });
+        }
+
         this.weaponsBtn = document.createElement('button');
         this.weaponsBtn.style.cssText = 'position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:auto;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 14px;border-radius:14px;border:2px solid #facc15;background:rgba(15,23,42,0.88);color:#facc15;font-weight:900;font-size:12px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
         this.weaponsBtn.innerHTML = `
@@ -183,7 +197,7 @@ export class GunGameHUD {
         this.playBtn.style.cssText = 'display:none;pointer-events:auto;touch-action:manipulation;padding:13px 30px;font-size:16px;font-weight:900;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,0.4);';
         this.playBtn.addEventListener('click', onTeleportPlay);
 
-        this.hubPanel.append(hubTop, this.mapVoteBox, this.weaponsBtn, this.playBtn);
+        this.hubPanel.append(hubTop, this.mapVoteBox, this.modeVoteBox, this.weaponsBtn, this.playBtn);
 
         // Võidu ekraan (pärast 5-min taimeri lõppu)
         this.winOverlay = document.createElement('div');
@@ -280,10 +294,12 @@ export class GunGameHUD {
         if (state.lobbyPhase === 'intermission') {
             this.hubPhaseEl.textContent = `⏳ INTERMISSION: 00:${String(pSec).padStart(2, '0')}`;
             this.mapVoteBox.style.display = 'none';
+            this.modeVoteBox.style.display = 'none';
             this.playBtn.style.display = 'none';
         } else if (state.lobbyPhase === 'map_vote') {
             this.hubPhaseEl.textContent = `🗳️ MAP VOTE: 00:${String(pSec).padStart(2, '0')}`;
             this.mapVoteBox.style.display = 'flex';
+            this.modeVoteBox.style.display = 'none';
             this.playBtn.style.display = 'none';
             for (const item of this.mapVoteButtons) {
                 const m = MAP_CATALOG.find((x) => x.id === item.id)!;
@@ -294,12 +310,21 @@ export class GunGameHUD {
             }
         } else if (state.lobbyPhase === 'pre_match') {
             const chosen = MAP_CATALOG.find((m) => m.id === state.selectedMapId)?.name ?? 'Areen';
-            this.hubPhaseEl.textContent = `🚀 ALGAB (${chosen}): 00:${String(pSec).padStart(2, '0')}`;
+            this.hubPhaseEl.textContent = `🎮 GAME MODE (${chosen}): 00:${String(pSec).padStart(2, '0')}`;
             this.mapVoteBox.style.display = 'none';
+            this.modeVoteBox.style.display = 'flex';
             this.playBtn.style.display = 'none';
+            for (const item of this.modeVoteButtons) {
+                const m = GAME_MODE_CATALOG.find((x) => x.id === item.id)!;
+                const picked = state.myVotedMode === item.id;
+                item.countEl.textContent = String(state.modeVotes[item.id] ?? 0);
+                item.btn.style.borderColor = picked ? '#22c55e' : m.color;
+                item.btn.style.background = picked ? '#14532d' : '#1e293b';
+            }
         } else {
             this.hubPhaseEl.textContent = `🔥 MÄNG KÄIB: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
             this.mapVoteBox.style.display = 'none';
+            this.modeVoteBox.style.display = 'none';
             this.playBtn.style.display = 'block';
         }
 

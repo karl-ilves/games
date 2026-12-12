@@ -6,6 +6,8 @@ export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 export type GameMode = 'gunhub' | 'arena';
 export type LobbyPhase = 'intermission' | 'map_vote' | 'pre_match' | 'match_active';
 export type MapId = 'neon_arena' | 'desert_base' | 'night_lab';
+export type GameModeType = 'ffa' | 'team' | 'random';
+export type TeamId = 'blue' | 'red';
 
 export interface MapDef {
     id: MapId;
@@ -60,6 +62,7 @@ export interface EnemyState {
     strafeDir: number;
     strafeTimer: number;
     color: number;
+    team?: TeamId;
 }
 
 export interface RemotePlayerState {
@@ -73,6 +76,7 @@ export interface RemotePlayerState {
     weaponIndex: number;
     hp: number;
     alive: boolean;
+    team?: TeamId;
     avatarConfig?: AvatarConfig;
 }
 
@@ -107,6 +111,10 @@ export interface GameState {
     selectedMapId: MapId;
     mapVotes: Record<MapId, number>;
     myVotedMap: MapId | null;
+    activeGameMode: 'ffa' | 'team';
+    localTeam: TeamId;
+    modeVotes: Record<GameModeType, number>;
+    myVotedMode: GameModeType | null;
     lastKillFeed: string[];
     leaderboard: LeaderboardEntry[];
 }
