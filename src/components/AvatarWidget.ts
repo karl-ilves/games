@@ -29,7 +29,7 @@ export class AvatarWidget {
                         <span class="avatar-badge-tag" id="widget-avatar-role">Lv.1</span>
                     </div>
                     <div class="avatar-stats-row">
-                        <span class="avatar-yard-pill" id="widget-avatar-yard-pill" style="cursor: pointer;" title="Osta PlayBuxe (Buy Playbux)">
+                        <span class="avatar-yard-pill" id="widget-avatar-yard-pill" style="cursor: pointer;" title="Buy Playbux">
                             <span id="widget-yard-icon"></span>
                             <strong id="widget-yard-val">0</strong> PLAYBUX
                         </span>

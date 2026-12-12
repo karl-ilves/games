@@ -156,23 +156,23 @@ export class GamesSearchManager {
         if (this.statusBar) this.statusBar.style.display = 'flex';
         if (this.countText) {
             this.countText.textContent = isEt
-                ? (matchingCount === 1 ? 'Leitud 1 mäng' : `Leitud ${matchingCount} mängu`)
+                ? (matchingCount === 1 ? 'Found 1 game' : `Found ${matchingCount} games`)
                 : (matchingCount === 1 ? 'Found 1 game' : `Found ${matchingCount} games`);
         }
         if (this.resetHint) {
-            this.resetHint.textContent = isEt ? '✕ Näita kõiki mänge' : '✕ Show all games';
+            this.resetHint.textContent = isEt ? '✕ Show all games' : '✕ Show all games';
         }
 
         if (matchingCount === 0) {
             if (this.noResultsBox) this.noResultsBox.style.display = 'block';
             if (this.noResultsTitle) {
                 this.noResultsTitle.textContent = isEt
-                    ? `Ühtegi mängu ei leitud otsingule "${rawQuery.trim()}"`
+                    ? `No games found matching "${rawQuery.trim()}"`
                     : `No games found matching "${rawQuery.trim()}"`;
             }
             if (this.noResultsDesc) {
                 this.noResultsDesc.textContent = isEt
-                    ? 'Proovi otsida teise nimega (nt. Ussimäng, Auto, Sõda, Obby, Rong) või tühjenda otsing.'
+                    ? 'Try searching for another keyword (e.g. Snake, Car, War, Obby, Train) or clear search.'
                     : 'Try searching for another keyword (e.g. Snake, Car, War, Obby, Train) or clear search.';
             }
         } else {
@@ -219,7 +219,7 @@ export class GamesSearchManager {
     public updateLocalization(isEt: boolean) {
         if (this.searchInput) {
             this.searchInput.placeholder = isEt
-                ? '🔍 Otsi mänge nime, žanri või märksõna järgi... (nt. Uss, Auto, Sõda)'
+                ? '🔍 Search games by name, genre or keyword... (e.g. Snake, Car, War)'
                 : '🔍 Search games by name, genre or keyword... (e.g. Snake, Car, War)';
         }
         if (this.currentQuery) {

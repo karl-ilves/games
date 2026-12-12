@@ -589,7 +589,7 @@ export class FriendService {
         } else if (path.includes('/games/metro/')) {
             gameInfo = { id: 'metro', title: '🚇 Last Metro', url: '/games/metro/index.html' };
         } else if (path.includes('/games/train/')) {
-            gameInfo = { id: 'train', title: '🚆 Rongimäng', url: '/games/train/index.html' };
+            gameInfo = { id: 'train', title: '🚆 3D Train Simulator', url: '/games/train/index.html' };
         } else if (path.includes('/games/crown/')) {
             gameInfo = { id: 'crown', title: '👑 24K Crown Obby', url: '/games/crown/index.html' };
         } else if (path.includes('/games/obby/')) {
@@ -601,13 +601,13 @@ export class FriendService {
         } else if (path.includes('/games/creator/')) {
             gameInfo = { id: 'creator', title: '🛠️ 3D Game Creator Studio', url: '/games/creator/index.html' };
         } else if (path.includes('/games/citycar/')) {
-            gameInfo = { id: 'citycar', title: '🚓 3D Linnasõit', url: '/games/citycar/index.html' };
+            gameInfo = { id: 'citycar', title: '🚓 3D City Car Driving', url: '/games/citycar/index.html' };
         } else if (path.includes('/games/defender/')) {
             gameInfo = { id: 'defender', title: '🛡️ 3D Base Defender', url: '/games/defender/index.html' };
         } else if (path.includes('/games/breakout/')) {
-            gameInfo = { id: 'breakout', title: '🟢 Roheline Ruut', url: '/games/breakout/index.html' };
+            gameInfo = { id: 'breakout', title: '🟢 2D Breakout', url: '/games/breakout/index.html' };
         } else if (path.includes('/games/snake/')) {
-            gameInfo = { id: 'snake', title: '🐍 2D Ussimäng', url: '/games/snake/index.html' };
+            gameInfo = { id: 'snake', title: '🐍 2D Snake', url: '/games/snake/index.html' };
         } else if (path.includes('/games/play/')) {
             const titleEl = document.querySelector('title')?.textContent || 'Community Game';
             gameInfo = { id: 'play', title: `🎮 ${titleEl}`, url: window.location.pathname + window.location.search };

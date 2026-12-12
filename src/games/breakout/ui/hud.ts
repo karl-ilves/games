@@ -62,7 +62,7 @@ export class BreakoutHud {
             this.soundBtn.addEventListener('click', () => {
                 const enabled = this.onToggleSound();
                 if (this.soundBtn) {
-                    this.soundBtn.textContent = enabled ? '🔊 Heli: SEES' : '🔇 Heli: VÄLJAS';
+                    this.soundBtn.textContent = enabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
                 }
             });
         }
@@ -70,17 +70,17 @@ export class BreakoutHud {
 
     public updateStats(stats: GameStats) {
         if (this.scoreEl) {
-            this.scoreEl.textContent = `SKOOR: ${stats.score}`;
+            this.scoreEl.textContent = `SCORE: ${stats.score}`;
         }
         if (this.highScoreEl) {
-            this.highScoreEl.textContent = `REKORD: ${stats.highScore}`;
+            this.highScoreEl.textContent = `HIGH SCORE: ${stats.highScore}`;
         }
         if (this.levelEl) {
-            this.levelEl.textContent = `TASE ${stats.level}`;
+            this.levelEl.textContent = `LEVEL ${stats.level}`;
         }
         if (this.bricksEl) {
             const remaining = Math.max(0, stats.totalBricks - stats.bricksDestroyed);
-            this.bricksEl.textContent = `ROHELISED RUUDUD: ${remaining}`;
+            this.bricksEl.textContent = `GREEN BLOCKS: ${remaining}`;
         }
     }
 

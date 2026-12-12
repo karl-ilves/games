@@ -70,10 +70,11 @@ export class MetroModals extends MetroStory {
     public renderClueCardVisual(clue: ClueItem, isEt: boolean): string {
         const text = isEt ? clue.textEt : clue.textEn;
         const title = isEt ? clue.titleEt : clue.titleEn;
+        const packTooltip = isEt ? 'Vajuta esemele seljakotti panemiseks' : 'Click item to put in backpack';
 
         if (clue.type === 'photo') {
             return `
-                <div style="background: #fbf9f5; border-radius: 6px; padding: 14px 14px 22px 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.5); max-width: 440px; margin: 0 auto; transform: rotate(-1deg); cursor: pointer;" title="Vajuta esemele seljakotti panemiseks">
+                <div style="background: #fbf9f5; border-radius: 6px; padding: 14px 14px 22px 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.5); max-width: 440px; margin: 0 auto; transform: rotate(-1deg); cursor: pointer;" title="${packTooltip}">
                     <div style="background: #070a10; border-radius: 3px; overflow: hidden; position: relative; width: 100%; aspect-ratio: 4/3; box-shadow: inset 0 0 30px rgba(0,0,0,0.95); border: 1px solid rgba(0,0,0,0.3);">
                         <svg viewBox="0 0 400 300" width="100%" height="100%" style="display: block;">
                             <defs>
@@ -147,7 +148,7 @@ export class MetroModals extends MetroStory {
 
         if (clue.type === 'ticket') {
             return `
-                <div style="background: linear-gradient(135deg, #f5e6cb 0%, #edd3a8 100%); border-radius: 10px; padding: 22px 24px; color: #2c2416; font-family: 'Courier New', monospace; border: 2.5px dashed #8c7b65; box-shadow: 0 15px 35px rgba(0,0,0,0.85); position: relative; max-width: 460px; margin: 0 auto; text-align: left; cursor: pointer;" title="Vajuta esemele seljakotti panemiseks">
+                <div style="background: linear-gradient(135deg, #f5e6cb 0%, #edd3a8 100%); border-radius: 10px; padding: 22px 24px; color: #2c2416; font-family: 'Courier New', monospace; border: 2.5px dashed #8c7b65; box-shadow: 0 15px 35px rgba(0,0,0,0.85); position: relative; max-width: 460px; margin: 0 auto; text-align: left; cursor: pointer;" title="${packTooltip}">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #8c7b65; padding-bottom: 10px; margin-bottom: 12px;">
                         <div>
                             <div style="font-weight: 900; font-size: 1.1rem; letter-spacing: 2px; color: #1e272e;">🚇 METRO TRANSIT</div>
@@ -158,7 +159,7 @@ export class MetroModals extends MetroStory {
                         </div>
                     </div>
                     <div style="margin: 16px 0; background: rgba(0,0,0,0.06); padding: 14px; border-radius: 8px; border-left: 4px solid #ff4757;">
-                        <div style="font-size: 0.75rem; font-weight: 800; color: #e84118; letter-spacing: 1px; text-transform: uppercase;">KÄSITSI KIRJUTATUD SÕNUM / STAMP:</div>
+                        <div style="font-size: 0.75rem; font-weight: 800; color: #e84118; letter-spacing: 1px; text-transform: uppercase;">${isEt ? 'KÄSITSI KIRJUTATUD SÕNUM / STAMP:' : 'HANDWRITTEN NOTE / STAMP:'}</div>
                         <div style="font-size: 1.15rem; font-weight: 900; color: #1e272e; margin-top: 6px; letter-spacing: 1px;">
                             ${text}
                         </div>
@@ -173,25 +174,25 @@ export class MetroModals extends MetroStory {
 
         if (clue.type === 'document' || clue.type === 'diary') {
             return `
-                <div style="background: #fdfbf7; border-radius: 8px; padding: 24px 26px; color: #1e272e; font-family: 'Courier New', monospace; box-shadow: 0 18px 40px rgba(0,0,0,0.9); position: relative; max-width: 480px; margin: 0 auto; text-align: left; border: 1px solid #dcdde1; cursor: pointer;" title="Vajuta esemele seljakotti panemiseks">
+                <div style="background: #fdfbf7; border-radius: 8px; padding: 24px 26px; color: #1e272e; font-family: 'Courier New', monospace; box-shadow: 0 18px 40px rgba(0,0,0,0.9); position: relative; max-width: 480px; margin: 0 auto; text-align: left; border: 1px solid #dcdde1; cursor: pointer;" title="${packTooltip}">
                     <div style="position: absolute; top: -10px; left: 24px; width: 14px; height: 32px; border: 2.5px solid #718093; border-radius: 6px; background: transparent; z-index: 2;"></div>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; border-bottom: 2px solid #2f3542; padding-bottom: 10px;">
                         <div>
                             <div style="font-size: 0.72rem; font-weight: 900; color: #718093; letter-spacing: 2px;">DEPT. OF UNDERGROUND TRANSIT</div>
-                            <div style="font-size: 1.15rem; font-weight: 900; color: #0c111a; letter-spacing: 1px;">AMETLIK RAPORT #002</div>
+                            <div style="font-size: 1.15rem; font-weight: 900; color: #0c111a; letter-spacing: 1px;">${isEt ? 'AMETLIK RAPORT #002' : 'OFFICIAL REPORT #002'}</div>
                         </div>
                         <div style="border: 2px solid #e84118; color: #e84118; padding: 2px 8px; font-size: 0.75rem; font-weight: 900; transform: rotate(5deg); letter-spacing: 1px;">
-                            🔴 SALAJANE
+                            ${isEt ? '🔴 SALAJANE' : '🔴 CLASSIFIED'}
                         </div>
                     </div>
                     <div style="font-size: 0.82rem; color: #2f3542; line-height: 1.5; margin-bottom: 14px;">
-                        <span style="font-weight: 900;">ASUKOHT:</span> Vagun ${clue.carIndex} &nbsp;|&nbsp; <span style="font-weight: 900;">OBJEKT:</span> Katse 002
+                        <span style="font-weight: 900;">${isEt ? 'ASUKOHT:' : 'LOCATION:'}</span> ${isEt ? 'Vagun' : 'Carriage'} ${clue.carIndex} &nbsp;|&nbsp; <span style="font-weight: 900;">${isEt ? 'OBJEKT:' : 'SUBJECT:'}</span> ${isEt ? 'Katse 002' : 'Experiment 002'}
                     </div>
                     <div style="background: rgba(0,0,0,0.04); border-left: 4px solid #2f3542; padding: 12px 14px; font-size: 1.05rem; font-weight: 800; color: #0c111a; line-height: 1.5; white-space: pre-line;">
                         ${text}
                     </div>
                     <div style="margin-top: 16px; font-size: 0.72rem; color: #718093; text-align: right; border-top: 1px solid #dcdde1; padding-top: 8px;">
-                        ALLKIRI: [REDACTED / KUSTUTATUD] ✍️
+                        ${isEt ? 'ALLKIRI: [REDACTED / KUSTUTATUD]' : 'SIGNATURE: [REDACTED]'} ✍️
                     </div>
                 </div>
             `;
@@ -199,9 +200,9 @@ export class MetroModals extends MetroStory {
 
         if (clue.type === 'map' || clue.type === 'diagram') {
             return `
-                <div style="background: #08111e; border-radius: 10px; padding: 18px; border: 2px solid #00f2fe; box-shadow: 0 0 35px rgba(0,242,254,0.35); max-width: 480px; margin: 0 auto; text-align: left; cursor: pointer;" title="Vajuta esemele seljakotti panemiseks">
+                <div style="background: #08111e; border-radius: 10px; padding: 18px; border: 2px solid #00f2fe; box-shadow: 0 0 35px rgba(0,242,254,0.35); max-width: 480px; margin: 0 auto; text-align: left; cursor: pointer;" title="${packTooltip}">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(0,242,254,0.3); padding-bottom: 8px;">
-                        <div style="color: #00f2fe; font-weight: 900; font-size: 0.9rem; letter-spacing: 2px;">🗺️ METROOSÜSTEEMI SKEEM</div>
+                        <div style="color: #00f2fe; font-weight: 900; font-size: 0.9rem; letter-spacing: 2px;">🗺️ ${isEt ? 'METROOSÜSTEEMI SKEEM' : 'SUBWAY SYSTEM SCHEMATIC'}</div>
                         <div style="color: #ffd32a; font-size: 0.75rem; font-weight: 800;">TUNNEL LINE 002</div>
                     </div>
                     <div style="background: #050a12; border-radius: 6px; padding: 10px; border: 1px solid rgba(0,242,254,0.2); margin-bottom: 12px;">
@@ -210,16 +211,16 @@ export class MetroModals extends MetroStory {
                             <line x1="180" y1="60" x2="320" y2="100" stroke="#ff4757" stroke-width="3" stroke-dasharray="4,4" />
                             
                             <circle cx="40" cy="60" r="7" fill="#ffd32a" stroke="#fff" stroke-width="2" />
-                            <text x="30" y="45" fill="#a4b0be" font-size="9" font-family="monospace">JAAM 1</text>
+                            <text x="30" y="45" fill="#a4b0be" font-size="9" font-family="monospace">${isEt ? 'JAAM 1' : 'STATION 1'}</text>
 
                             <circle cx="120" cy="60" r="7" fill="#00f2fe" stroke="#fff" stroke-width="2" />
-                            <text x="100" y="45" fill="#a4b0be" font-size="9" font-family="monospace">VAGUN 100</text>
+                            <text x="100" y="45" fill="#a4b0be" font-size="9" font-family="monospace">${isEt ? 'VAGUN 100' : 'CARRIAGE 100'}</text>
 
                             <circle cx="220" cy="60" r="8" fill="#ff4757" stroke="#fff" stroke-width="2" />
-                            <text x="200" y="45" fill="#ff4757" font-size="10" font-weight="900" font-family="monospace">VAGUN 200</text>
+                            <text x="200" y="45" fill="#ff4757" font-size="10" font-weight="900" font-family="monospace">${isEt ? 'VAGUN 200' : 'CARRIAGE 200'}</text>
 
                             <circle cx="320" cy="100" r="9" fill="#ff0000" stroke="#ffd32a" stroke-width="2" />
-                            <text x="260" y="115" fill="#ffd32a" font-size="10" font-weight="900" font-family="monospace">⚠️ KATSE LÕPP (300)</text>
+                            <text x="260" y="115" fill="#ffd32a" font-size="10" font-weight="900" font-family="monospace">⚠️ ${isEt ? 'KATSE LÕPP (300)' : 'END OF EXP (300)'}</text>
                         </svg>
                     </div>
                     <div style="color: #f1f2f6; font-size: 0.95rem; font-weight: 700; line-height: 1.4; white-space: pre-line; background: rgba(0,242,254,0.08); padding: 10px; border-radius: 6px; border-left: 3px solid #ffd32a;">
@@ -231,13 +232,13 @@ export class MetroModals extends MetroStory {
 
         if (clue.type === 'plate') {
             return `
-                <div style="background: linear-gradient(135deg, #353b48 0%, #1e272e 100%); border: 2.5px solid #ffd32a; border-radius: 8px; padding: 24px; box-shadow: inset 0 0 25px rgba(0,0,0,0.9), 0 15px 35px rgba(0,0,0,0.85); max-width: 460px; margin: 0 auto; text-align: center; position: relative; cursor: pointer;" title="Vajuta esemele seljakotti panemiseks">
+                <div style="background: linear-gradient(135deg, #353b48 0%, #1e272e 100%); border: 2.5px solid #ffd32a; border-radius: 8px; padding: 24px; box-shadow: inset 0 0 25px rgba(0,0,0,0.9), 0 15px 35px rgba(0,0,0,0.85); max-width: 460px; margin: 0 auto; text-align: center; position: relative; cursor: pointer;" title="${packTooltip}">
                     <div style="position: absolute; top: 8px; left: 8px; font-size: 0.7rem; color: #ffd32a;">🔩</div>
                     <div style="position: absolute; top: 8px; right: 8px; font-size: 0.7rem; color: #ffd32a;">🔩</div>
                     <div style="position: absolute; bottom: 8px; left: 8px; font-size: 0.7rem; color: #ffd32a;">🔩</div>
                     <div style="position: absolute; bottom: 8px; right: 8px; font-size: 0.7rem; color: #ffd32a;">🔩</div>
                     <div style="color: #ffd32a; font-size: 0.8rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px;">
-                        🛡️ GRAVEERITUD METALLPLAAT
+                        🛡️ ${isEt ? 'GRAVEERITUD METALLPLAAT' : 'ENGRAVED METAL PLATE'}
                     </div>
                     <div style="color: #f5f6fa; font-size: 1.25rem; font-weight: 900; font-family: 'Georgia', serif; letter-spacing: 1.5px; line-height: 1.5; text-shadow: 0 2px 4px #000; border-top: 1px solid rgba(255,211,42,0.4); border-bottom: 1px solid rgba(255,211,42,0.4); padding: 14px 6px; margin: 8px 0;">
                         ${text}
@@ -248,7 +249,7 @@ export class MetroModals extends MetroStory {
 
         if (clue.type === 'watch') {
             return `
-                <div style="background: radial-gradient(circle at center, #1b263b 0%, #080c14 100%); border: 3px solid #ffd32a; border-radius: 14px; padding: 20px; box-shadow: 0 0 40px rgba(255,211,42,0.3); max-width: 440px; margin: 0 auto; text-align: center; cursor: pointer;" title="Vajuta esemele seljakotti panemiseks">
+                <div style="background: radial-gradient(circle at center, #1b263b 0%, #080c14 100%); border: 3px solid #ffd32a; border-radius: 14px; padding: 20px; box-shadow: 0 0 40px rgba(255,211,42,0.3); max-width: 440px; margin: 0 auto; text-align: center; cursor: pointer;" title="${packTooltip}">
                     <div style="font-size: 3.2rem; margin-bottom: 6px; filter: drop-shadow(0 0 15px #ffd32a);">🕰️</div>
                     <div style="color: #ffd32a; font-size: 1.6rem; font-weight: 900; font-family: 'Courier New', monospace; letter-spacing: 4px; margin-bottom: 8px;">
                         02:00:00
@@ -262,7 +263,7 @@ export class MetroModals extends MetroStory {
 
         // Generic Note / Inscription fallback
         return `
-            <div style="background: #111927; border: 2px solid #00f2fe; border-radius: 12px; padding: 22px; box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.8); max-width: 460px; margin: 0 auto; text-align: left; cursor: pointer;" title="Vajuta esemele seljakotti panemiseks">
+            <div style="background: #111927; border: 2px solid #00f2fe; border-radius: 12px; padding: 22px; box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.8); max-width: 460px; margin: 0 auto; text-align: left; cursor: pointer;" title="${packTooltip}">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
                     <span style="font-size: 1.8rem;">${clue.icon || '📜'}</span>
                     <span style="color: #00f2fe; font-weight: 900; font-size: 1rem; letter-spacing: 1px;">${title}</span>
@@ -382,7 +383,7 @@ export class MetroModals extends MetroStory {
 
                 // Update HUD backpack button counter & hotbar
                 const countBadge = document.getElementById('backpack-btn-text');
-                if (countBadge) countBadge.innerText = `Kaust (${this.collectedClues.length})`;
+                if (countBadge) countBadge.innerText = this.lang === 'et' ? `Kaust (${this.collectedClues.length})` : `Folder (${this.collectedClues.length})`;
 
                 this.showThought(
                     `📦 „${clue.titleEt}” pandi seljakotti! (Ava [B] kaudu)`,

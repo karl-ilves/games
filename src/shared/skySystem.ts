@@ -1344,12 +1344,12 @@ export class PlayardSkySystem {
             params.eventTriggers = [
                 {
                     event: 'boss_spawn',
-                    description: 'Bossi ilmumisel muutub taevas punaseks tormiks',
+                    description: 'Sky turns into a red storm when the boss spawns',
                     targetSky: SKY_PRESETS.storm
                 },
                 {
                     event: 'victory',
-                    description: 'Võidu korral muutub taevas kuldseks päikesetõusuks',
+                    description: 'Sky turns into a golden sunrise on victory',
                     targetSky: SKY_PRESETS.sunrise
                 }
             ];
@@ -1359,13 +1359,13 @@ export class PlayardSkySystem {
         if (/mängija asukoha järgi|bioom/i.test(lower)) {
             params.biomeTriggers = [
                 {
-                    biome: 'kõrb',
+                    biome: 'desert',
                     radius: 35,
                     center: [0, 0, 0],
                     skyConfig: SKY_PRESETS.day
                 },
                 {
-                    biome: 'arktika',
+                    biome: 'arctic',
                     radius: 35,
                     center: [60, 0, 60],
                     skyConfig: SKY_PRESETS.snow

@@ -45,7 +45,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 10,
         category: 'battle',
         icon: '⚔️',
-        ruleDescription: 'Maksimaalselt 10 mängijat / server (kuni teeb uue serveri)'
+        ruleDescription: 'Max 10 players / server (auto-creates new server)'
     },
     citycar: {
         gameId: 'citycar',
@@ -54,7 +54,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 5,
         category: 'driving',
         icon: '🚗',
-        ruleDescription: 'Maksimaalselt 5 mängijat / server'
+        ruleDescription: 'Max 5 players / server'
     },
     racing: {
         gameId: 'racing',
@@ -63,16 +63,16 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 5,
         category: 'racing',
         icon: '🏎️',
-        ruleDescription: 'Maksimaalselt 5 mängijat / server'
+        ruleDescription: 'Max 5 players / server'
     },
     snake: {
         gameId: 'snake',
-        gameTitle: '3D Ussimäng (Snake)',
+        gameTitle: '3D Snake',
         gameUrl: '/games/snake/index.html',
         maxPlayers: 3,
         category: 'arcade',
         icon: '🐍',
-        ruleDescription: 'Maksimaalselt 3 mängijat / server'
+        ruleDescription: 'Max 3 players / server'
     },
     train: {
         gameId: 'train',
@@ -81,7 +81,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'simulation',
         icon: '🚂',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     metro: {
         gameId: 'metro',
@@ -90,7 +90,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'survival',
         icon: '🚇',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     flight: {
         gameId: 'flight',
@@ -99,7 +99,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'simulation',
         icon: '✈️',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     obby: {
         gameId: 'obby',
@@ -108,7 +108,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'parkour',
         icon: '🏃',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     rocket: {
         gameId: 'rocket',
@@ -117,7 +117,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'sports',
         icon: '🚀',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     crown: {
         gameId: 'crown',
@@ -126,7 +126,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'parkour',
         icon: '👑',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     cooking: {
         gameId: 'cooking',
@@ -135,7 +135,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'casual',
         icon: '🍳',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     defender: {
         gameId: 'defender',
@@ -144,7 +144,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'defense',
         icon: '🛡️',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     breakout: {
         gameId: 'breakout',
@@ -153,7 +153,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'arcade',
         icon: '🧱',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     ai: {
         gameId: 'ai',
@@ -162,7 +162,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'creative',
         icon: '🤖',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     play: {
         gameId: 'play',
@@ -171,7 +171,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 1,
         category: 'creative',
         icon: '🎮',
-        ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+        ruleDescription: 'Max 1 player / server (solo)'
     },
     foneplay: {
         gameId: 'foneplay',
@@ -180,7 +180,7 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         maxPlayers: 10,
         category: 'phone',
         icon: '📱',
-        ruleDescription: 'Maksimaalselt 10 mängijat / server'
+        ruleDescription: 'Max 10 players / server'
     }
 };
 
@@ -234,7 +234,7 @@ export class ServerManager {
             maxPlayers: 1,
             category: 'other',
             icon: '🎮',
-            ruleDescription: 'Maksimaalselt 1 mängija / server (soolo)'
+            ruleDescription: 'Max 1 player / server (solo)'
         };
     }
 
@@ -477,7 +477,7 @@ export class ServerManager {
                 username: displayName,
                 displayName: displayName,
                 pingMs: Math.floor(12 + Math.random() * 12),
-                joinedAt: 'Just nüüd',
+                joinedAt: 'Just now',
                 isOwner: isOwner,
                 isVerified: isVerified,
                 tabId: tabId,
@@ -559,7 +559,7 @@ export class ServerManager {
         return false;
     }
 
-    public getInGameServerDisplay(gamePath: string, defaultName: string = 'Mängija (Sina)'): { countStr: string; players: string[] } {
+    public getInGameServerDisplay(gamePath: string, defaultName: string = 'Player (You)'): { countStr: string; players: string[] } {
         this.cleanStalePlayers();
         const path = (gamePath || '').toLowerCase();
         let targetGameId = 'other';

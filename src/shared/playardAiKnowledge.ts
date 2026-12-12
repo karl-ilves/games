@@ -49,38 +49,38 @@ export interface PipelineGuidance {
 export const PLAYARD_OFFICIAL_PLATFORM: Record<string, PlayardFeatureDoc> = {
     playbux: {
         name: 'PlayBux (PBX)',
-        description: 'Playard ametlik virtuaalne valuuta, mida mängijad teenivad ja kulutavad.',
+        description: 'Official Playard virtual currency that players earn and spend.',
         official: true,
         category: 'currency',
-        officialRules: '1 Yard = 1 PlayBux. PlayBuxe saab teenida mänge mängides, võistlustel ja müües esemeid. PlayBuxi ei saa genereerida ilma tegevuseta või autoriseerimata kliendipoolelt.'
+        officialRules: '1 Yard = 1 PlayBux. PlayBux can be earned by playing games, competing, and selling items. PlayBux cannot be generated without an action or from an unauthorized client.'
     },
     ai_tiers: {
-        name: 'Playard AI Tasemed ja Hinnad',
-        description: 'Ametlikud 4 taset: FREE (0 PBX / 20 limiit), PRO (100 PBX / 100 limiit), PLUS (300 PBX / 500 limiit), VIP (750 PBX / 2000 limiit).',
+        name: 'Playard AI Tiers and Pricing',
+        description: 'Official 4 tiers: FREE (0 PBX / 20 limit), PRO (100 PBX / 100 limit), PLUS (300 PBX / 500 limit), VIP (750 PBX / 2000 limit).',
         official: true,
         category: 'tier',
-        officialRules: 'Limiidid lähtestuvad iga 24 tunni järel. AI ei saa oma limiitidest mööda minna.'
+        officialRules: 'Limits reset every 24 hours. The AI cannot bypass its limits.'
     },
     yardService: {
         name: 'yardService API',
-        description: 'Tsentraalne teenus kasutajakontode, rahakoti (PBX), inventari ja salvestuste haldamiseks.',
+        description: 'Central service for managing user accounts, wallet (PBX), inventory, and saves.',
         official: true,
         category: 'api',
         officialRules: 'yardService.getUserYards(), yardService.addPlaybux(), yardService.spendPlaybux(), yardService.saveGameData(), yardService.loadGameData().'
     },
     avatar_system: {
         name: 'Playard 3D Avatar Rig',
-        description: '3D tegelaste süsteem (pea, keha, jäsemed, mütsid, näod, riided, liikumisstiilid, emotsioonid).',
+        description: '3D character system (head, body, limbs, hats, faces, clothes, locomotion styles, emotes).',
         official: true,
         category: 'engine',
-        officialRules: 'Toetab kohandatud riideid, peakatteid, animatsioone (kõnd, jooks, ujumine, tants, suremine).'
+        officialRules: 'Supports custom clothes, headwear, and animations (walk, run, swim, dance, death).'
     },
     creator_studio: {
         name: 'Playard 3D Creator Studio',
-        description: 'Reaalajas 3D mängulooja Three.js mootoril (ehitus, skriptimine, füüsika, valgustus, play test).',
+        description: 'Real-time 3D game creator on the Three.js engine (building, scripting, physics, lighting, play test).',
         official: true,
         category: 'engine',
-        officialRules: 'Sisaldab Play Test snapshot süsteemi, objektide kataloogi, transform-tööriistu ja skriptimootorit.'
+        officialRules: 'Includes a Play Test snapshot system, object catalog, transform tools, and scripting engine.'
     }
 };
 
@@ -90,17 +90,17 @@ export const PLAYARD_OFFICIAL_PLATFORM: Record<string, PlayardFeatureDoc> = {
 export const PLAYARD_GENRES_CATALOG: Record<string, GameGenreInfo> = {
     tycoon: {
         id: 'tycoon',
-        name: 'Tycoon (Äri- ja tehasemäng)',
-        description: 'Mängija ehitab ja laiendab oma tootmisbaasi, ostab konveiereid, masinaid ja droppereid ning kogub raha.',
+        name: 'Tycoon (Business & Factory Game)',
+        description: 'The player builds and expands their production base, buys conveyors, machines, and droppers, and collects money.',
         coreMechanics: [
-            'Automaatne sissetulek (dropper genereerib toorainet konveierile)',
-            'Kassapunkt (raha koguneb kassaaparaati ja mängija korjab selle üles)',
-            'Ostuplatvormid (astudes nupule ostetakse järgmine masin või sein)',
-            'Laiendused ja upgrade-süsteem (2x tootlikkuse kordisti)'
+            'Automatic income (dropper generates raw materials onto the conveyor)',
+            'Cash register (money accumulates in the vault and the player collects it)',
+            'Purchase pads (stepping on a button buys the next machine or wall)',
+            'Expansions and upgrade system (2x productivity multiplier)'
         ],
         typicalObjects: ['dropper', 'conveyor', 'cash_collector', 'upgrade_pad', 'factory_wall', 'money_vault'],
-        winCondition: 'Kõik tehase etapid on ehitatud ja saavutatud maksimaalne sissetulek.',
-        loseCondition: 'Kaotust pole, mäng põhineb progressioonil ja optimeerimisel.',
+        winCondition: 'All factory stages are built and maximum income is reached.',
+        loseCondition: 'No loss state; the game is based on progression and optimization.',
         sampleScript: `// Tycoon Dropper & Cash Generator Script
 let generatedCash = 0;
 setInterval(() => {
@@ -115,22 +115,22 @@ function onCollectCash(player) {
         updateVaultDisplay(0);
     }
 }`,
-        uiRequirements: ['Kogutud raha näitaja', 'Tehase progressiriba', 'Järgmise ostu hind (PBX)']
+        uiRequirements: ['Collected cash indicator', 'Factory progress bar', 'Next purchase price (PBX)']
     },
     simulator: {
         id: 'simulator',
-        name: 'Simulator (Simulatsioonimäng)',
-        description: 'Mängija treenib omadusi (nt jõud, kiirus), müüb saavutatu punktideks, ostab lemmikloomi (pets) ja teeb uuestisünni (rebirth).',
+        name: 'Simulator (Simulation Game)',
+        description: 'The player trains stats (e.g. strength, speed), sells progress for points, buys pets, and performs rebirths.',
         coreMechanics: [
-            'Treenimistööriist (klikkides suureneb energia/jõud)',
-            'Müügiala (energia konverteeritakse müntideks)',
-            'Lemmikloomade süsteem (lemmikloom annab +50% boonust)',
-            'Uuestisünd / Rebirth (lähtestab omadused, aga annab püsiva 2x kordisti)',
-            'Uued tsoonid ja väravad (avanevad teatud tasemel)'
+            'Training tool (clicking increases energy/strength)',
+            'Sell zone (energy is converted into coins)',
+            'Pet system (a pet grants a +50% bonus)',
+            'Rebirth (resets stats, but grants a permanent 2x multiplier)',
+            'New zones and gates (unlock at a certain level)'
         ],
         typicalObjects: ['workout_weight', 'sell_circle', 'pet_egg', 'portal_zone', 'leaderboard_pedestal'],
-        winCondition: 'Avada kõik salajased tsoonid ja saavutada kõrgeim rebirth tase.',
-        loseCondition: 'Puudub; pidev kasv ja edetabelis võistlemine.',
+        winCondition: 'Unlock all secret zones and reach the highest rebirth level.',
+        loseCondition: 'None; continuous growth and leaderboard competition.',
         sampleScript: `// Simulator Clicker & Multiplier
 let strength = 0;
 let multiplier = 1.0;
@@ -144,25 +144,25 @@ function onRebirth(player) {
         strength = 0;
         multiplier += 1.5;
         player.addBadge('Rebirth Master');
-        notify("Rebirth edukas! Kordisti nüüd: " + multiplier + "x");
+        notify("Rebirth successful! Multiplier now: " + multiplier + "x");
     }
 }`,
-        uiRequirements: ['Tugevuse näidik', 'Rebirth nupp', 'Pets inventar']
+        uiRequirements: ['Strength indicator', 'Rebirth button', 'Pets inventory']
     },
     racing: {
         id: 'racing',
-        name: 'Racing (Võidusõidumäng)',
-        description: 'Sõidukitega kihutamine rajal, kontrollpunktide läbimine, driftimine ja ringiaja parandamine.',
+        name: 'Racing (Racing Game)',
+        description: 'Speeding vehicles on a track, passing checkpoints, drifting, and beating lap records.',
         coreMechanics: [
-            'Sõiduki juhtimine (kiirendus, pidurdus, pööramine)',
-            'Kontrollpunktide ahel (järjekorras läbimine pettuste vältimiseks)',
-            'Ringiaja mõõtmine ja parim rekord',
-            'Nitro / Speed Boost rajaplatvormid',
-            'Võistlusrežiim ja finišilipp'
+            'Vehicle controls (acceleration, braking, steering)',
+            'Checkpoint chain (passing in order to prevent cheating)',
+            'Lap timing and best record',
+            'Nitro / Speed Boost track pads',
+            'Race mode and finish flag'
         ],
         typicalObjects: ['race_car', 'start_finish_gate', 'checkpoint_ring', 'boost_pad', 'tire_barrier', 'grandstand'],
-        winCondition: 'Läbida määratud arv ringe (nt 3 ringi) lühima ajaga.',
-        loseCondition: 'Ajalimiidi ületamine või rajalt väljasõit.',
+        winCondition: 'Complete the set number of laps (e.g. 3 laps) in the shortest time.',
+        loseCondition: 'Exceeding the time limit or going off track.',
         sampleScript: `// Racing Checkpoint System
 let currentCheckpoint = 0;
 let lap = 1;
@@ -174,26 +174,26 @@ function onPassCheckpoint(gateIndex) {
         if (currentCheckpoint === totalCheckpoints) {
             currentCheckpoint = 0;
             lap++;
-            notify("Ring " + lap + "!");
+            notify("Lap " + lap + "!");
         }
     }
 }`,
-        uiRequirements: ['Spidomeeter (km/h)', 'Ringi lugeja (Lap 1/3)', 'Ajamõõtja ja parim ring']
+        uiRequirements: ['Speedometer (km/h)', 'Lap counter (Lap 1/3)', 'Timer and best lap']
     },
     survival: {
         id: 'survival',
-        name: 'Survival (Ellujäämismäng)',
-        description: 'Mängija peab koguma ressursse, ehitama varjendi ja elama üle öised vaenlaste rünnakud.',
+        name: 'Survival (Survival Game)',
+        description: 'The player must gather resources, build a shelter, and survive nightly enemy attacks.',
         coreMechanics: [
-            'Tervis (HP) ja nälg/stamina',
-            'Päeva ja öö tsükkel (päeval korjamine, öösel rünnak)',
-            'Ressursside kogumine (puit, kivi, toidumarjad)',
-            'Varjendi ehitus ja lõke',
-            'Vaenlaste tehisintellekt (AI jälitab mängijat)'
+            'Health (HP) and hunger/stamina',
+            'Day and night cycle (gather by day, attack by night)',
+            'Resource gathering (wood, stone, food berries)',
+            'Shelter building and campfire',
+            'Enemy AI (chases the player)'
         ],
         typicalObjects: ['camp_fire', 'harvestable_tree', 'stone_rock', 'shelter_hut', 'night_monster', 'food_bush'],
-        winCondition: 'Elada üle 5 järjestikust ööd ja kutsuda päästekopter.',
-        loseCondition: 'Mängija tervis langeb nulli (0 HP).',
+        winCondition: 'Survive 5 consecutive nights and call the rescue helicopter.',
+        loseCondition: 'Player health drops to zero (0 HP).',
         sampleScript: `// Survival Day/Night & Health Cycle
 let hunger = 100;
 let health = 100;
@@ -201,24 +201,24 @@ setInterval(() => {
     hunger = Math.max(0, hunger - 2);
     if (hunger === 0) health = Math.max(0, health - 5);
     updateSurvivalHud(health, hunger);
-    if (health <= 0) triggerGameOver("Said nälja ja külma kätte!");
+    if (health <= 0) triggerGameOver("You succumbed to hunger and cold!");
 }, 3000);`,
-        uiRequirements: ['HP südamed / tervisriba', 'Näljamõõdik', 'Päeva/Öö kellaaeg']
+        uiRequirements: ['HP hearts / health bar', 'Hunger meter', 'Day/Night clock']
     },
     obby: {
         id: 'obby',
-        name: 'Obby (Takistusrada & Parkuur)',
-        description: 'Klassikaline platvormimäng täpsete hüpete, ohtlike takistuste ja kontrollpunktidega.',
+        name: 'Obby (Obstacle Course & Parkour)',
+        description: 'Classic platformer with precise jumps, dangerous obstacles, and checkpoints.',
         coreMechanics: [
-            'Hüpped üle platvormide ja liikuvate klotside',
-            'Surmav laava / ohutsoonid (kohene respawn)',
-            'Checkpoints (salvestab asukoha astumisel)',
-            'Kaduvad ja pöörlevad platvormid',
-            'Võidutroon ja ilutulestik finišis'
+            'Jumping across platforms and moving blocks',
+            'Deadly lava / hazard zones (instant respawn)',
+            'Checkpoints (saves position on touch)',
+            'Disappearing and rotating platforms',
+            'Victory throne and fireworks at the finish'
         ],
         typicalObjects: ['jump_pad', 'lava_floor', 'checkpoint_flag', 'spinning_beam', 'disappearing_step', 'victory_cup'],
-        winCondition: 'Jõuda raja tippu või finišiväravasse.',
-        loseCondition: 'Kukkumine laavasse (viib tagasi viimase kontrollpunkti juurde).',
+        winCondition: 'Reach the top of the course or the finish gate.',
+        loseCondition: 'Falling into lava (returns you to the last checkpoint).',
         sampleScript: `// Obby Checkpoint & Lava Trigger
 let activeCheckpoint = [0, 1, 0];
 function onTouchLava(player) {
@@ -227,51 +227,51 @@ function onTouchLava(player) {
 }
 function onTouchCheckpoint(flagPos) {
     activeCheckpoint = flagPos;
-    notify("Kontrollpunkt salvestatud!");
+    notify("Checkpoint saved!");
 }`,
-        uiRequirements: ['Aktiivne etapp (Stage 5/20)', 'Uuesti proovimise nupp']
+        uiRequirements: ['Current stage (Stage 5/20)', 'Retry button']
     },
     adventure: {
         id: 'adventure',
-        name: 'Adventure (Seiklusmäng & RPG)',
-        description: 'Avastamisrohke maailm tegelaste, dialoogide, otsingute (questide), lossi ja aaretega.',
+        name: 'Adventure (Adventure & RPG)',
+        description: 'An exploration-rich world with characters, dialogues, quests, castles, and treasures.',
         coreMechanics: [
-            'NPC dialoogid ja ülesannete andmine',
-            'Inventar ja võtmed uste avamiseks',
-            'Avastatavad salajased koopad ja lossid',
-            'XP ja level-up süsteem',
-            'Varustuse ostmine küla kaupmehelt'
+            'NPC dialogues and quest giving',
+            'Inventory and keys to unlock doors',
+            'Discoverable secret caves and castles',
+            'XP and level-up system',
+            'Buying gear from the village merchant'
         ],
         typicalObjects: ['quest_npc', 'locked_dungeon_gate', 'treasure_chest', 'magic_shrine', 'ancient_ruins'],
-        winCondition: 'Lahendada kuningriigi saladus ja avada pea lossi aare.',
-        loseCondition: 'Vangistus või lõksudesse langemine ilma rohtudeta.',
+        winCondition: 'Solve the kingdom mystery and unlock the main castle treasure.',
+        loseCondition: 'Imprisonment or falling into traps without potions.',
         sampleScript: `// Quest Dialog & Key Unlock
 let hasGoldenKey = false;
 function talkToElderNPC() {
-    openDialogueModal("Tere rändur! Otsi koopast Kuldne Võti ja too see mulle!");
+    openDialogueModal("Hello traveler! Find the Golden Key in the cave and bring it to me!");
 }
 function openChest() {
     if (hasGoldenKey) {
-        rewardPlayer(150, "Müütiline Mõõk");
+        rewardPlayer(150, "Mythic Sword");
     } else {
-        notify("Vajad Kuldset Võtit!");
+        notify("You need the Golden Key!");
     }
 }`,
-        uiRequirements: ['Quest logi paneel', 'Inventari riba', 'XP ja Leveli näidik']
+        uiRequirements: ['Quest log panel', 'Inventory bar', 'XP and Level indicator']
     },
     strategy: {
         id: 'strategy',
-        name: 'Strategy (Strateegiamäng & Baasikaitse)',
-        description: 'Baasi haldamine, ressursside jaotamine, üksuste treenimine ja vastaste baasi alistamine.',
+        name: 'Strategy (Strategy & Base Defense)',
+        description: 'Base management, resource allocation, unit training, and defeating the enemy base.',
         coreMechanics: [
-            'Ressursside kogumine (kuld, puit, energia)',
-            'Hoonete ehitamine (kasarmud, laborid, kaitserajatised)',
-            'Üksuste tootmine ja juhtimine',
-            'Kaardi udu (fog of war) ja luure'
+            'Resource gathering (gold, wood, energy)',
+            'Building construction (barracks, labs, defenses)',
+            'Unit production and control',
+            'Fog of war and scouting'
         ],
         typicalObjects: ['headquarters', 'barracks', 'gold_mine', 'scout_unit', 'defensive_turret'],
-        winCondition: 'Alistada vastase peahoone.',
-        loseCondition: 'Oma peahoone hävimine.',
+        winCondition: 'Destroy the enemy headquarters.',
+        loseCondition: 'Your own headquarters is destroyed.',
         sampleScript: `// Strategy Base & Unit Spawning
 let gold = 200;
 function buildBarracks() {
@@ -280,42 +280,42 @@ function buildBarracks() {
         spawnBuilding('barracks', [10, 0, 10]);
     }
 }`,
-        uiRequirements: ['Ressursside riba (Kuld / Toit / Elekter)', 'Ehitusmenüü']
+        uiRequirements: ['Resource bar (Gold / Food / Power)', 'Build menu']
     },
     horror: {
         id: 'horror',
-        name: 'Horror (Õudusmäng)',
-        description: 'Pime ja kõhedust tekitav keskkond, taskulamp piiratud patareiga, peitumine ja põgenemine.',
+        name: 'Horror (Horror Game)',
+        description: 'Dark and eerie environment, flashlight with limited battery, hiding, and escaping.',
         coreMechanics: [
-            'Pime öö tiheda udu ja vilkuva taskulambiga',
-            'Hirmumõõdik / Sanity (kollit nähes tervis langeb)',
-            'Koletise patrull- ja tagaajamisrežiim helide peale',
-            'Peidukapid ja salajased juhtlõngad'
+            'Dark night with thick fog and a flickering flashlight',
+            'Fear meter / Sanity (seeing the monster drains health)',
+            'Monster patrol and chase mode triggered by sounds',
+            'Hiding closets and secret clues'
         ],
         typicalObjects: ['flashlight', 'battery_pickup', 'creepy_closet', 'stalker_monster', 'creaking_door'],
-        winCondition: 'Leida 3 generaatori osa ja põgeneda peaväravast.',
-        loseCondition: 'Koletis püüab mängija kinni.',
+        winCondition: 'Find 3 generator parts and escape through the main gate.',
+        loseCondition: 'The monster catches the player.',
         sampleScript: `// Horror Stalker AI & Flashlight Battery
 let batteryLife = 100;
 setInterval(() => {
     if (flashlightOn) batteryLife = Math.max(0, batteryLife - 1);
     if (batteryLife <= 15) triggerFlashlightFlicker();
 }, 1000);`,
-        uiRequirements: ['Patarei laetuse näidik', 'Südamelöökide heliefekt & hirmumõõdik']
+        uiRequirements: ['Battery charge indicator', 'Heartbeat sound effect & fear meter']
     },
     puzzle: {
         id: 'puzzle',
-        name: 'Puzzle (Mõistatusmäng)',
-        description: 'Loogikaülesanded, surveplaadid, laserpeeglid ja lülitid ruumidest põgenemiseks.',
+        name: 'Puzzle (Puzzle Game)',
+        description: 'Logic puzzles, pressure plates, laser mirrors, and switches to escape rooms.',
         coreMechanics: [
-            'Surveplaadid ja kaalupõhised kuubikud',
-            'Laserkiired ja pööratavad peeglid',
-            'Kombinatsioonlukud numbriliste vihjetega',
-            'Taimeriga suletavad uksed'
+            'Pressure plates and weighted cubes',
+            'Laser beams and rotatable mirrors',
+            'Combination locks with numerical clues',
+            'Timed closing doors'
         ],
         typicalObjects: ['pressure_plate', 'movable_cube', 'laser_emitter', 'rotating_mirror', 'code_door'],
-        winCondition: 'Lahendada kõik 5 ruumi ja väljuda põgenemistoast.',
-        loseCondition: 'Aja lõppemine lukustatud ruumis.',
+        winCondition: 'Solve all 5 rooms and exit the escape room.',
+        loseCondition: 'Running out of time in a locked room.',
         sampleScript: `// Puzzle Plate & Door Opener
 let platesPressed = 0;
 function onPlateStep(plateId) {
@@ -325,42 +325,42 @@ function onPlateStep(plateId) {
         playAudio('puzzle_solved');
     }
 }`,
-        uiRequirements: ['Ruumi number', 'Vihjete nupp', 'Taimer']
+        uiRequirements: ['Room number', 'Hint button', 'Timer']
     },
     farming: {
         id: 'farming',
-        name: 'Farming (Talumäng)',
-        description: 'Maa harimine, seemnete külvamine, kastmine, saagi koristamine ja müümine turul.',
+        name: 'Farming (Farming Game)',
+        description: 'Tilling land, planting seeds, watering, harvesting crops, and selling at the market.',
         coreMechanics: [
-            'Pinnase kündmine ja peenarde rajamine',
-            'Seemnete külvamine ja kastmissüsteem',
-            'Reaalajas kasvufaasid (seemnest küpse viljani)',
-            'Saagi ladustamine aita ja turul müümine PBX eest'
+            'Plowing soil and creating crop beds',
+            'Planting seeds and watering system',
+            'Real-time growth stages (from seed to ripe crop)',
+            'Storing harvest in the barn and selling at the market for PBX'
         ],
         typicalObjects: ['crop_dirt_plot', 'water_can', 'wheat_sprout', 'silo_barn', 'market_stall'],
-        winCondition: 'Talu arendamine suurfarmiks ja haruldaste kuldviljade kasvatamine.',
-        loseCondition: 'Puudub; rahulik ja nauditav majandusmäng.',
+        winCondition: 'Grow the farm into a mega-farm and cultivate rare golden crops.',
+        loseCondition: 'None; relaxing and rewarding economy game.',
         sampleScript: `// Crop Growth Timer
 function plantSeed(plot) {
     plot.stage = 1;
     setTimeout(() => { plot.stage = 2; updatePlantMesh(plot); }, 5000);
-    setTimeout(() => { plot.stage = 3; plot.isRipe = true; notify("Vili on valmis!"); }, 10000);
+    setTimeout(() => { plot.stage = 3; plot.isRipe = true; notify("Crop is ready!"); }, 10000);
 }`,
-        uiRequirements: ['Seemnete kott', 'Veeanum', 'Aida mahutavuse riba']
+        uiRequirements: ['Seed bag', 'Watering can', 'Barn capacity bar']
     },
     building: {
         id: 'building',
-        name: 'Building & Sandbox (Ehitusmäng)',
-        description: 'Piirideta loovus: klotside paigutamine, ruudustikule joondamine (grid snap) ja maailma kujundamine.',
+        name: 'Building & Sandbox (Building Game)',
+        description: 'Limitless creativity: placing blocks, grid snapping, and shaping the world.',
         coreMechanics: [
-            'Klotside vaba asetamine ja kustutamine',
-            'Snap-to-grid täpsus (1x1x1m)',
-            'Materjalide ja värvide valija',
-            'Ehitiste salvestamine ja sõpradega jagamine'
+            'Free block placement and deletion',
+            'Snap-to-grid precision (1x1x1m)',
+            'Material and color picker',
+            'Saving builds and sharing with friends'
         ],
         typicalObjects: ['build_block', 'material_picker', 'deletion_tool', 'blueprint_table'],
-        winCondition: 'Loovus ja unikaalsete ehitiste jagamine kommuuniga.',
-        loseCondition: 'Puudub.',
+        winCondition: 'Creativity and sharing unique builds with the community.',
+        loseCondition: 'None.',
         sampleScript: `// Grid Snap Block Placement
 function placeBlock(hitPoint, color) {
     const gx = Math.round(hitPoint.x);
@@ -368,21 +368,21 @@ function placeBlock(hitPoint, color) {
     const gz = Math.round(hitPoint.z);
     spawnBlock([gx, gy, gz], color);
 }`,
-        uiRequirements: ['Plokkide palett', 'Värvivalik', 'Ehitus / Kustutus režiimi lüliti']
+        uiRequirements: ['Block palette', 'Color picker', 'Build / Delete mode toggle']
     },
     tower_defense: {
         id: 'tower_defense',
-        name: 'Tower Defense (Tornikaitse)',
-        description: 'Kaitsetornide strateegiline paigutamine mööda rada liikuvate vaenlaste vastu.',
+        name: 'Tower Defense',
+        description: 'Strategically placing defense towers along a path against incoming enemies.',
         coreMechanics: [
-            'Vaenlaste lained (waves) etteantud teekonnal',
-            'Erinevat tüüpi tornid (kiirtorn, kahur, aeglustusjää)',
-            'Tornide taseme tõstmine (upgrade range & damage)',
-            'Baasi elud (kui vaenlane jõuab lõppu, kaotad elu)'
+            'Enemy waves along a predefined path',
+            'Different tower types (rapid turret, cannon, slow-ice)',
+            'Upgrading towers (range & damage)',
+            'Base lives (if an enemy reaches the end, you lose a life)'
         ],
         typicalObjects: ['defense_turret', 'enemy_crawler', 'waypoint_path', 'base_crystal', 'turret_pad'],
-        winCondition: 'Kõigi vaenlaste lainete edukas tõrjumine.',
-        loseCondition: 'Baasi kristall kaotab kõik elud.',
+        winCondition: 'Successfully repel all enemy waves.',
+        loseCondition: 'The base crystal loses all its lives.',
         sampleScript: `// Tower Target & Fire
 function updateTower(tower) {
     const target = findClosestEnemy(tower.position, tower.range);
@@ -391,7 +391,7 @@ function updateTower(tower) {
         target.takeDamage(tower.damage);
     }
 }`,
-        uiRequirements: ['Tornide ostumenüü', 'Laine lugeja (Wave 1/15)', 'Kristalli HP']
+        uiRequirements: ['Tower shop menu', 'Wave counter (Wave 1/15)', 'Crystal HP']
     }
 };
 
@@ -403,53 +403,53 @@ export const PLAYARD_PIPELINE_STAGES: Record<PipelineStage, PipelineGuidance> = 
     IDEA: {
         stage: 'IDEA',
         stageNumber: 1,
-        title: 'Mängu Idee & Kontseptsioon',
-        description: 'Määratleme mängu žanri, peamise eesmärgi, sihtrühma ja unikaalse konksu (hook).',
-        actionPrompt: 'Mis tüüpi mängu soovid luua? (nt "Kiire võidusõidumäng kõrbes" või "Tornaado eest põgenemise tycoon")',
+        title: 'Game Idea & Concept',
+        description: 'Define the game genre, main objective, target audience, and unique hook.',
+        actionPrompt: 'What kind of game do you want to create? (e.g. "Fast desert racing game" or "Tornado escape tycoon")',
         checklist: [
-            'Valitud žanr ja teema',
-            'Mängija selge eesmärk',
-            'Põhimehaanika (mis teeb mängu põnevaks)',
-            'Visuaalne stiil ja atmosfäär'
+            'Chosen genre and theme',
+            'Clear player objective',
+            'Core mechanic (what makes the game exciting)',
+            'Visual style and atmosphere'
         ]
     },
     PLAAN: {
         stage: 'PLAAN',
         stageNumber: 2,
-        title: 'Arhitektuur & Tegevusplaan',
-        description: 'Struktureerime kaardi, vajalikud 3D objektid, füüsika, reeglid ja andmemudeli.',
-        actionPrompt: 'Planeerime komponendid: kaardi suurus, spawn-punktid, ohuallikad, valuutasüsteem ja UI.',
+        title: 'Architecture & Action Plan',
+        description: 'Structure the map, required 3D objects, physics, rules, and data model.',
+        actionPrompt: 'Let us plan the components: map size, spawn points, hazards, currency system, and UI.',
         checklist: [
-            'Kaardi plaan (maastik, teed, tsoonid)',
-            'Objektide ja NPC nimekiri',
-            'Võidu- ja kaotustingimused',
-            'PlayBux tasud ja preemiad'
+            'Map layout (terrain, roads, zones)',
+            'List of objects and NPCs',
+            'Win and lose conditions',
+            'PlayBux rewards and prizes'
         ]
     },
     LOOMINE: {
         stage: 'LOOMINE',
         stageNumber: 3,
-        title: '3D Maailma & Objektide Loomine',
-        description: 'Genereerime 3D stseeni: maastik, hooned, sõidukid, dekoratsioonid ja valgustus.',
-        actionPrompt: 'Ehitame 3D geomeetria, paigutame spawn-alad ja loome visuaalsed keskkonnad.',
+        title: '3D World & Object Creation',
+        description: 'Generate the 3D scene: terrain, buildings, vehicles, decorations, and lighting.',
+        actionPrompt: 'Let us build the 3D geometry, place spawn areas, and create visual environments.',
         checklist: [
-            'Maastiku ja taeva seadistus (päev/öö/udu)',
-            'Kõigi põhirolliga objektide paigutamine',
-            'Kokkupõrgete (colliders) defineerimine',
-            'Valgustuse ja varjude häälestus'
+            'Terrain and sky setup (day/night/fog)',
+            'Placement of all key gameplay objects',
+            'Defining collisions (colliders)',
+            'Lighting and shadow tuning'
         ]
     },
     KOOD: {
         stage: 'KOOD',
         stageNumber: 4,
-        title: 'Mänguloogika & Skriptimine',
-        description: 'Kirjutame puhta, turvalise ja modulaarse mänguloogika, liikumised ja reeglid.',
-        actionPrompt: 'Loome skriptid: objektide interaktsioonid, taimerid, mündikorje ja juhtimine.',
+        title: 'Game Logic & Scripting',
+        description: 'Write clean, safe, and modular game logic, movement, and rules.',
+        actionPrompt: 'Let us create scripts: object interactions, timers, coin pickups, and controls.',
         checklist: [
-            'Mängija liikumise ja füüsika skriptid',
-            'Interaktsioonid (uksed, nupud, müügipunktid)',
-            'Valuuta (PBX) ja punktiarvestus',
-            'Kliendi- ja serveriloogika eraldatus ja turvalisus'
+            'Player movement and physics scripts',
+            'Interactions (doors, buttons, sell pads)',
+            'Currency (PBX) and score tracking',
+            'Client and server logic separation and security'
         ],
         codeTemplate: `// Playard Standard Game Loop & Logic
 class GameLogic {
@@ -464,40 +464,40 @@ class GameLogic {
     TESTIMINE: {
         stage: 'TESTIMINE',
         stageNumber: 5,
-        title: 'Automaatne Testimine & Enesekontroll',
-        description: 'Kontrollime käivitust, spawn-punkte, füüsikat, kukkumisi, jõudlust ja skripte.',
-        actionPrompt: 'Käivitame 5-punktilise enesetesti ja simuleerime mängusituatsioone.',
+        title: 'Automated Testing & Self-Check',
+        description: 'Check startup, spawn points, physics, falling, performance, and scripts.',
+        actionPrompt: 'Running a 5-point self-test and simulating gameplay situations.',
         checklist: [
-            'Mängija spawn on turvaline (ei kuku läbi põranda)',
-            'Kõik skriptid käivituvad süntaksivigadeta',
-            'Kaamera vaade ja juhtimine reageerivad sujuvalt',
-            'Võidu/kaotuse reeglid toimivad ootuspäraselt'
+            'Player spawn is safe (does not fall through the floor)',
+            'All scripts start without syntax errors',
+            'Camera view and controls respond smoothly',
+            'Win/lose rules work as expected'
         ]
     },
     PARANDAMINE: {
         stage: 'PARANDAMINE',
         stageNumber: 6,
-        title: 'Vigade Leidmine & Optimeerimine',
-        description: 'Parandame leitud koodivead, lahendame jõudluspudelikaelad ja tagame sujuvuse.',
-        actionPrompt: 'Eemaldame mälulekked, optimeerime 3D võrgud ja parandame skriptide loogikavead.',
+        title: 'Bug Fixing & Optimization',
+        description: 'Fix discovered code bugs, resolve performance bottlenecks, and ensure smoothness.',
+        actionPrompt: 'Removing memory leaks, optimizing 3D meshes, and fixing script logic bugs.',
         checklist: [
-            'FPS ja kaadrisagedus püsib stabiilsena',
-            'Koodis puuduvad lõputud tsüklid (infinite loops)',
-            'Objektide snapshot ja taastamine toimib puhtalt',
-            'Servajuhud (edge-cases) on kaetud'
+            'FPS and framerate remain stable',
+            'No infinite loops in code',
+            'Object snapshot and restore work cleanly',
+            'Edge cases are covered'
         ]
     },
     AVALDAMINE: {
         stage: 'AVALDAMINE',
         stageNumber: 7,
-        title: 'Mängu Salvestamine & Avaldamine',
-        description: 'Mängu kirjeldus, kategooria määramine, pisipilt ja esitamine administraatorile.',
-        actionPrompt: 'Valmistame ette mängu metaandmed ja esitame ametlikuks ülevaatuseks.',
+        title: 'Saving & Publishing the Game',
+        description: 'Game description, category selection, thumbnail, and submission for admin review.',
+        actionPrompt: 'Preparing game metadata and submitting for official review.',
         checklist: [
-            'Atraktiivne pealkiri ja kirjeldus',
-            'Õige kategooria ja sildid',
-            'Salvestatud pilve ja stseeni olek',
-            'Esitatud administraatori ülevaatusele'
+            'Attractive title and description',
+            'Correct category and tags',
+            'Saved to cloud with scene state',
+            'Submitted for admin review'
         ]
     }
 };
@@ -521,25 +521,25 @@ export class AiCodeAndSystemEngine {
 
         // Check for infinite loop without exit condition
         if (/while\s*\(\s*true\s*\)(?![\s\S]*break)/.test(code)) {
-            bugs.push('Lõputu tsükkel (while(true) ilma breakita)');
+            bugs.push('Infinite loop (while(true) without break)');
             fixed = fixed.replace(/while\s*\(\s*true\s*\)/g, 'let safeLimit = 1000;\nwhile (safeLimit-- > 0)');
         }
 
         // Check for undefined player position access
         if (/player\.position\.(x|y|z)/.test(code) && !/if\s*\(\s*player\s*&&\s*player\.position\s*\)/.test(code)) {
-            bugs.push('Puuduv null-pointer kontroll player.position objektil');
+            bugs.push('Missing null check on player.position object');
             fixed = fixed.replace(/(player\.position\.(?:x|y|z))/g, 'player?.position?.$1');
         }
 
         // Check for client-authoritative unvalidated PBX hack
         if (/player\.currency\s*\+=\s*999999/.test(code) || /yardService\.addPlaybux\s*\(\s*999999\s*\)/.test(code)) {
-            bugs.push('Ebaturvaline autoriseerimata valuuta genereerimine');
-            fixed = fixed.replace(/999999/g, '10 /* Valideeritud turvaline tasu */');
+            bugs.push('Insecure unauthorized currency generation');
+            fixed = fixed.replace(/999999/g, '10 /* Validated safe reward */');
         }
 
         // Check for missing return in calculation
         if (/function\s+calculateReward\s*\([^)]*\)\s*\{[^}]*reward\s*=\s*[^}]*\}/.test(code) && !/return/.test(code)) {
-            bugs.push('Puuduv return avaldis tasu arvutamisel');
+            bugs.push('Missing return statement when calculating reward');
             fixed = fixed.replace(/(\s*)(reward\s*=\s*[^;]+;)/, '$1$2\n$1return reward;');
         }
 
@@ -547,10 +547,10 @@ export class AiCodeAndSystemEngine {
             success: true,
             originalCode: code,
             fixedCode: fixed,
-            detectedBugs: bugs.length > 0 ? bugs : ['Väikesed süntaksi ja turvalisuse optimeeringud'],
+            detectedBugs: bugs.length > 0 ? bugs : ['Minor syntax and security optimizations'],
             explanation: bugs.length > 0
-                ? `Tuvastati ja parandati järgmised vead: ${bugs.join(', ')}.`
-                : 'Kood analüüsitud ja kontrollitud. Kõik põhistruktuurid töötavad korrektselt.'
+                ? `Detected and fixed the following issues: ${bugs.join(', ')}.`
+                : 'Code analyzed and verified. All core structures work properly.'
         };
     }
 
@@ -566,27 +566,27 @@ export class AiCodeAndSystemEngine {
                 return {
                     html: `
 <div id="playard-shop-modal" class="playard-modal" style="background: rgba(18,22,30,0.95); border: 2px solid #eab308; border-radius: 14px; padding: 20px; color: white;">
-    <h2 style="color: #ffd32a; margin-top: 0;">🏪 Playard Pood & Varustus</h2>
+    <h2 style="color: #ffd32a; margin-top: 0;">🏪 Playard Shop & Gear</h2>
     <div style="display: flex; gap: 12px; flex-wrap: wrap;">
         <div class="shop-card" style="background: rgba(255,255,255,0.06); padding: 12px; border-radius: 8px;">
-            <h3>⚡ Kiiruse jook</h3>
-            <p>Hinnad: 50 PBX</p>
-            <button onclick="buyItem('speed_potion', 50)">Osta</button>
+            <h3>⚡ Speed Potion</h3>
+            <p>Price: 50 PBX</p>
+            <button onclick="buyItem('speed_potion', 50)">Buy</button>
         </div>
         <div class="shop-card" style="background: rgba(255,255,255,0.06); padding: 12px; border-radius: 8px;">
-            <h3>🛡️ Kilp</h3>
-            <p>Hinnad: 120 PBX</p>
-            <button onclick="buyItem('shield', 120)">Osta</button>
+            <h3>🛡️ Shield</h3>
+            <p>Price: 120 PBX</p>
+            <button onclick="buyItem('shield', 120)">Buy</button>
         </div>
     </div>
 </div>`,
                     script: `
 function buyItem(itemId, price) {
     if (yardService.getUserYards() >= price) {
-        yardService.spendPlaybux(price, 'Ostu kinnitus: ' + itemId);
-        notify("Ese edukalt ostetud!");
+        yardService.spendPlaybux(price, 'Purchase confirmation: ' + itemId);
+        notify("Item purchased successfully!");
     } else {
-        notify("Sul pole piisavalt PlayBuxe!");
+        notify("You do not have enough PlayBux!");
     }
 }`
                 };
@@ -600,7 +600,7 @@ function buyItem(itemId, price) {
 </div>`,
                     script: `
 function equipSlot(index) {
-    console.log("Valitud ese pesas: " + index);
+    console.log("Selected item in slot: " + index);
 }`
                 };
             default:
@@ -669,37 +669,37 @@ export class PlayardMathEngine {
             if (numA !== null && numB !== null) {
                 let calcRes = 0;
                 let symbolOp = '+';
-                let wordOp = 'pluss';
+                let wordOp = 'plus';
 
                 if (rawOp === 'pluss' || rawOp === 'plus' || rawOp === '+') {
                     calcRes = numA + numB;
                     symbolOp = '+';
-                    wordOp = 'pluss';
+                    wordOp = 'plus';
                 } else if (rawOp === 'miinus' || rawOp === 'minus' || rawOp === '-') {
                     calcRes = numA - numB;
                     symbolOp = '-';
-                    wordOp = 'miinus';
+                    wordOp = 'minus';
                 } else if (rawOp === 'korda' || rawOp === 'korrutatud' || rawOp === 'times' || rawOp === '*' || rawOp === 'x' || rawOp === '×') {
                     calcRes = numA * numB;
                     symbolOp = '*';
-                    wordOp = 'korda';
+                    wordOp = 'times';
                 } else if (rawOp === 'jagatud' || rawOp === 'jagada' || rawOp === 'divided by' || rawOp === '/' || rawOp === '÷') {
                     calcRes = numB !== 0 ? Math.round((numA / numB) * 1000) / 1000 : 0;
                     symbolOp = '/';
-                    wordOp = 'jagatud';
+                    wordOp = 'divided by';
                 }
 
                 // If user stated equality or questioned it (e.g. "1 pluss 1 on 2" or "kas 1 pluss 1 on 2" or "1+1=2")
                 if (claimedC !== null) {
                     if (claimedC === calcRes) {
-                        return `🧮 **Matemaatika:** Jah, täpselt nii! ${numA} ${wordOp} ${numB} on ${calcRes} (${numA} ${symbolOp} ${numB} = ${calcRes}). Tehe on täiesti korrektne!`;
+                        return `🧮 **Math:** Yes, that's right! ${numA} ${wordOp} ${numB} is ${calcRes} (${numA} ${symbolOp} ${numB} = ${calcRes}). The equation is completely correct!`;
                     } else {
-                        return `🧮 **Matemaatika:** ${numA} ${wordOp} ${numB} ei ole ${claimedC}, vaid ${numA} ${wordOp} ${numB} on ${calcRes} (${numA} ${symbolOp} ${numB} = ${calcRes}).`;
+                        return `🧮 **Math:** ${numA} ${wordOp} ${numB} is not ${claimedC}; ${numA} ${wordOp} ${numB} equals ${calcRes} (${numA} ${symbolOp} ${numB} = ${calcRes}).`;
                     }
                 }
 
                 // If pure calculation prompt (e.g. "1 pluss 1" or "palju on 1 pluss 1" or "1+1")
-                return `🧮 **Matemaatika:** ${numA} ${wordOp} ${numB} on ${calcRes} (${numA} ${symbolOp} ${numB} = ${calcRes})`;
+                return `🧮 **Math:** ${numA} ${wordOp} ${numB} is ${calcRes} (${numA} ${symbolOp} ${numB} = ${calcRes})`;
             }
         }
 
@@ -708,20 +708,20 @@ export class PlayardMathEngine {
         if (powerMatch) {
             const a = parseFloat(powerMatch[1]);
             const b = parseFloat(powerMatch[2]);
-            return `🧮 **Matemaatika:** ${a} ^ ${b} = ${Math.pow(a, b)}`;
+            return `🧮 **Math:** ${a} ^ ${b} = ${Math.pow(a, b)}`;
         }
 
         const sqrtMatch = q.match(/(?:ruutjuur|sqrt)\s*(?:arvust\s*)?(\d+(?:\.\d+)?)/i);
         if (sqrtMatch) {
             const num = parseFloat(sqrtMatch[1]);
-            return `🧮 **Matemaatika:** √${num} = ${Math.sqrt(num)}`;
+            return `🧮 **Math:** √${num} = ${Math.sqrt(num)}`;
         }
 
-        const percentMatch = q.match(/(\d+(?:\.\d+)?)\s*%\s*(?:arvust|-st)?\s*(\d+(?:\.\d+)?)/i);
+        const percentMatch = q.match(/(\d+(?:\.\d+)?)\s*%\s*(?:arvust|-st|of)?\s*(\d+(?:\.\d+)?)/i);
         if (percentMatch) {
             const pct = parseFloat(percentMatch[1]);
             const val = parseFloat(percentMatch[2]);
-            return `🧮 **Matemaatika:** ${pct}% arvust ${val} = ${(pct / 100) * val}`;
+            return `🧮 **Math:** ${pct}% of ${val} = ${(pct / 100) * val}`;
         }
 
         return null;
@@ -751,10 +751,10 @@ export class PlayardTaskTriageEngine {
         if (isProgramming) {
             return {
                 category: 'PROGRAMMEERIMINE',
-                title: 'Programmeerimine & Loogika',
+                title: 'Programming & Logic',
                 icon: '💻',
-                explanation: 'Kasutaja soovib luua või parandada mänguloogikat, skriptida päästikuid (triggers) või siluda koodi.',
-                targetAction: 'Koodi kompileerimine, skriptide lisamine ja loogikaplokkide seadistamine.'
+                explanation: 'The user wants to create or fix game logic, script triggers, or debug code.',
+                targetAction: 'Compiling code, adding scripts, and configuring logic blocks.'
             };
         }
 
@@ -767,20 +767,20 @@ export class PlayardTaskTriageEngine {
         if (isCreation) {
             return {
                 category: 'LOOMINE',
-                title: '3D Maailmade & Objektide Loomine',
+                title: '3D Worlds & Object Creation',
                 icon: '🏗️',
-                explanation: 'Kasutaja soovib genereerida või modifitseerida 3D stseeni, lisada objekte, maastikku, ehitisi või tegelasi.',
-                targetAction: '3D geomeetria, materjalide ja objektide genereerimine ning paigutamine maailma.'
+                explanation: 'The user wants to generate or modify a 3D scene, add objects, terrain, buildings, or characters.',
+                targetAction: 'Generating and placing 3D geometry, materials, and objects into the world.'
             };
         }
 
         // 3. SUHTLEMINE (Chat, Q&A, Knowledge, Mathematics, Advice, Explanations)
         return {
             category: 'SUHTLEMINE',
-            title: 'Suhtlemine & Teadmised',
+            title: 'Chat & Knowledge',
             icon: '💬',
-            explanation: 'Kasutaja vestleb, küsib küsimusi, soovib matemaatika lahenduskäiku või otsib nõuandeid ja selgitusi.',
-            targetAction: 'Teadmistepõhine entsüklopeediline vastus, dialoog, matemaatiline lahenduskäik või nõustamine.'
+            explanation: 'The user is chatting, asking questions, requesting math solutions, or looking for advice and explanations.',
+            targetAction: 'Knowledge-based encyclopedic response, dialogue, math walkthrough, or guidance.'
         };
     }
 }
@@ -1101,12 +1101,12 @@ export class PlayardWikipediaService {
 
     public static formatWikipediaResponse(article: WikipediaArticleSummary): string {
         const flag = article.lang === 'et' ? '🇪🇪' : '🌐';
-        const sourceBadge = article.source === 'wikipedia_live' ? '⚡ Otsepäring Vikipeediast' : '📚 Vikipeedia Entsüklopeedia';
+        const sourceBadge = article.source === 'wikipedia_live' ? '⚡ Live Wikipedia Query' : '📚 Wikipedia Encyclopedia';
         const imgMd = article.imageUrl ? `\n\n🖼️ ![${article.title}](${article.imageUrl})\n` : '';
-        return `📖 **Vikipeedia (Wikipedia) – ${sourceBadge}:**\n\n` +
+        return `📖 **Wikipedia – ${sourceBadge}:**\n\n` +
             `**${article.title}** ${flag}\n\n` +
             `${article.extract}${imgMd}\n\n` +
-            `🔗 *Allikas: [Vikipeedia vaba entsüklopeedia](${article.pageUrl || 'https://et.wikipedia.org'})*`;
+            `🔗 *Source: [Wikipedia, the free encyclopedia](${article.pageUrl || 'https://en.wikipedia.org'})*`;
     }
 }
 
@@ -1122,16 +1122,16 @@ export class PlayardGeneralKnowledge {
 
         // Check for general Wikipedia sync command: "lae ai teadmisi otsi Vikipeedjast õiged andmed"
         if (/lae.*teadmisi.*vikipeed|lae.*ai.*teadmisi|lae.*vikipeedi/i.test(q)) {
-            return `📖 **Playard AI Vikipeedia Teadmistebaas Uuendatud!**\n\n` +
-                `✅ Laadisin ja sünkroniseerisin Vikipeediast (Wikipedia) kontrollitud ja tõesed andmed!\n\n` +
-                `📚 **Uuendatud valdkonnad:**\n` +
-                `• 🌍 **Geograafia:** Eesti, Tallinn, Tartu, Pärnu, pealinnad, suurimad riigid, mäed ja ookeanid.\n` +
-                `• 🪐 **Kosmos:** Päikesesüsteem, planeedid (Maa, Mars, Jupiter, Saturn), Päike ja Kuu.\n` +
-                `• ⚡ **Füüsika:** Valguse kiirus (299 792 458 m/s), helikiirus, gravitatsioon (9.81 m/s²), aatomid.\n` +
-                `• 🧬 **Loodus & Bioloogia:** Fotosüntees, DNA, sinivaal, dinosaurused.\n` +
-                `• 💻 **Tehnoloogia:** Tehisintellekt (AI), Alan Turing, programmeerimiskeeled (TS, JS, Python), Three.js.\n` +
-                `• ✈️ **Lennundus:** Antonov An-225, Airbus A380, Stratolaunch Roc.\n\n` +
-                `Võid nüüd küsida minult mis tahes fakti või kirjutada *"otsi Vikipeediast [teema]"* reaalajas päringu tegemiseks!`;
+            return `📖 **Playard AI Wikipedia Knowledge Base Updated!**\n\n` +
+                `✅ Loaded and synchronized verified and accurate data from Wikipedia!\n\n` +
+                `📚 **Updated topics:**\n` +
+                `• 🌍 **Geography:** Estonia, Tallinn, Tartu, Pärnu, capitals, largest countries, mountains, and oceans.\n` +
+                `• 🪐 **Space:** Solar System, planets (Earth, Mars, Jupiter, Saturn), the Sun, and the Moon.\n` +
+                `• ⚡ **Physics:** Speed of light (299,792,458 m/s), speed of sound, gravity (9.81 m/s²), atoms.\n` +
+                `• 🧬 **Nature & Biology:** Photosynthesis, DNA, blue whale, dinosaurs.\n` +
+                `• 💻 **Technology:** Artificial Intelligence (AI), Alan Turing, programming languages (TS, JS, Python), Three.js.\n` +
+                `• ✈️ **Aviation:** Antonov An-225, Airbus A380, Stratolaunch Roc.\n\n` +
+                `You can now ask me any fact or type *"search Wikipedia [topic]"* to make a live query!`;
         }
 
         // Direct Wikipedia search check: "otsi vikipeediast X" or "vikipeedia X"
@@ -1148,7 +1148,7 @@ export class PlayardGeneralKnowledge {
             q.includes('päris raha väljavõtt') || q.includes('fiat väljamakse') ||
             q.includes('päris eurod pangakontole')
         ) {
-            return '🛡️ **Playard Ametlik Reegel:** Playard platvormil on ainus ametlik valuuta PlayBux (PBX), mis on mõeldud ainult mängusiseseks kasutamiseks ja avataride/esemete ostmiseks. Playard ei toeta krüptovaluutasid ega pärisraha väljamakseid pangakontole.';
+            return '🛡️ **Playard Official Rule:** The only official currency on the Playard platform is PlayBux (PBX), which is intended solely for in-game use and purchasing avatars/items. Playard does not support cryptocurrencies or real-money withdrawals to bank accounts.';
         }
 
         // Action / Creation / Programming / School / Sky check: let creator studio / school / scene builder handle it!
@@ -1177,106 +1177,106 @@ export class PlayardGeneralKnowledge {
         ) {
             const activeModel = typeof window !== 'undefined' && (window as any).aiTierService ? (window as any).aiTierService.getSelectedModel() : 'playard_game_ai_1_1';
             if (activeModel === 'playard_game_ai_1_2') {
-                return '🧠✨ Mina olen Playard Game Creator AI (Playard game ai 1.2 / Antigravity AI)! Olen palju targem tehisintellekt – jälgin reaalajas kõike mida keegi kirjutab ja vastan koheselt, analüüsides mängu, koodi ja konteksti.';
+                return '🧠✨ I am Playard Game Creator AI (Playard game ai 1.2 / Antigravity AI)! I am a much smarter AI — I observe everything written in real time and respond immediately, analyzing your game, code, and context.';
             }
-            return '🤖 Mina olen Playard Game Creator AI! Oskan luua 3D mänge, ehitada maailmu ja objekte, kirjutada ning siluda koodi ja skripte, lahendada matemaatikat ning vastata kõikidele sinu küsimustele.';
+            return '🤖 I am Playard Game Creator AI! I can create 3D games, build worlds and objects, write and debug code and scripts, solve math, and answer all your questions.';
         }
 
         // 2. Geography, History & Countries
         if (q.includes('eesti') || q.includes('estonia')) {
-            return '🇪🇪 **Eesti Vabariik:** Riik Põhja-Euroopas Läänemere ääres. Pealinn on Tallinn, riigikeel eesti keel, rahvaarv umbes 1.36 miljonit, pindala 45 339 km². Eesti on tuntud oma e-riigi lahenduste ja kauni looduse poolest.';
+            return '🇪🇪 **Republic of Estonia:** A country in Northern Europe by the Baltic Sea. Its capital is Tallinn, the official language is Estonian, population is ~1.36 million, and area is 45,339 km². Estonia is known for its e-governance solutions and beautiful nature.';
         }
         if (q.includes('pealinn') || q.includes('capital')) {
-            if (q.includes('soome') || q.includes('finland')) return '🇫🇮 **Helsingi:** Soome Vabariigi pealinn ja suurim linn.';
-            if (q.includes('rootsi') || q.includes('sweden')) return '🇸🇪 **Stockholm:** Rootsi Kuningriigi pealinn, mis asub 14 saarel Mälareni järve ja Läänemere vahel.';
-            if (q.includes('läti') || q.includes('latvia')) return '🇱🇻 **Riia:** Läti Vabariigi pealinn ja Baltimaade suurim linn.';
-            if (q.includes('usa') || q.includes('ameerika')) return '🇺🇸 **Washington, D.C.:** Ameerika Ühendriikide pealinn (valitsuse ja presidendi asukoht).';
-            if (q.includes('jaapan') || q.includes('japan')) return '🇯🇵 **Tokyo:** Jaapani pealinn ja maailma üks suurimaid metropole.';
-            if (q.includes('prantsusmaa') || q.includes('france')) return '🇫🇷 **Paris (Pariis):** Prantsusmaa pealinn, tuntud Eiffeli torni ja Louvre\'i muuseumi poolest.';
+            if (q.includes('soome') || q.includes('finland')) return '🇫🇮 **Helsinki:** The capital and largest city of the Republic of Finland.';
+            if (q.includes('rootsi') || q.includes('sweden')) return '🇸🇪 **Stockholm:** The capital of the Kingdom of Sweden, located across 14 islands between Lake Mälaren and the Baltic Sea.';
+            if (q.includes('läti') || q.includes('latvia')) return '🇱🇻 **Riga:** The capital of the Republic of Latvia and the largest city in the Baltic states.';
+            if (q.includes('usa') || q.includes('ameerika')) return '🇺🇸 **Washington, D.C.:** The capital of the United States (seat of the government and president).';
+            if (q.includes('jaapan') || q.includes('japan')) return '🇯🇵 **Tokyo:** The capital of Japan and one of the largest metropolises in the world.';
+            if (q.includes('prantsusmaa') || q.includes('france')) return '🇫🇷 **Paris:** The capital of France, famous for the Eiffel Tower and the Louvre Museum.';
         }
         if ((q.includes('suurim riik') || q.includes('largest country')) || ((q.includes('country') || q.includes('riik')) && (q.includes('largest') || q.includes('suurim')))) {
-            return '🌍 **Suurim riik (Largest Country):** Maailma suurim riik pindalalt on **Venemaa (Russia)** (~17.1M km²), järgnevad **Kanada (Canada)** (~9.98M km²), **USA (United States)** (~9.83M km²) ja **Hiina (China)** (~9.6M km²). Rahvaarvult on suurimad **India** (~1.43B) ja **Hiina** (~1.41B).';
+            return '🌍 **Largest Country:** The largest country in the world by area is **Russia** (~17.1M km²), followed by **Canada** (~9.98M km²), **United States** (~9.83M km²), and **China** (~9.6M km²). By population, the largest are **India** (~1.43B) and **China** (~1.41B).';
         }
         if (q.includes('everest') || q.includes('kõrgeim mägi')) {
-            return '🏔️ **Mount Everest (Džomolungma):** Maailma kõrgeim mäetipp (8 848,86 m üle merepinna), mis asub Himaalaja mäestikus Nepaali ja Tiibeti piiril.';
+            return '🏔️ **Mount Everest (Chomolungma):** The highest mountain peak in the world (8,848.86 m above sea level), located in the Himalayas on the border of Nepal and Tibet.';
         }
         if (q.includes('mariaani süvik') || q.includes('sügavaim')) {
-            return '🌊 **Mariaani süvik:** Maailmamere sügavaim osa Vaikses ookeanis, mille sügavaim punkt (Challenger Deep) ulatub ligikaudu 11 034 meetri sügavusele.';
+            return '🌊 **Mariana Trench:** The deepest part of the world\'s oceans in the Pacific Ocean, whose deepest point (Challenger Deep) reaches approximately 11,034 meters deep.';
         }
 
         // 3. Physics & Astronomy
         if (q.includes('valguse kiirus') || q.includes('speed of light')) {
-            return '⚡ **Valguse kiirus:** Universumi maksimaalne kiirusepiir vaakumis on täpselt 299 792 458 m/s (ligikaudu 300 000 km/s). Valgus jõuab Kuult Maani umbes 1.3 sekundiga.';
+            return '⚡ **Speed of Light:** The maximum speed limit in the universe in a vacuum is exactly 299,792,458 m/s (approximately 300,000 km/s). Light takes about 1.3 seconds to travel from the Moon to Earth.';
         }
         if (q.includes('gravitatsioon') || q.includes('gravity')) {
-            return '🌍 **Gravitatsioon:** Looduse fundamentaalne vastasmõju, mis tõmbab masse üksteise poole. Maa pinnal on raskuskiirendus g ≈ 9.81 m/s², Kuul aga umbes 6 korda väiksem (1.62 m/s²).';
+            return '🌍 **Gravity:** A fundamental interaction of nature that attracts masses toward each other. On Earth\'s surface, gravitational acceleration is g ≈ 9.81 m/s², while on the Moon it is about 6 times weaker (1.62 m/s²).';
         }
         if (q.includes('must auk') || q.includes('black hole')) {
-            return '🕳️ **Must auk:** Aegruumi piirkond, mille gravitatsioonitõmme on nii tugev, et sealt ei suuda põgeneda isegi valgus. Piiri, kust tagasipöördumist ei ole, nimetatakse sündmoste horisondiks.';
+            return '🕳️ **Black Hole:** A region of spacetime where gravity is so strong that not even light can escape. The boundary of no return is called the event horizon.';
         }
         if (q.includes('aatom') || q.includes('atom')) {
-            return '⚛️ **Aatom:** Keemilise elemendi väikseim osake, mis koosneb aatomituumast (positiivsed prootonid ja neutraalsed neutronid) ning selle ümber tiirlevast elektronkattest.';
+            return '⚛️ **Atom:** The smallest unit of a chemical element, consisting of an atomic nucleus (positive protons and neutral neutrons) surrounded by an electron cloud.';
         }
 
         // Aviation / Lennundus
         if ((q.includes('lennuk') || q.includes('plane') || q.includes('airplane') || q.includes('aircraft')) && (q.includes('suurim') || q.includes('largest') || q.includes('biggest') || q.includes('raskeim') || q.includes('heaviest'))) {
-            return '✈️ **Maailma Suurimad Lennukid (Largest Airplanes):** 1. **Antonov An-225 Mriya** — Maailma kõigi aegade raskeim ja pikim 6-mootoriline hiigellennuk (tiivaulatus 88.4 m, maksimaalne stardikaal 640 tonni). 2. **Stratolaunch Roc** — Maailma suurima tiivaulatusega lennuk (117 m). 3. **Airbus A380-800** — Maailma suurim kahekorruseline reisilennuk (kuni 853 reisijat, tiivaulatus 79.75 m). 4. **Boeing 747-8** (76.3 m).';
+            return '✈️ **Largest Airplanes in the World:** 1. **Antonov An-225 Mriya** — The heaviest and longest 6-engine giant aircraft ever built (wingspan 88.4 m, max takeoff weight 640 tons). 2. **Stratolaunch Roc** — Airplane with the largest wingspan (117 m). 3. **Airbus A380-800** — Largest double-deck passenger airliner (up to 853 passengers, wingspan 79.75 m). 4. **Boeing 747-8** (76.3 m).';
         }
         if (q.includes('airbus a320') || q.includes('lennuk a320')) {
-            return '✈️ **Airbus A320:** Maailma üks populaarsemaid kitsakerelisi reisilennukeid, mida toodab Airbus. Mahutab tavaliselt 150–180 reisijat, lennulagi umbes 12 000 meetrit ning seda kasutatakse laialdaselt lühikestel ja keskmise pikkusega lennuliinidel.';
+            return '✈️ **Airbus A320:** One of the world\'s most popular narrow-body passenger airliners, manufactured by Airbus. Typically seats 150–180 passengers, has a service ceiling around 12,000 meters, and is widely used on short- and medium-haul routes.';
         }
         if (q.includes('boeing 747') || q.includes('jumbo jet')) {
-            return '✈️ **Boeing 747 (Jumbo Jet):** Legendaarne laia kerega neljamootoriline reisilennuk, millel on iseloomulik kahekorruseline kühvel. Oli aastakümneid maailma suurim reisilennuk.';
+            return '✈️ **Boeing 747 (Jumbo Jet):** Legendary wide-body four-engine airliner with a distinctive upper deck hump. Held the record as the world\'s largest passenger airliner for decades.';
         }
 
         // Space / Kosmos
         if (q.includes('saturn') || q.includes('planeet saturn')) {
-            return '🪐 **Saturn:** Päikesesüsteemi kuues planeet ja suuruselt teine hiidplaneet. Tuntud oma suurejoonelise ja laia rõngaste süsteemi poolest, mis koosneb miljarditest jää- ja kiviosakestest.';
+            return '🪐 **Saturn:** The sixth planet from the Sun and the second-largest gas giant in the Solar System. Famous for its spectacular ring system made of billions of ice and rock particles.';
         }
         if (q.includes('päike') && (q.includes('kaugus') || q.includes('suurus') || q.includes('mis'))) {
-            return '☀️ **Päike:** Meie Päikesesüsteemi keskne täht. Kaugus Maast on umbes 149.6 miljonit kilomeetrit (1 astronoomiline ühik). Valgusel kulub Päikeselt Maani jõudmiseks umbes 8 minutit ja 20 sekundit.';
+            return '☀️ **The Sun:** The central star of our Solar System. Its distance from Earth is about 149.6 million kilometers (1 astronomical unit). Light takes about 8 minutes and 20 seconds to travel from the Sun to Earth.';
         }
         if (q.includes('kuu') && (q.includes('kaugus') || q.includes('mis on'))) {
-            return '🌕 **Kuu:** Maa ainus looduslik kaaslane. Keskmine kaugus Maast on 384 400 kilomeetrit ja diameeter umbes 3 474 km.';
+            return '🌕 **The Moon:** Earth\'s only natural satellite. Its average distance from Earth is 384,400 kilometers and its diameter is about 3,474 km.';
         }
         if (q.includes('mars') || q.includes('marss')) {
-            return '🔴 **Mars (Punane planeet):** Päikesesüsteemi neljas planeet, mille punakas toon tuleneb raudoksiidist (roostest) pinnal. Marsil asub ka Päikesesüsteemi suurim vulkaan Olympus Mons (22 km kõrge).';
+            return '🔴 **Mars (The Red Planet):** The fourth planet in the Solar System, whose reddish hue comes from iron oxide (rust) on its surface. Mars is also home to the Solar System\'s tallest volcano, Olympus Mons (22 km high).';
         }
 
         // Biology & Nature
         if (q.includes('fotosüntees') || q.includes('photosynthesis')) {
-            return '🌿 **Fotosüntees:** Biokeemiline protsess, mille käigus rohelised taimed ja vetikad muudavad päikesevalguse abil vee ja süsihappegaasi glükoosiks ning eraldavad atmosfääri hapnikku.';
+            return '🌿 **Photosynthesis:** A biochemical process in which green plants and algae use sunlight to convert water and carbon dioxide into glucose while releasing oxygen into the atmosphere.';
         }
         if (q.includes('sinivaal') || q.includes('suurim loom')) {
-            return '🐋 **Sinivaal:** Maailma suurim teadaolev loom, kes on kunagi Maal elanud. Võib kasvada kuni 30 meetri pikkuseks ja kaaluda üle 150 tonni.';
+            return '🐋 **Blue Whale:** The largest known animal ever to have lived on Earth. Can grow up to 30 meters long and weigh over 150 tons.';
         }
         if (q.includes('dinosaurus') || q.includes('t-rex') || q.includes('trex')) {
-            return '🦖 **Tyrannosaurus Rex (T-Rex):** Üks kuulsamaid ja kardetumaid hiidkiskjaid dinosauruseid, kes elas kriidiajastu lõpus umbes 68–66 miljonit aastat tagasi. Pikkus kuni 12 meetrit ja kaal ligikaudu 8 tonni.';
+            return '🦖 **Tyrannosaurus Rex (T-Rex):** One of the most famous and feared giant carnivorous dinosaurs, living at the end of the Cretaceous period about 68–66 million years ago. Up to 12 meters long and weighing around 8 tons.';
         }
         if (q.includes('dna') || q.includes('geen')) {
-            return '🧬 **DNA (Desoksüribonukleiinhape):** Pärilikkusaine molekul, mis sisaldab organismi arengu, funktsioneerimise ja paljunemise geneetilist koodi kaheahelalise spiraali kujul.';
+            return '🧬 **DNA (Deoxyribonucleic Acid):** The hereditary molecule that contains the genetic code for the development, functioning, and reproduction of an organism in a double-helix structure.';
         }
 
         // Programming & Computing
         if (q.includes('javascript') || q.includes('typescript')) {
-            return '💻 **JavaScript / TypeScript:** Veebiarenduse ja Playardi mängude peamised programmeerimiskeeled. TypeScript lisab JavaScriptile staatilise tüübikontrolli, tagades suuremates mänguprojektides veakindluse ja puhta modulaarse koodi.';
+            return '💻 **JavaScript / TypeScript:** The main programming languages for web development and Playard games. TypeScript adds static type checking to JavaScript, ensuring reliability and clean modular code in larger game projects.';
         }
         if (q.includes('html') || q.includes('css')) {
-            return '🌐 **HTML & CSS:** HTML (HyperText Markup Language) määrab veebilehe ja mängu kasutajaliidese struktuuri, samal ajal kui CSS (Cascading Style Sheets) hoolitseb stiilide, värvide, fontide ja animatsioonide eest.';
+            return '🌐 **HTML & CSS:** HTML (HyperText Markup Language) defines the structure of a webpage and game UI, while CSS (Cascading Style Sheets) handles styles, colors, fonts, and animations.';
         }
         if (q.includes('python')) {
-            return '🐍 **Python:** Üks maailma populaarsemaid ja loetavamaid programmeerimiskeeli, mida kasutatakse laialdaselt andmeteaduses, tehisintellektis, masinõppes ja automatiseerimises.';
+            return '🐍 **Python:** One of the world\'s most popular and readable programming languages, widely used in data science, artificial intelligence, machine learning, and automation.';
         }
         if (q.includes('tehisintellekt') || q.includes('ai ') || q.includes('tehisaru')) {
-            return '🤖 **Tehisintellekt (AI):** Arvutisüsteemide võime sooritada ülesandeid, mis tavaliselt nõuavad inimintellekti – sealhulgas keele mõistmine, piltide tuvastamine, mänguarendus ja otsuste langetamine.';
+            return '🤖 **Artificial Intelligence (AI):** The ability of computer systems to perform tasks that normally require human intelligence — including language understanding, image recognition, game development, and decision-making.';
         }
 
         // Gaming & Playard
         if (q.includes('roblox') || q.includes('minecraft')) {
-            return '🎮 **Mänguplatvormid:** Minecraft ja Roblox on ülemaailmsed loomeplatvormid, kus mängijad saavad ehitada oma maailmu. Playard ühendab mõlema parimad omadused: kiire veebipõhine 3D Creator Studio, turvalise PBX majanduse ja integreeritud AI assistendi.';
+            return '🎮 **Gaming Platforms:** Minecraft and Roblox are global creation platforms where players can build their own worlds. Playard combines the best of both: a fast web-based 3D Creator Studio, a secure PBX economy, and an integrated AI assistant.';
         }
         if (q.includes('playard') || q.includes('playbux') || q.includes('pbx')) {
-            return '🎮 **Playard Platvorm:** Moodne veebipõhine 3D mänguplatvorm ja loomekeskkond. Mängusisene ametlik valuuta on PlayBux (PBX), mida saab teenida mängides, edetabelites võisteldes või oma loodud mänge avalikustades.';
+            return '🎮 **Playard Platform:** A modern web-based 3D gaming platform and creation environment. The official in-game currency is PlayBux (PBX), which can be earned by playing, competing on leaderboards, or publishing your own games.';
         }
 
         // Preloaded Wikipedia article lookup for any encyclopedic question
@@ -1292,10 +1292,10 @@ export class PlayardGeneralKnowledge {
         if (isQuestion) {
             // Clean topic
             const topic = query.replace(/[?.,!]/g, '').trim();
-            return `📚 **Playard Teadmistebaas:**\n\n` +
-                `Teema: **${topic}**\n\n` +
-                `💡 **Ülevaade:** Tegemist on olulise mõistega reaalmaailmas ja mängudisainis. Playard AI teab seda valdkonda põhjalikult ning saab seda teadmist rakendada ka sinu mängumaailmade loomisel ja skriptimisel!\n\n` +
-                `Kui soovid selle teema põhjal luua uut 3D mängu või objekti, kirjuta lihtsalt näiteks: *"Loo mäng selle teema põhjal"* või *"Ehita see stseeni"*!`;
+            return `📚 **Playard Knowledge Base:**\n\n` +
+                `Topic: **${topic}**\n\n` +
+                `💡 **Overview:** This is an important concept in both the real world and game design. Playard AI understands this subject thoroughly and can also apply it when creating and scripting your game worlds!\n\n` +
+                `If you want to create a new 3D game or object based on this topic, just write something like: *"Create a game based on this topic"* or *"Build this in the scene"*!`;
         }
 
         return null;
@@ -1357,9 +1357,9 @@ export class PlayardNpcAndStoryEngine {
                 detectionRadius: 40,
                 attackRadius: 8,
                 phases: [
-                    { name: 'Faas 1: Põhirünnak', healthThreshold: 100, specialMove: 'laser_sweep' },
-                    { name: 'Faas 2: Kaitsekilp & Kutsikad', healthThreshold: 50, specialMove: 'summon_minions' },
-                    { name: 'Faas 3: Raevurežiim', healthThreshold: 20, specialMove: 'enrage_slam' }
+                    { name: 'Phase 1: Primary Attack', healthThreshold: 100, specialMove: 'laser_sweep' },
+                    { name: 'Phase 2: Shield & Minions', healthThreshold: 50, specialMove: 'summon_minions' },
+                    { name: 'Phase 3: Enrage Mode', healthThreshold: 20, specialMove: 'enrage_slam' }
                 ]
             };
         }
@@ -1379,10 +1379,10 @@ export class PlayardNpcAndStoryEngine {
             dialogueTree: [
                 {
                     nodeId: 'start',
-                    text: 'Tere! Kas otsid Playardi maailmas uusi seiklusi ja ülesandeid?',
+                    text: 'Hello! Are you looking for new adventures and quests in the world of Playard?',
                     options: [
-                        { label: 'Jah, anna mulle ülesanne!', nextNodeId: 'quest_give', rewardPbx: 25 },
-                        { label: 'Ei, vaatan lihtsalt ringi.', nextNodeId: 'farewell' }
+                        { label: 'Yes, give me a quest!', nextNodeId: 'quest_give', rewardPbx: 25 },
+                        { label: 'No, just looking around.', nextNodeId: 'farewell' }
                     ]
                 }
             ]
@@ -1409,7 +1409,7 @@ export class PlayardDataAndSocialEngine {
         reason?: string;
     } {
         if (transaction.pbxChange > 10000 && !transaction.reason.includes('admin') && !transaction.reason.includes('verified_purchase')) {
-            return { safe: false, flagged: true, reason: 'Ebatavaliselt suur PBX liikumine ilma administraatori kinnituseta' };
+            return { safe: false, flagged: true, reason: 'Unusually large PBX transaction without administrator approval' };
         }
         return { safe: true, flagged: false };
     }
@@ -1473,21 +1473,21 @@ export class PlayardNaturalLanguageCompiler {
 
         return {
             prompt: userPrompt,
-            gameTitle: hasTornado ? 'Tornaado Kristallikorje Seiklus' : 'Playard Seiklusmäng',
+            gameTitle: hasTornado ? 'Tornado Crystal Hunt Adventure' : 'Playard Adventure Game',
             gameLogic: {
-                coreLoop: 'Mängijad uurivad maastikku, koguvad ressursse ja varjuvad regulaarselt saabuvate ohtude eest.',
-                winCondition: 'Kogu vähemalt 10 kristalli ja ela üle 3 ohu lainet.',
-                loseCondition: 'Mängija HP langeb 0 peale või ohuobjekt pühib mängija areenilt.'
+                coreLoop: 'Players explore the terrain, collect resources, and take shelter from incoming cyclical hazards.',
+                winCondition: 'Collect at least 10 crystals and survive 3 hazard waves.',
+                loseCondition: 'Player HP drops to 0 or a hazard sweeps the player out of the arena.'
             },
             timerSystem: {
                 intervalSeconds: twoMinutes ? 120 : 60,
-                countdownLabel: 'Tormi hoiatus: ',
-                cyclicalEvent: hasTornado ? 'Hävitava tornaado liikumine üle maastiku' : 'Ohu laine käivitus'
+                countdownLabel: 'Storm warning: ',
+                cyclicalEvent: hasTornado ? 'Destructive tornado moving across the terrain' : 'Hazard wave activation'
             },
             hazardSystem: {
                 type: hasTornado ? 'tornado' : 'disaster_zone',
                 spawnInterval: twoMinutes ? 120 : 60,
-                movementPath: 'Ringikujuline liikumine üle mänguala ohutsooni',
+                movementPath: 'Circular path across the arena hazard zone',
                 damage: 50
             },
             itemSystem: {
@@ -1496,7 +1496,7 @@ export class PlayardNaturalLanguageCompiler {
                 respawnCooldownSeconds: 30
             },
             inventorySystem: {
-                trackedItem: hasCrystals ? 'Kristallid' : 'Mündid',
+                trackedItem: hasCrystals ? 'Crystals' : 'Coins',
                 capacity: 25,
                 hudSlot: 'hud_inventory_crystal_bag'
             },
@@ -1506,27 +1506,27 @@ export class PlayardNaturalLanguageCompiler {
             },
             uiSystem: {
                 elements: [
-                    'Disaster Timer Countdown (Taimer)',
-                    'Kristallide loendur (Inventory HUD)',
-                    'Terviseriba (HP bar)',
-                    'Ohuhoiatuse ekraanibänner (Hazard alert)',
-                    'Varjendi suunaviit (Safe Zone compass)'
+                    'Disaster Timer Countdown',
+                    'Crystal Counter (Inventory HUD)',
+                    'Health Bar (HP bar)',
+                    'Hazard Alert Banner',
+                    'Safe Zone Compass'
                 ]
             },
             serverLogic: {
                 authoritativeValidation: true,
                 antiCheatRules: [
-                    'Server kontrollib mängija kaugust kristallist (< 3m) enne korje kinnitamist',
-                    'Server jõustab 30-sekundilise taastekkimise taimeri',
-                    'Tornaado tabamused arvutatakse serveris ja rakendatakse kohene kahju'
+                    'Server checks player distance to crystal (< 3m) before confirming pickup',
+                    'Server enforces a 30-second respawn cooldown timer',
+                    'Tornado hits are calculated on the server and apply immediate damage'
                 ]
             },
             testPlan: [
-                '1. Spawn kontroll: Mängija ja turvatsooni spawn koordinaatide verifitseerimine',
-                '2. Taimeri kontroll: Tsüklilise loenduri tiksumine ja sündmuse käivitus',
-                '3. Korje kontroll: Kristalli puudutamisel lisandub 1 ühik inventari ja +10 PBX',
-                '4. Taastekkimise kontroll: Kristall kaob ja tekib uuesti 30 sekundi pärast',
-                '5. Kokkupõrke kontroll: Tornaado läheduses registreeritakse oht ja mängija tervis väheneb'
+                '1. Spawn check: Verify player and safe zone spawn coordinates',
+                '2. Timer check: Cyclical countdown tick and event trigger',
+                '3. Pickup check: Touching a crystal adds 1 unit to inventory and +10 PBX',
+                '4. Respawn check: Crystal disappears and respawns after 30 seconds',
+                '5. Collision check: Hazard detected near tornado and player health decreases'
             ]
         };
     }
@@ -1535,17 +1535,17 @@ export class PlayardNaturalLanguageCompiler {
         const uiList = plan.uiSystem.elements.map(e => `• ${e}`).join('\n');
         const testList = plan.testPlan.map(t => `• ${t}`).join('\n');
         const antiCheat = plan.serverLogic.antiCheatRules.map(r => `• ${r}`).join('\n');
-        return `📐 **Playard AI Tehniline Plaan:** "${plan.gameTitle}"\n\n` +
-            `🎮 **1. Mänguloogika:** ${plan.gameLogic.coreLoop}\n` +
-            `   • Võit: ${plan.gameLogic.winCondition}\n   • Kaotus: ${plan.gameLogic.loseCondition}\n\n` +
-            `⏱️ **2. Taimer:** ${plan.timerSystem.intervalSeconds}s tsükliline intervall (${plan.timerSystem.cyclicalEvent})\n\n` +
-            `🌪️ **3. Ohusüsteem:** ${plan.hazardSystem.type} (kahju: ${plan.hazardSystem.damage} HP, ${plan.hazardSystem.movementPath})\n\n` +
-            `💎 **4. Esemete & Kristallide süsteem:** ${plan.itemSystem.spawnCount} objekti, ${plan.itemSystem.respawnCooldownSeconds}s taasteke\n\n` +
-            `🎒 **5. Inventari süsteem:** Mahutavus ${plan.inventorySystem.capacity} ühikut (${plan.inventorySystem.hudSlot})\n\n` +
-            `💰 **6. Preemiasüsteem:** +${plan.rewardSystem.pbxPerItem} PBX kristalli kohta, +${plan.rewardSystem.survivalBonus} PBX boonus\n\n` +
-            `🖥️ **7. Kasutajaliides (UI):**\n${uiList}\n\n` +
-            `🛡️ **8. Serveriloogika & Turvalisus:**\n${antiCheat}\n\n` +
-            `🧪 **9. Testimisplaan:**\n${testList}`;
+        return `📐 **Playard AI Technical Plan:** "${plan.gameTitle}"\n\n` +
+            `🎮 **1. Game Logic:** ${plan.gameLogic.coreLoop}\n` +
+            `   • Win: ${plan.gameLogic.winCondition}\n   • Lose: ${plan.gameLogic.loseCondition}\n\n` +
+            `⏱️ **2. Timer:** ${plan.timerSystem.intervalSeconds}s cyclical interval (${plan.timerSystem.cyclicalEvent})\n\n` +
+            `🌪️ **3. Hazard System:** ${plan.hazardSystem.type} (damage: ${plan.hazardSystem.damage} HP, ${plan.hazardSystem.movementPath})\n\n` +
+            `💎 **4. Item & Crystal System:** ${plan.itemSystem.spawnCount} objects, ${plan.itemSystem.respawnCooldownSeconds}s respawn\n\n` +
+            `🎒 **5. Inventory System:** Capacity ${plan.inventorySystem.capacity} units (${plan.inventorySystem.hudSlot})\n\n` +
+            `💰 **6. Reward System:** +${plan.rewardSystem.pbxPerItem} PBX per crystal, +${plan.rewardSystem.survivalBonus} PBX bonus\n\n` +
+            `🖥️ **7. User Interface (UI):**\n${uiList}\n\n` +
+            `🛡️ **8. Server Logic & Security:**\n${antiCheat}\n\n` +
+            `🧪 **9. Test Plan:**\n${testList}`;
     }
 }
 
@@ -1584,7 +1584,7 @@ export class PlayardProjectMemoryManager {
 export class PlayardAdvancedModelSynthesizer {
     public static synthesizeDragonSpec() {
         return {
-            name: 'Müütiline Tule-Draakon',
+            name: 'Mythic Fire Dragon',
             body: { type: 'segmented_torso', length: 14, segments: 7, color: 0x991b1b },
             head: { horns: 2, eyeColor: 0xfacc15, jawHinge: true },
             wings: { count: 2, span: 22, membraneColor: 0x7f1d1d, flapFrequency: 2.2 },
@@ -1599,7 +1599,7 @@ export class PlayardAdvancedModelSynthesizer {
 
     public static synthesizeCastleSpec() {
         return {
-            name: 'Kuninglik Kivist Loss',
+            name: 'Royal Stone Castle',
             keep: { width: 16, height: 28, depth: 16, stoneColor: 0x64748b },
             towers: [
                 { id: 'tower_nw', pos: [-12, 0, -12], height: 34, radius: 4, roofColor: 0x1e3a8a },
@@ -1615,7 +1615,7 @@ export class PlayardAdvancedModelSynthesizer {
 
     public static synthesizePirateShipSpec() {
         return {
-            name: 'Playard Galeoon Mereröövel',
+            name: 'Playard Pirate Galleon',
             hull: { length: 32, beam: 10, draft: 5, woodColor: 0x451a03 },
             masts: [
                 { height: 26, sails: ['main_course', 'topsail'], flag: 'jolly_roger' },
@@ -1630,7 +1630,7 @@ export class PlayardAdvancedModelSynthesizer {
     public static synthesizeLegendaryWeaponSpec(type: 'fire_sword' | 'laser_rifle') {
         if (type === 'fire_sword') {
             return {
-                name: 'Leegitsev Runic Mõõk',
+                name: 'Blazing Runic Sword',
                 blade: { length: 1.4, width: 0.12, runeCount: 5, glowColor: 0x38bdf8 },
                 hilt: { guardWidth: 0.4, gripMaterial: 'dragon_leather', pommelGem: 'ruby' },
                 particleTrail: 'flame_and_sparks',
@@ -1639,7 +1639,7 @@ export class PlayardAdvancedModelSynthesizer {
             };
         }
         return {
-            name: 'Plasma Kiirgusrelv PBX-9000',
+            name: 'Plasma Beam Rifle PBX-9000',
             barrel: { length: 1.1, coolingVents: 4, beamColor: 0x06b6d4 },
             firingMode: 'burst_plasma',
             dps: 110,
@@ -1675,11 +1675,11 @@ export class PlayardEconomyAndBalanceEngine {
             earningsPerSession,
             timeToFirstItemMin,
             timeToTopItemMin,
-            status: isHealthyFaucetSink ? 'Optimaalne & Tasakaalustatud' : 'Vajab peenhäälestust',
+            status: isHealthyFaucetSink ? 'Optimal & Balanced' : 'Needs fine-tuning',
             recommendations: [
-                `Algaja ese (${prices[0]} PBX) avatakse ~${timeToFirstItemMin} minutiga (hoiab uusi mängijaid motiveerituna).`,
-                `Eliitese (${prices[prices.length - 1]} PBX) nõuab ~${Math.round(timeToTopItemMin / 60)} tundi mängimist (pikaajaline eesmärk).`,
-                'Soovitus: Lisa 10% PBX kulumit (vajaminevad tarbekaubad/remont), et hoida majanduses inflatsioon 0-tasemel.'
+                `Starter item (${prices[0]} PBX) unlocks in ~${timeToFirstItemMin} minutes (keeps new players motivated).`,
+                `Elite item (${prices[prices.length - 1]} PBX) requires ~${Math.round(timeToTopItemMin / 60)} hours of play (long-term goal).`,
+                'Tip: Add a 10% PBX sink (consumables/repairs) to keep in-game inflation at 0%.'
             ]
         };
     }
@@ -1687,11 +1687,11 @@ export class PlayardEconomyAndBalanceEngine {
     public static formatReport(res: any): string {
         const r = res || this.analyzeAndBalanceEconomy({});
         const recs = r.recommendations.map((rc: string) => `• ${rc}`).join('\n');
-        return `⚖️ **Playard Majanduse & Tasakaalu Analüüs (10/10 AI):**\n\n` +
-            `📊 **Tasakaalu hinne:** ${r.balanceScore}/100 (${r.status})\n` +
-            `💰 **Teenimiskiirus:** ~${r.earnRatePerMinute} PBX / min (${r.earningsPerSession} PBX keskmise sessiooniga)\n` +
-            `⏱️ **Esemete avamisajad:** Esimese esemeni ~${r.timeToFirstItemMin} min, eliitesemeni ~${Math.round(r.timeToTopItemMin / 60)}h\n\n` +
-            `💡 **AI Tasakaalustamise soovitused:**\n${recs}`;
+        return `⚖️ **Playard Economy & Balance Analysis (10/10 AI):**\n\n` +
+            `📊 **Balance Score:** ${r.balanceScore}/100 (${r.status})\n` +
+            `💰 **Earn Rate:** ~${r.earnRatePerMinute} PBX / min (${r.earningsPerSession} PBX per average session)\n` +
+            `⏱️ **Item Unlock Times:** First item ~${r.timeToFirstItemMin} min, elite item ~${Math.round(r.timeToTopItemMin / 60)}h\n\n` +
+            `💡 **AI Balancing Recommendations:**\n${recs}`;
     }
 }
 
@@ -1709,14 +1709,14 @@ export class PlayardPerformanceOptimizer {
                 savingsPercent: 78
             },
             lodSystem: {
-                highDetailRange: '0m – 35m (Täielikud varjud ja peegeldused)',
-                mediumDetailRange: '35m – 90m (Lihtsustatud polügoonid, staatiline valgus)',
-                billboardRange: '90m+ (Optimeeritud madala ressursikulukusega billboard)'
+                highDetailRange: '0m – 35m (Full shadows and reflections)',
+                mediumDetailRange: '35m – 90m (Simplified polygons, static lighting)',
+                billboardRange: '90m+ (Optimized low-cost billboard)'
             },
             memorySafeguards: [
-                'Automaatne tekstuuride kokkupakkimine ja mipmap optimeerimine',
-                'Nähtamatute objektide culling (Frustum Culling) sisse lülitatud',
-                'GPU mälu koormus < 120 MB tagab sujuvuse ka nõrgematel telefonidel ja tahvlitel'
+                'Automatic texture compression and mipmap optimization',
+                'Frustum culling for off-screen objects enabled',
+                'GPU memory usage < 120 MB ensures smooth gameplay on lower-end phones and tablets'
             ]
         };
     }
@@ -1724,11 +1724,11 @@ export class PlayardPerformanceOptimizer {
     public static formatReport(res: any): string {
         const p = res || this.getOptimizationPlan(24);
         const mem = p.memorySafeguards.map((m: string) => `• ${m}`).join('\n');
-        return `⚡ **Playard 60 FPS Jõudluse & Mobiili Optimeerija:**\n\n` +
-            `🎯 **Sihtkaadrisagedus:** ${p.targetFps} FPS (Mobiili & Tahvli tugi: Tagatud)\n` +
-            `📉 **Draw Call sääst:** -${p.drawCallReduction.savingsPercent}% (instanced meshing: ${p.drawCallReduction.instancedDrawCalls} kõnet vs ${p.drawCallReduction.standardDrawCalls})\n` +
-            `👁️ **LOD Tasemed:**\n   • Lähedal: ${p.lodSystem.highDetailRange}\n   • Keskmaa: ${p.lodSystem.mediumDetailRange}\n   • Kaugus: ${p.lodSystem.billboardRange}\n\n` +
-            `🛡️ **Mälu & Sujuvuse tagatised:**\n${mem}`;
+        return `⚡ **Playard 60 FPS Performance & Mobile Optimizer:**\n\n` +
+            `🎯 **Target Framerate:** ${p.targetFps} FPS (Mobile & Tablet Support: Guaranteed)\n` +
+            `📉 **Draw Call Savings:** -${p.drawCallReduction.savingsPercent}% (instanced meshing: ${p.drawCallReduction.instancedDrawCalls} calls vs ${p.drawCallReduction.standardDrawCalls})\n` +
+            `👁️ **LOD Levels:**\n   • Near: ${p.lodSystem.highDetailRange}\n   • Mid: ${p.lodSystem.mediumDetailRange}\n   • Far: ${p.lodSystem.billboardRange}\n\n` +
+            `🛡️ **Memory & Smoothness Safeguards:**\n${mem}`;
     }
 }
 
@@ -1739,28 +1739,28 @@ export class PlayardCoPilotAdvisor {
     public static generateSmartSuggestions(sceneType: string = 'general') {
         return [
             {
-                title: '🎵 Dünaamiline Taustaheli & SFX',
-                desc: 'Lisa atmosfääri heliefektid (tuul, sammud, võidufanfaar), et tõsta mängija kaasatust +40%.',
-                actionCommand: 'Lisa atmosfääri helid ja efektid'
+                title: '🎵 Dynamic Ambient Audio & SFX',
+                desc: 'Add atmospheric sound effects (wind, footsteps, victory fanfare) to boost player engagement by +40%.',
+                actionCommand: 'Add ambient sounds and effects'
             },
             {
-                title: '🏆 Igapäevased Missioonid & Rebirth Värav',
-                desc: 'Lisa mängijatele "Daily Rewards" süsteem ja 1000 PBX Rebirth tase pikaajalise mängitavuse jaoks.',
-                actionCommand: 'Loo daily rewards ja rebirth süsteem'
+                title: '🏆 Daily Missions & Rebirth Gate',
+                desc: 'Add a "Daily Rewards" system and a 1000 PBX Rebirth tier for long-term replayability.',
+                actionCommand: 'Create daily rewards and rebirth system'
             },
             {
-                title: '📱 Puutetundlikud Juhtnupud (Mobile Controls)',
-                desc: 'Integreeri virtuaalne joystick ja puutehüppe nupp, et telefonikasutajatel oleks sujuv juhtimine.',
-                actionCommand: 'Aktiveeri mobiilijuhtimine'
+                title: '📱 Touch Controls (Mobile Controls)',
+                desc: 'Integrate a virtual joystick and touch jump button so phone users have smooth controls.',
+                actionCommand: 'Enable mobile controls'
             }
         ];
     }
 
     public static formatReport(res: any): string {
         const list = (res || this.generateSmartSuggestions()).map((s: any) =>
-            `💡 **${s.title}**\n   ${s.desc}\n   👉 *Käsk AI-le: "${s.actionCommand}"*`
+            `💡 **${s.title}**\n   ${s.desc}\n   👉 *Command for AI: "${s.actionCommand}"*`
         ).join('\n\n');
-        return `🤖 **Playard Co-Pilot Proaktiivsed Soovitused:**\n\n${list}`;
+        return `🤖 **Playard Co-Pilot Proactive Suggestions:**\n\n${list}`;
     }
 }
 
@@ -1776,18 +1776,18 @@ export class PlayardUniversalCreationEngine {
         if (p.includes('robot') || p.includes('mech') || p.includes('küborg')) {
             return {
                 id,
-                title: customTitle || 'Playard Robotite & Mehhanoidide Areen',
-                description: 'Tulevikumaailm, kus hiiglaslikud robotid võitlevad plasmarelvadega areenil!',
+                title: customTitle || 'Playard Robot & Mech Arena',
+                description: 'A futuristic world where giant robots battle with plasma weapons in an arena!',
                 author: 'Playard AI',
                 createdAt: Date.now(),
                 environment: { skyColor: 0x0f172a, lightColor: 0x38bdf8, groundColor: 0x1e293b, fogDensity: 0.015, timeOfDay: 'night' },
-                playerConfig: { spawnPosition: [0, 1, 15], speed: 14, jumpForce: 12, currency: 300, inventory: ['Plasmarelva Päästik', 'Energiaakud'] },
-                rules: { objective: 'Alista vaenlase hiigelrobot ja kaitse energiatuuma!', winCondition: 'boss_robot.hp <= 0', loseCondition: 'player.hp <= 0' },
+                playerConfig: { spawnPosition: [0, 1, 15], speed: 14, jumpForce: 12, currency: 300, inventory: ['Plasma Rifle Trigger', 'Energy Cells'] },
+                rules: { objective: 'Defeat the enemy giant robot and protect the energy core!', winCondition: 'boss_robot.hp <= 0', loseCondition: 'player.hp <= 0' },
                 objects: [
-                    { id: 'mech_floor', name: 'Küber-areen', type: 'plane', position: [0, 0, 0], scale: [120, 1, 120], color: 0x0f172a, isCollidable: true },
-                    { id: 'mech_spawn', name: 'Mängija Spawn', type: 'spawn', position: [0, 0.1, 15], scale: [3, 0.2, 3], color: 0x06b6d4, gameItemType: 'spawn' },
-                    { id: 'enemy_mech', name: 'Titaan Robot (Boss)', type: 'robot', position: [0, 3, -15], scale: [8, 12, 6], color: 0xef4444, isHazard: true, script: 'patrolArena(); firePlasmaLaser(player);' },
-                    { id: 'energy_core', name: 'Energiatuum', type: 'cylinder', position: [0, 2, 0], scale: [3, 4, 3], color: 0x38bdf8, gameItemType: 'objective_core' }
+                    { id: 'mech_floor', name: 'Cyber Arena', type: 'plane', position: [0, 0, 0], scale: [120, 1, 120], color: 0x0f172a, isCollidable: true },
+                    { id: 'mech_spawn', name: 'Player Spawn', type: 'spawn', position: [0, 0.1, 15], scale: [3, 0.2, 3], color: 0x06b6d4, gameItemType: 'spawn' },
+                    { id: 'enemy_mech', name: 'Titan Robot (Boss)', type: 'robot', position: [0, 3, -15], scale: [8, 12, 6], color: 0xef4444, isHazard: true, script: 'patrolArena(); firePlasmaLaser(player);' },
+                    { id: 'energy_core', name: 'Energy Core', type: 'cylinder', position: [0, 2, 0], scale: [3, 4, 3], color: 0x38bdf8, gameItemType: 'objective_core' }
                 ]
             };
         }
@@ -1796,18 +1796,18 @@ export class PlayardUniversalCreationEngine {
         if (p.includes('dinosaurus') || p.includes('dino') || p.includes('t-rex') || p.includes('jurassic')) {
             return {
                 id,
-                title: customTitle || 'Playard Dinosauruste Saare Seiklus',
-                description: 'Eelajalooline džungel, kus hiiglaslikud dinosaurused uitavad ringi ja vulkaan podiseb!',
+                title: customTitle || 'Playard Dinosaur Island Adventure',
+                description: 'A prehistoric jungle where giant dinosaurs roam and an active volcano rumbles!',
                 author: 'Playard AI',
                 createdAt: Date.now(),
                 environment: { skyColor: 0x15803d, lightColor: 0xfef08a, groundColor: 0x14532d, fogDensity: 0.018, timeOfDay: 'day' },
-                playerConfig: { spawnPosition: [0, 1, 20], speed: 12, jumpForce: 10, currency: 100, inventory: ['Džungli Matšeete', 'Uinutipüss'] },
-                rules: { objective: 'Põgene T-Rexi eest ja leia iidsed dinosauruse munad!', winCondition: 'player.eggsCollected >= 3', loseCondition: 'dino.catches(player)' },
+                playerConfig: { spawnPosition: [0, 1, 20], speed: 12, jumpForce: 10, currency: 100, inventory: ['Jungle Machete', 'Tranquilizer Rifle'] },
+                rules: { objective: 'Escape the T-Rex and find ancient dinosaur eggs!', winCondition: 'player.eggsCollected >= 3', loseCondition: 'dino.catches(player)' },
                 objects: [
-                    { id: 'jungle_ground', name: 'Džunglipind', type: 'plane', position: [0, 0, 0], scale: [140, 1, 140], color: 0x166534, isCollidable: true },
-                    { id: 'dino_spawn', name: 'Uurija Laager (Spawn)', type: 'spawn', position: [0, 0.1, 20], scale: [3, 0.2, 3], color: 0x22c55e, gameItemType: 'spawn' },
+                    { id: 'jungle_ground', name: 'Jungle Ground', type: 'plane', position: [0, 0, 0], scale: [140, 1, 140], color: 0x166534, isCollidable: true },
+                    { id: 'dino_spawn', name: 'Explorer Camp (Spawn)', type: 'spawn', position: [0, 0.1, 20], scale: [3, 0.2, 3], color: 0x22c55e, gameItemType: 'spawn' },
                     { id: 'trex_boss', name: 'Tyrannosaurus Rex (T-Rex)', type: 'dinosaur', position: [0, 4, -10], scale: [12, 10, 8], color: 0x4d7c0f, isHazard: true, script: 'roarAndChasePlayer();' },
-                    { id: 'volcano_backdrop', name: 'Aktiivne Vulkaan', type: 'volcano', position: [0, 15, -45], scale: [30, 28, 30], color: 0x1c1917, isCollidable: true }
+                    { id: 'volcano_backdrop', name: 'Active Volcano', type: 'volcano', position: [0, 15, -45], scale: [30, 28, 30], color: 0x1c1917, isCollidable: true }
                 ]
             };
         }
@@ -1816,18 +1816,18 @@ export class PlayardUniversalCreationEngine {
         if (p.includes('tank') || p.includes('soomus') || p.includes('tankilahing')) {
             return {
                 id,
-                title: customTitle || 'Playard Soomustatud Tankilahing',
-                description: 'Rasked lahingutankid, takistusmüürid ja kontrollpunktide vallutamine!',
+                title: customTitle || 'Playard Armored Tank Battle',
+                description: 'Heavy battle tanks, barrier walls, and checkpoint capture!',
                 author: 'Playard AI',
                 createdAt: Date.now(),
                 environment: { skyColor: 0x78716c, lightColor: 0xffedd5, groundColor: 0x44403c, fogDensity: 0.012, timeOfDay: 'day' },
-                playerConfig: { spawnPosition: [0, 1, 25], speed: 10, jumpForce: 8, currency: 250, inventory: ['Remondikomplekt', 'Mürsu Juhtpult'] },
-                rules: { objective: 'Juhi oma tanki, hävita vaenlase punkrid ja hõiva baas!', winCondition: 'enemy_bases.destroyed >= 2', loseCondition: 'tank.destroyed' },
+                playerConfig: { spawnPosition: [0, 1, 25], speed: 10, jumpForce: 8, currency: 250, inventory: ['Repair Kit', 'Shell Controller'] },
+                rules: { objective: 'Drive your tank, destroy enemy bunkers, and capture the base!', winCondition: 'enemy_bases.destroyed >= 2', loseCondition: 'tank.destroyed' },
                 objects: [
-                    { id: 'battlefield_ground', name: 'Lahinguväli', type: 'plane', position: [0, 0, 0], scale: [150, 1, 150], color: 0x57534e, isCollidable: true },
-                    { id: 'tank_spawn', name: 'Tankide Depoo (Spawn)', type: 'spawn', position: [0, 0.1, 25], scale: [4, 0.2, 4], color: 0xeab308, gameItemType: 'spawn' },
-                    { id: 'player_tank', name: 'Raske Lahingutank T-90', type: 'tank', position: [0, 1.8, 15], scale: [12, 5, 7], color: 0x3f6212, isCollidable: true, script: 'driveTank(); fireMainCannon();' },
-                    { id: 'enemy_bunker', name: 'Tugevdatud Punker', type: 'building', position: [0, 3, -25], scale: [10, 6, 8], color: 0x292524, isCollidable: true }
+                    { id: 'battlefield_ground', name: 'Battlefield', type: 'plane', position: [0, 0, 0], scale: [150, 1, 150], color: 0x57534e, isCollidable: true },
+                    { id: 'tank_spawn', name: 'Tank Depot (Spawn)', type: 'spawn', position: [0, 0.1, 25], scale: [4, 0.2, 4], color: 0xeab308, gameItemType: 'spawn' },
+                    { id: 'player_tank', name: 'Heavy Battle Tank T-90', type: 'tank', position: [0, 1.8, 15], scale: [12, 5, 7], color: 0x3f6212, isCollidable: true, script: 'driveTank(); fireMainCannon();' },
+                    { id: 'enemy_bunker', name: 'Reinforced Bunker', type: 'building', position: [0, 3, -25], scale: [10, 6, 8], color: 0x292524, isCollidable: true }
                 ]
             };
         }
@@ -1836,18 +1836,18 @@ export class PlayardUniversalCreationEngine {
         if (p.includes('kosmos') || p.includes('ufo') || p.includes('tulnuk') || p.includes('space')) {
             return {
                 id,
-                title: customTitle || 'Playard Kosmose & UFO Invasioon',
-                description: 'Kauge kosmosejaam, kus hõljuvad UFO taldrikud ja tulnukad ründavad baasi!',
+                title: customTitle || 'Playard Space & UFO Invasion',
+                description: 'A distant space station where hovering UFO saucers and aliens attack the base!',
                 author: 'Playard AI',
                 createdAt: Date.now(),
                 environment: { skyColor: 0x030712, lightColor: 0x38bdf8, groundColor: 0x111827, fogDensity: 0.005, timeOfDay: 'night' },
-                playerConfig: { spawnPosition: [0, 1, 10], speed: 16, jumpForce: 15, currency: 200, inventory: ['Laserpüstol', 'Hapnikumask'] },
-                rules: { objective: 'Kaitse kosmosejaama ja alista tulnukate emalaev!', winCondition: 'ufo_boss.destroyed', loseCondition: 'station.oxygen <= 0' },
+                playerConfig: { spawnPosition: [0, 1, 10], speed: 16, jumpForce: 15, currency: 200, inventory: ['Laser Pistol', 'Oxygen Mask'] },
+                rules: { objective: 'Defend the space station and defeat the alien mothership!', winCondition: 'ufo_boss.destroyed', loseCondition: 'station.oxygen <= 0' },
                 objects: [
-                    { id: 'space_platform', name: 'Kosmoseplatvorm', type: 'plane', position: [0, 0, 0], scale: [120, 1, 120], color: 0x1f2937, isCollidable: true },
-                    { id: 'space_spawn', name: 'Õhulüüsi Spawn', type: 'spawn', position: [0, 0.1, 10], scale: [3, 0.2, 3], color: 0x0284c7, gameItemType: 'spawn' },
-                    { id: 'ufo_mothership', name: 'Tulnukate UFO Laev', type: 'ufo', position: [0, 16, -15], scale: [16, 6, 16], color: 0x06b6d4, isHazard: true, script: 'hoverAndBeamDownEnemies();' },
-                    { id: 'plasma_beacon', name: 'Hüper-Reaktor', type: 'cylinder', position: [0, 4, 0], scale: [4, 8, 4], color: 0xa855f7, gameItemType: 'reactor_core' }
+                    { id: 'space_platform', name: 'Space Platform', type: 'plane', position: [0, 0, 0], scale: [120, 1, 120], color: 0x1f2937, isCollidable: true },
+                    { id: 'space_spawn', name: 'Airlock Spawn', type: 'spawn', position: [0, 0.1, 10], scale: [3, 0.2, 3], color: 0x0284c7, gameItemType: 'spawn' },
+                    { id: 'ufo_mothership', name: 'Alien UFO Mothership', type: 'ufo', position: [0, 16, -15], scale: [16, 6, 16], color: 0x06b6d4, isHazard: true, script: 'hoverAndBeamDownEnemies();' },
+                    { id: 'plasma_beacon', name: 'Hyper-Reactor', type: 'cylinder', position: [0, 4, 0], scale: [4, 8, 4], color: 0xa855f7, gameItemType: 'reactor_core' }
                 ]
             };
         }
@@ -1856,18 +1856,18 @@ export class PlayardUniversalCreationEngine {
         if (p.includes('allveelaev') || p.includes('veealune') || p.includes('sukel') || p.includes('submarine')) {
             return {
                 id,
-                title: customTitle || 'Playard Allveelaeva Süvameri',
-                description: 'Sügav ookeani põhi, kus allveelaevaga uuritakse salapäraseid veealuseid koopaid ja aardeid!',
+                title: customTitle || 'Playard Deep Sea Submarine',
+                description: 'Deep ocean floor where a submarine explores mysterious underwater caves and treasures!',
                 author: 'Playard AI',
                 createdAt: Date.now(),
                 environment: { skyColor: 0x082f49, lightColor: 0x38bdf8, groundColor: 0x0c4a6e, fogDensity: 0.025, timeOfDay: 'night' },
-                playerConfig: { spawnPosition: [0, 1, 10], speed: 9, jumpForce: 14, currency: 150, inventory: ['Sukeldumisülikond', 'Allvee Taskulamp'] },
-                rules: { objective: 'Juhi allveelaeva süvikusse ja korja 5 meresügavuse pärli!', winCondition: 'player.pearls >= 5', loseCondition: 'submarine.hullIntegrity <= 0' },
+                playerConfig: { spawnPosition: [0, 1, 10], speed: 9, jumpForce: 14, currency: 150, inventory: ['Diving Suit', 'Underwater Flashlight'] },
+                rules: { objective: 'Pilot the submarine into the trench and collect 5 deep-sea pearls!', winCondition: 'player.pearls >= 5', loseCondition: 'submarine.hullIntegrity <= 0' },
                 objects: [
-                    { id: 'ocean_floor', name: 'Ookeanipõhi', type: 'plane', position: [0, 0, 0], scale: [130, 1, 130], color: 0x075985, isCollidable: true },
-                    { id: 'sub_spawn', name: 'Sukeldusplatvorm', type: 'spawn', position: [0, 0.1, 10], scale: [3, 0.2, 3], color: 0x0284c7, gameItemType: 'spawn' },
-                    { id: 'yellow_submarine', name: 'Uurimisallveelaev', type: 'submarine', position: [0, 3, 0], scale: [16, 6, 6], color: 0xfacc15, isCollidable: true, script: 'diveSubmarine(); activateSonar();' },
-                    { id: 'sunken_treasure', name: 'Hukkunud Laeva Aare', type: 'box', position: [15, 1, -15], scale: [2, 1.5, 1.5], color: 0xf59e0b, gameItemType: 'collectible' }
+                    { id: 'ocean_floor', name: 'Ocean Floor', type: 'plane', position: [0, 0, 0], scale: [130, 1, 130], color: 0x075985, isCollidable: true },
+                    { id: 'sub_spawn', name: 'Diving Platform', type: 'spawn', position: [0, 0.1, 10], scale: [3, 0.2, 3], color: 0x0284c7, gameItemType: 'spawn' },
+                    { id: 'yellow_submarine', name: 'Research Submarine', type: 'submarine', position: [0, 3, 0], scale: [16, 6, 6], color: 0xfacc15, isCollidable: true, script: 'diveSubmarine(); activateSonar();' },
+                    { id: 'sunken_treasure', name: 'Sunken Ship Treasure', type: 'box', position: [15, 1, -15], scale: [2, 1.5, 1.5], color: 0xf59e0b, gameItemType: 'collectible' }
                 ]
             };
         }
@@ -1876,17 +1876,17 @@ export class PlayardUniversalCreationEngine {
         if (p.includes('vulkaan') || p.includes('lava') || p.includes('magma')) {
             return {
                 id,
-                title: customTitle || 'Playard Tulise Vulkaani Saatus',
-                description: 'Ohtlik vulkaaniline org, kus laavajõed voolavad ja mängijad peavad hüppama kivirüngastelt!',
+                title: customTitle || 'Playard Fiery Volcano Doom',
+                description: 'A dangerous volcanic valley where lava rivers flow and players must leap across boulders!',
                 author: 'Playard AI',
                 createdAt: Date.now(),
                 environment: { skyColor: 0x450a0a, lightColor: 0xf97316, groundColor: 0x18181b, fogDensity: 0.02, timeOfDay: 'day' },
-                playerConfig: { spawnPosition: [0, 1, 20], speed: 12, jumpForce: 11, currency: 100, inventory: ['Kuumakindel Rüü'] },
-                rules: { objective: 'Roni vulkaani tippu ilma laavasse kukkumata!', winCondition: 'player.position.y >= 25', loseCondition: 'player.touches(lava)' },
+                playerConfig: { spawnPosition: [0, 1, 20], speed: 12, jumpForce: 11, currency: 100, inventory: ['Heat-Resistant Armor'] },
+                rules: { objective: 'Climb to the top of the volcano without falling into the lava!', winCondition: 'player.position.y >= 25', loseCondition: 'player.touches(lava)' },
                 objects: [
-                    { id: 'obsidian_floor', name: 'Obsidiaanpõrand', type: 'plane', position: [0, 0, 0], scale: [140, 1, 140], color: 0x18181b, isCollidable: true },
-                    { id: 'volcano_spawn', name: 'Jahe Tsoon (Spawn)', type: 'spawn', position: [0, 0.1, 20], scale: [3, 0.2, 3], color: 0x64748b, gameItemType: 'spawn' },
-                    { id: 'active_volcano', name: 'Hiiglaslik Vulkaan', type: 'volcano', position: [0, 14, -20], scale: [35, 28, 35], color: 0x27272a, isHazard: true, script: 'eruptLavaBombs();' }
+                    { id: 'obsidian_floor', name: 'Obsidian Floor', type: 'plane', position: [0, 0, 0], scale: [140, 1, 140], color: 0x18181b, isCollidable: true },
+                    { id: 'volcano_spawn', name: 'Cool Zone (Spawn)', type: 'spawn', position: [0, 0.1, 20], scale: [3, 0.2, 3], color: 0x64748b, gameItemType: 'spawn' },
+                    { id: 'active_volcano', name: 'Giant Volcano', type: 'volcano', position: [0, 14, -20], scale: [35, 28, 35], color: 0x27272a, isHazard: true, script: 'eruptLavaBombs();' }
                 ]
             };
         }
@@ -1895,17 +1895,17 @@ export class PlayardUniversalCreationEngine {
         if (p.includes('püramiid') || p.includes('egiptus') || p.includes('kõrb') || p.includes('desert')) {
             return {
                 id,
-                title: customTitle || 'Playard Iidne Egiptuse Püramiid',
-                description: 'Kõrbeliivad, iidne vaarao püramiid ja peidetud hauakambri aarded!',
+                title: customTitle || 'Playard Ancient Egyptian Pyramid',
+                description: 'Desert sands, an ancient pharaoh pyramid, and hidden tomb treasures!',
                 author: 'Playard AI',
                 createdAt: Date.now(),
                 environment: { skyColor: 0x38bdf8, lightColor: 0xfef08a, groundColor: 0xd97706, fogDensity: 0.008, timeOfDay: 'day' },
-                playerConfig: { spawnPosition: [0, 1, 25], speed: 12, jumpForce: 9, currency: 120, inventory: ['Tõrvik', 'Arheoloogi Pintsel'] },
-                rules: { objective: 'Leia tee vaarao hauakambrisse ja võta kuldne skarabeus!', winCondition: 'player.foundPharaohTomb', loseCondition: 'timer <= 0' },
+                playerConfig: { spawnPosition: [0, 1, 25], speed: 12, jumpForce: 9, currency: 120, inventory: ['Torch', 'Archaeologist Brush'] },
+                rules: { objective: 'Find your way into the pharaoh\'s tomb and claim the golden scarab!', winCondition: 'player.foundPharaohTomb', loseCondition: 'timer <= 0' },
                 objects: [
-                    { id: 'desert_sand', name: 'Kõrbeliiv', type: 'plane', position: [0, 0, 0], scale: [150, 1, 150], color: 0xd97706, isCollidable: true },
-                    { id: 'egypt_spawn', name: 'Oaas (Spawn)', type: 'spawn', position: [0, 0.1, 25], scale: [3, 0.2, 3], color: 0x059669, gameItemType: 'spawn' },
-                    { id: 'great_pyramid', name: 'Suur Vaarao Püramiid', type: 'pyramid', position: [0, 12, -15], scale: [32, 24, 32], color: 0xb45309, isCollidable: true }
+                    { id: 'desert_sand', name: 'Desert Sand', type: 'plane', position: [0, 0, 0], scale: [150, 1, 150], color: 0xd97706, isCollidable: true },
+                    { id: 'egypt_spawn', name: 'Oasis (Spawn)', type: 'spawn', position: [0, 0.1, 25], scale: [3, 0.2, 3], color: 0x059669, gameItemType: 'spawn' },
+                    { id: 'great_pyramid', name: 'Great Pharaoh Pyramid', type: 'pyramid', position: [0, 12, -15], scale: [32, 24, 32], color: 0xb45309, isCollidable: true }
                 ]
             };
         }
@@ -1915,15 +1915,15 @@ export class PlayardUniversalCreationEngine {
         return {
             id,
             title: cleanTitle,
-            description: `Unikaalne Playard AI poolt loodud 3D maailm: ${prompt}`,
+            description: `Unique 3D world created by Playard AI: ${prompt}`,
             author: 'Playard AI',
             createdAt: Date.now(),
             environment: { skyColor: 0x0284c7, lightColor: 0xffffff, groundColor: 0x22c55e, fogDensity: 0.01, timeOfDay: 'day' },
-            playerConfig: { spawnPosition: [0, 1, 15], speed: 12, jumpForce: 10, currency: 100, inventory: ['Universaalne Seikleja Tööriist'] },
-            rules: { objective: `Uuri maailma "${cleanTitle}" ja täida missioon!`, winCondition: 'player.reachedEnd', loseCondition: 'player.hp <= 0' },
+            playerConfig: { spawnPosition: [0, 1, 15], speed: 12, jumpForce: 10, currency: 100, inventory: ['Universal Explorer Tool'] },
+            rules: { objective: `Explore the world "${cleanTitle}" and complete the mission!`, winCondition: 'player.reachedEnd', loseCondition: 'player.hp <= 0' },
             objects: [
-                { id: 'custom_ground', name: 'Maastik', type: 'plane', position: [0, 0, 0], scale: [120, 1, 120], color: 0x22c55e, isCollidable: true },
-                { id: 'custom_spawn', name: 'Alguspunkt', type: 'spawn', position: [0, 0.1, 15], scale: [3, 0.2, 3], color: 0x3b82f6, gameItemType: 'spawn' },
+                { id: 'custom_ground', name: 'Terrain', type: 'plane', position: [0, 0, 0], scale: [120, 1, 120], color: 0x22c55e, isCollidable: true },
+                { id: 'custom_spawn', name: 'Start Point', type: 'spawn', position: [0, 0.1, 15], scale: [3, 0.2, 3], color: 0x3b82f6, gameItemType: 'spawn' },
                 { id: 'custom_feature', name: cleanTitle, type: 'building', position: [0, 5, -10], scale: [14, 10, 14], color: 0xa855f7, isCollidable: true }
             ]
         };

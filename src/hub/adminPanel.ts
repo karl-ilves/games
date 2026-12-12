@@ -77,18 +77,18 @@ export async function renderAdminUpdatesList() {
     const countBadge = document.getElementById('admin-updates-count-badge');
     if (!listContainer) return;
 
-    listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 15px;">Laen uuendusi andmebaasist...</div>';
+    listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 15px;">Loading updates from database...</div>';
 
     const updates = await yardService.fetchPlatformUpdatesFromCloud();
     if (countBadge) {
-        countBadge.innerText = `${updates.length} uuendust`;
+        countBadge.innerText = `${updates.length} updates`;
     }
 
     if (!updates || updates.length === 0) {
         listContainer.innerHTML = `
             <div style="text-align: center; color: #a4b0be; padding: 25px; background: rgba(255, 255, 255, 0.02); border-radius: 8px;">
-                <p style="margin: 0; font-size: 0.95rem; font-weight: bold; color: #718093;">📭 Ühtegi uuendust pole veel saadetud.</p>
-                <p style="margin: 5px 0 0 0; font-size: 0.8rem; color: #57606f;">Kirjuta ülalpool uus uuendus ja vajuta "Saada Ownerile".</p>
+                <p style="margin: 0; font-size: 0.95rem; font-weight: bold; color: #718093;">📭 No updates have been sent yet.</p>
+                <p style="margin: 5px 0 0 0; font-size: 0.8rem; color: #57606f;">Write a new update above and click "Send to Owner".</p>
             </div>
         `;
         return;
@@ -107,12 +107,12 @@ export async function renderAdminUpdatesList() {
                     <span style="background: rgba(0,242,254,0.15); color: #00f2fe; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; font-family: monospace;">${upd.version}</span>
                 </div>
                 <span style="font-size: 0.75rem; color: #2ecc71; background: rgba(46, 204, 113, 0.15); padding: 3px 8px; border-radius: 6px; font-weight: bold;">
-                    ✓ Saadetud Ownerile andmebaasi
+                    ✓ Sent to Owner in database
                 </span>
             </div>
             <div style="font-size: 0.85rem; color: #e2e8f0; white-space: pre-wrap; line-height: 1.4; background: #131920; padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.04);">${upd.content}</div>
             <div style="font-size: 0.75rem; color: #64748b; display: flex; justify-content: space-between;">
-                <span>Saatja: <strong style="color: #ffd32a;">${upd.authorName} (${upd.authorEmail})</strong></span>
+                <span>Sender: <strong style="color: #ffd32a;">${upd.authorName} (${upd.authorEmail})</strong></span>
                 <span>${dateStr}</span>
             </div>
         `;
@@ -215,10 +215,10 @@ export function renderAdminAiLogs() {
     if (!listContainer) return;
 
     const logs: any[] = yardService.getAiAuditLogs();
-    if (countBadge) countBadge.textContent = `${logs.length} logi`;
+    if (countBadge) countBadge.textContent = `${logs.length} logs`;
 
     if (!logs || logs.length === 0) {
-        listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 20px;">Playard AI logisid pole veel salvestatud.</div>';
+        listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 20px;">No Playard AI logs recorded yet.</div>';
         return;
     }
 
@@ -240,8 +240,8 @@ export function renderAdminAiLogs() {
                 <span style="font-size: 0.7rem; color: #64748b;">${dateStr}</span>
             </div>
             <div style="font-size: 0.82rem; color: #94a3b8; padding: 4px 0;">
-                <strong>Kasutaja:</strong> <span style="color: #38bdf8;">${log.username}</span>
-                ${log.gameTitle ? ` · <strong>Mäng:</strong> <span style="color: #ffd32a;">${log.gameTitle}</span>` : ''}
+                <strong>User:</strong> <span style="color: #38bdf8;">${log.username}</span>
+                ${log.gameTitle ? ` · <strong>Game:</strong> <span style="color: #ffd32a;">${log.gameTitle}</span>` : ''}
             </div>
             <div style="font-size: 0.8rem; color: #cbd5e1; background: #131920; padding: 6px 8px; border-radius: 4px; word-break: break-word;">"${log.prompt}"</div>
             ${log.violations && log.violations.length > 0 ? `<div style="font-size: 0.75rem; color: #ef4444; margin-top: 2px;">⚠️ ${log.violations.join(', ')}</div>` : ''}
@@ -259,11 +259,11 @@ export function renderAdminVerifiedPlayersList() {
 
     const list = getVerifiedPlayers();
     if (countBadge) {
-        countBadge.textContent = `${list.length} kinnitatud`;
+        countBadge.textContent = `${list.length} verified`;
     }
 
     if (list.length === 0) {
-        container.innerHTML = '<div style="text-align: center; color: #718093; padding: 18px;">Ühtegi mängijat pole veel kinnitatud.</div>';
+        container.innerHTML = '<div style="text-align: center; color: #718093; padding: 18px;">No players verified yet.</div>';
         return;
     }
 
@@ -276,12 +276,12 @@ export function renderAdminVerifiedPlayersList() {
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="color: #2ecc71; font-weight: 800; font-size: 1rem;">✔</span>
                 <strong style="color: #ffffff; font-size: 0.95rem;">@${uname}</strong>
-                ${isOwner ? '<span style="font-size: 0.72rem; background: rgba(255, 211, 42, 0.2); color: #ffd32a; padding: 2px 6px; border-radius: 4px; font-weight: 700;">👑 Owner (Püsiv)</span>' : ''}
+                ${isOwner ? '<span style="font-size: 0.72rem; background: rgba(255, 211, 42, 0.2); color: #ffd32a; padding: 2px 6px; border-radius: 4px; font-weight: 700;">👑 Owner (Permanent)</span>' : ''}
             </div>
             <div>
-                ${isOwner ? '<span style="color: #718093; font-size: 0.8rem; font-style: italic;">Kaitstud</span>' : `
+                ${isOwner ? '<span style="color: #718093; font-size: 0.8rem; font-style: italic;">Protected</span>' : `
                     <button type="button" class="btn-remove-verified-badge" data-username="${uname}" style="background: rgba(255, 71, 87, 0.15); border: 1px solid rgba(255, 71, 87, 0.4); color: #ff4757; border-radius: 6px; padding: 4px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">
-                        Eemalda linnuke ❌
+                        Remove checkmark ❌
                     </button>
                 `}
             </div>
@@ -360,7 +360,7 @@ export function setupAdminPanel() {
             const rawUser = inputAdminVerified.value.trim();
             if (!rawUser) {
                 if (statusAdminVerified) {
-                    statusAdminVerified.textContent = 'Palun sisesta kasutajanimi!';
+                    statusAdminVerified.textContent = 'Please enter a username!';
                     statusAdminVerified.style.color = '#ff4757';
                 }
                 return;
@@ -404,7 +404,7 @@ export function setupAdminPanel() {
 
             if (!title) {
                 if (updateStatus) {
-                    updateStatus.innerText = 'Palun sisesta uuenduse pealkiri!';
+                    updateStatus.innerText = 'Please enter an update title!';
                     updateStatus.style.color = '#ff4757';
                 }
                 return;
@@ -412,7 +412,7 @@ export function setupAdminPanel() {
 
             if (!content) {
                 if (updateStatus) {
-                    updateStatus.innerText = 'Palun sisesta uuenduse sisu / muudatuste kirjeldus!';
+                    updateStatus.innerText = 'Please enter the update content / changelog description!';
                     updateStatus.style.color = '#ff4757';
                 }
                 return;
@@ -420,14 +420,14 @@ export function setupAdminPanel() {
 
             btnSendUpdate.disabled = true;
             if (updateStatus) {
-                updateStatus.innerText = 'Saadan uuendust andmebaasi...';
+                updateStatus.innerText = 'Sending update to database...';
                 updateStatus.style.color = '#00f2fe';
             }
 
             try {
                 await yardService.sendUpdateToOwner(title, content, version, prof?.email || 'grx@trenet.ee');
                 if (updateStatus) {
-                    updateStatus.innerText = '✅ Uuendus edukalt saadetud Playard Ownerile ja salvestatud andmebaasi!';
+                    updateStatus.innerText = '✅ Update successfully sent to Playard Owner and saved to database!';
                     updateStatus.style.color = '#2ecc71';
                 }
                 updateTitleInput.value = '';
@@ -435,7 +435,7 @@ export function setupAdminPanel() {
                 await renderAdminUpdatesList();
             } catch (err: any) {
                 if (updateStatus) {
-                    updateStatus.innerText = 'Viga uuenduse saatmisel: ' + (err?.message || 'Tundmatu viga');
+                    updateStatus.innerText = 'Error sending update: ' + (err?.message || 'Unknown error');
                     updateStatus.style.color = '#ff4757';
                 }
             } finally {

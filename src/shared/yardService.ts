@@ -899,7 +899,7 @@ class YardService {
         
         // 1. If current user is the creator, credit directly
         if (this.currentUserUsername && this.currentUserUsername.toLowerCase() === creatorUsername.toLowerCase()) {
-            this.addYards(amount, `Mängu "${gameTitle}" eseme müük: ${itemTitle} (+${amount} PBX)`);
+            this.addYards(amount, `Game "${gameTitle}" item sale: ${itemTitle} (+${amount} PBX)`);
             return true;
         }
 
@@ -928,7 +928,7 @@ class YardService {
                 id: 'tx_rev_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
                 amount: amount,
                 type: 'earn',
-                reason: `Eseme "${itemTitle}" ost võõra poolt mängus "${gameTitle}" (+${amount} PBX)`,
+                reason: `Item "${itemTitle}" purchased by another player in "${gameTitle}" (+${amount} PBX)`,
                 timestamp: Date.now()
             });
             if (creatorData.transactions.length > 50) {

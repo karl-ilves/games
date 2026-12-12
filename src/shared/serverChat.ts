@@ -173,7 +173,7 @@ export class ServerChatController {
                 this.messages = [{
                     id: 'msg_sys_welcome',
                     sender: 'Playard Server',
-                    text: `Tere tulemast serverisse (${this.serverName})! Chat suhtleb AINULT selle serveriga.`,
+                    text: `Welcome to the server (${this.serverName})! Chat communicates ONLY with this server.`,
                     timestamp: Date.now(),
                     serverId: this.serverId,
                     isVerified: true
@@ -218,7 +218,7 @@ export class ServerChatController {
 
         const msg: ServerChatMessage = {
             id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-            sender: cleanSender || 'Mängija',
+            sender: cleanSender || 'Player',
             text: censoredText,
             timestamp: Date.now(),
             serverId: this.serverId,
@@ -288,10 +288,10 @@ export class ServerChatController {
                         <span style="font-size: 1.2rem;">💬</span>
                         <div>
                             <div style="font-weight: 800; font-size: 0.95rem; color: #ffffff; letter-spacing: 0.3px;">Server Chat</div>
-                            <div style="font-size: 0.72rem; color: #00f2fe; font-weight: 600;">🔒 Ainult see server: <strong id="playard-chat-server-title">${this.serverName}</strong></div>
+                            <div style="font-size: 0.72rem; color: #00f2fe; font-weight: 600;">🔒 This server only: <strong id="playard-chat-server-title">${this.serverName}</strong></div>
                         </div>
                     </div>
-                    <button type="button" id="btn-close-playard-chat" class="playard-chat-close-btn" title="Sulge Chat [C / Esc]">✕</button>
+                    <button type="button" id="btn-close-playard-chat" class="playard-chat-close-btn" title="Close Chat [C / Esc]">✕</button>
                 </div>
 
                 <!-- Messages Log -->
@@ -301,9 +301,9 @@ export class ServerChatController {
 
                 <!-- Input area -->
                 <div class="playard-chat-input-bar">
-                    <input type="text" id="input-playard-chat" placeholder="Kirjuta sõnum serverisse... (Enter)" maxlength="180" autocomplete="off">
+                    <input type="text" id="input-playard-chat" placeholder="Type a message to the server... (Enter)" maxlength="180" autocomplete="off">
                     <button type="button" id="btn-send-playard-chat">
-                        <span>Saada</span>
+                        <span>Send</span>
                         <span>🚀</span>
                     </button>
                 </div>

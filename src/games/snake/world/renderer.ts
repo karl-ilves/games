@@ -387,7 +387,7 @@ export class SnakeRenderer {
     ) {
         ctx.save();
         const pulse = 0.8 + 0.2 * Math.sin(time * 3);
-        const text = '▶️ MÄNGU DEMO VIDEO • AUTOPLAY';
+        const text = '▶️ GAME DEMO VIDEO • AUTOPLAY';
         ctx.font = '900 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
         const metrics = ctx.measureText(text);
         const boxWidth = metrics.width + 24;

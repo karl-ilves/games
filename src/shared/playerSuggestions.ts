@@ -104,7 +104,7 @@ export function bindPlayerSuggestions(options: {
         if (matches.length === 0) {
             container.innerHTML = `
                 <div style="padding: 10px 12px; font-size: 0.8rem; color: #8899a6; text-align: center;">
-                    Sarnaseid nimesid ei leitud ("${query}")
+                    No matching names found ("${query}")
                 </div>
             `;
             container.style.display = 'block';
@@ -122,7 +122,7 @@ export function bindPlayerSuggestions(options: {
                         <div style="font-size: 0.72rem; color: #8899a6;">@${m.username}</div>
                     </div>
                 </div>
-                <span style="font-size: 0.72rem; color: #00f2fe; font-weight: 800; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.25); padding: 2px 7px; border-radius: 4px; flex-shrink: 0; margin-left: 6px;">Vali</span>
+                <span style="font-size: 0.72rem; color: #00f2fe; font-weight: 800; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.25); padding: 2px 7px; border-radius: 4px; flex-shrink: 0; margin-left: 6px;">Select</span>
             </div>
         `).join('');
 

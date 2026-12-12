@@ -34,9 +34,9 @@ export async function renderCommunityGames() {
             ? `<div style="width: 100%; height: 140px; border-radius: 8px; overflow: hidden; margin-bottom: 12px; background: #0b111a; border: 1px solid rgba(0, 242, 254, 0.2);"><img src="${game.thumbnail}" alt="${game.title}" style="width: 100%; height: 100%; object-fit: cover; display: block;"></div>`
             : '';
         const platformsList = [];
-        if (game.platforms?.phone || game.sceneData?.platforms?.phone) platformsList.push('📱 Telefon');
+        if (game.platforms?.phone || game.sceneData?.platforms?.phone) platformsList.push('📱 Phone');
         if (game.platforms?.controller || game.sceneData?.platforms?.controller) platformsList.push('🎮 Controller');
-        if (game.platforms?.pc || game.sceneData?.platforms?.pc) platformsList.push('💻 Arvuti');
+        if (game.platforms?.pc || game.sceneData?.platforms?.pc) platformsList.push('💻 PC');
         const platformsHtml = platformsList.length > 0
             ? `<div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
                 ${platformsList.map(p => `<span style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: #00f2fe; padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;">${p}</span>`).join('')}
@@ -47,8 +47,8 @@ export async function renderCommunityGames() {
         const genreText = game.genre || game.sceneData?.genre || game.category || 'Adventure';
         const accessType = game.access || game.sceneData?.access || 'public';
         const isPaid = (game.priceType || game.sceneData?.priceType) === 'paid' && ((game.entryPricePbx || game.sceneData?.entryPricePbx || 0) > 0);
-        const priceText = isPaid ? `💎 ${game.entryPricePbx || game.sceneData?.entryPricePbx} PBX` : '🟢 Tasuta';
-        const accessBadge = accessType === 'friends' ? '👥 Sõbrad' : (accessType === 'private' ? '🔒 Privaatne' : '🌍 Avalik');
+        const priceText = isPaid ? `💎 ${game.entryPricePbx || game.sceneData?.entryPricePbx} PBX` : '🟢 Free';
+        const accessBadge = accessType === 'friends' ? '👥 Friends' : (accessType === 'private' ? '🔒 Private' : '🌍 Public');
 
         const metaTagsHtml = `
             <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
@@ -81,12 +81,12 @@ export async function renderCommunityGames() {
         btn.addEventListener('click', async (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (confirm('Oled kindel, et soovid selle mängu kustutada?')) {
+            if (confirm('Are you sure you want to delete this game?')) {
                 const gameId = (e.currentTarget as HTMLElement).getAttribute('data-id');
                 if (gameId) {
                     await yardService.deleteCreatedGame(gameId);
                     await renderCommunityGames();
-                    alert('Mäng on edukalt kustutatud!');
+                    alert('Game deleted successfully!');
                 }
             }
         });
@@ -97,13 +97,13 @@ export async function renderDatabaseGamesList() {
     const listContainer = document.getElementById('database-games-list');
     if (!listContainer) return;
 
-    listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 20px;">Laen andmebaasist mänge...</div>';
+    listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 20px;">Loading games from database...</div>';
     
     try {
         const allGames = await yardService.getAllCreatedGames();
         
         if (!allGames || allGames.length === 0) {
-            listContainer.innerHTML = '<div style="text-align: center; color: #a4b0be; padding: 20px;">Andmebaasis ei ole ühtegi mängu.</div>';
+            listContainer.innerHTML = '<div style="text-align: center; color: #a4b0be; padding: 20px;">No games found in the database.</div>';
             return;
         }
 
@@ -118,18 +118,18 @@ export async function renderDatabaseGamesList() {
             el.style.justifyContent = 'space-between';
             el.style.alignItems = 'center';
             
-            const dateStr = new Date(game.createdAt || Date.now()).toLocaleDateString('et-EE');
+            const dateStr = new Date(game.createdAt || Date.now()).toLocaleDateString('en-US');
             
             el.innerHTML = `
                 <div>
                     <h4 style="margin: 0 0 5px 0; color: #fff; font-size: 1rem;">${game.title} <span style="font-size: 0.75rem; color: #718093; margin-left: 5px;">(${game.id})</span></h4>
                     <div style="font-size: 0.8rem; color: #a4b0be;">
-                        👤 Looja: <strong style="color: #ffd32a;">${game.creatorUsername}</strong> &nbsp;|&nbsp; 
-                        📌 Staatus: <strong style="color: ${game.status === 'approved' ? '#0be881' : '#f39c12'};">${game.status}</strong> &nbsp;|&nbsp; 
-                        📅 Loodud: ${dateStr}
+                        👤 Creator: <strong style="color: #ffd32a;">${game.creatorUsername}</strong> &nbsp;|&nbsp; 
+                        📌 Status: <strong style="color: ${game.status === 'approved' ? '#0be881' : '#f39c12'};">${game.status}</strong> &nbsp;|&nbsp; 
+                        📅 Created: ${dateStr}
                     </div>
                 </div>
-                <button class="btn-db-delete" data-id="${game.id}" style="background: rgba(255,50,50,0.8); border: none; color: white; border-radius: 5px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem;">🗑️ Kustuta</button>
+                <button class="btn-db-delete" data-id="${game.id}" style="background: rgba(255,50,50,0.8); border: none; color: white; border-radius: 5px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem;">🗑️ Delete</button>
             `;
             listContainer.appendChild(el);
         });
@@ -137,7 +137,7 @@ export async function renderDatabaseGamesList() {
         listContainer.querySelectorAll('.btn-db-delete').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 const gameId = (e.currentTarget as HTMLElement).getAttribute('data-id');
-                if (gameId && confirm('KUSTUTA ANDMEBAASIST: Oled sa täiesti kindel? Seda ei saa tagasi võtta!')) {
+                if (gameId && confirm('DELETE FROM DATABASE: Are you completely sure? This cannot be undone!')) {
                     const success = await yardService.deleteCreatedGame(gameId);
                     if (success) {
                         renderDatabaseGamesList();
@@ -149,6 +149,6 @@ export async function renderDatabaseGamesList() {
 
     } catch (err) {
         console.warn('Error loading db games', err);
-        listContainer.innerHTML = '<div style="text-align: center; color: #ff4757; padding: 20px;">Viga andmebaasi laadimisel!</div>';
+        listContainer.innerHTML = '<div style="text-align: center; color: #ff4757; padding: 20px;">Error loading database!</div>';
     }
 }

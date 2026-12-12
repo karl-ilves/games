@@ -102,24 +102,24 @@ export class ImageVisionEngine {
                     if (avgB > avgR) {
                         theme = 'sci_fi';
                         suggestedSky = 'space';
-                        suggestedObjects = ['kosmosejaam', 'ufo_laev', 'laserkiired', 'reaktor'];
+                        suggestedObjects = ['space_station', 'ufo_ship', 'laser_beams', 'reactor'];
                     } else {
                         theme = 'dungeon';
                         suggestedSky = 'night';
-                        suggestedObjects = ['kiviseinad', 'tõrvikud', 'laavajõgi', 'varandusekirst'];
+                        suggestedObjects = ['stone_walls', 'torches', 'lava_river', 'treasure_chest'];
                     }
                 } else if (isRedOrange) {
                     theme = 'nature';
                     suggestedSky = 'sunset';
-                    suggestedObjects = ['mäestik', 'pilved', 'leegitsevad_kristallid'];
+                    suggestedObjects = ['mountains', 'clouds', 'glowing_crystals'];
                 } else if (isGreenHeavy) {
                     theme = 'nature';
                     suggestedSky = 'day';
-                    suggestedObjects = ['männid', 'roheline_muru', 'kivid', 'jõgi', 'sild'];
+                    suggestedObjects = ['pine_trees', 'green_grass', 'rocks', 'river', 'bridge'];
                 } else if (isBlueHeavy) {
                     theme = 'city';
                     suggestedSky = 'day';
-                    suggestedObjects = ['pilvelõhkujad', 'tänavalambid', 'teedevõrk'];
+                    suggestedObjects = ['skyscrapers', 'streetlights', 'road_network'];
                 }
 
                 // If user prompt mentions specific wishes
@@ -131,17 +131,17 @@ export class ImageVisionEngine {
                 let terrainColor = (avgBottomR << 16) | (avgBottomG << 8) | avgBottomB;
                 let skyColor = (avgTopR << 16) | (avgTopG << 8) | avgTopB;
 
-                let description = `Pilt "${fileName}" (${width}x${height}): tuvastatud värvipalett ${dominantColorHex}, sobib ${theme} teemaga ja ${suggestedSky} atmosfääriga.`;
+                let description = `Image "${fileName}" (${width}x${height}): detected color palette ${dominantColorHex}, fits ${theme} theme and ${suggestedSky} atmosphere.`;
 
                 // If Gemini Cloud Engine is active, can enrich with neural intelligence
                 const gemini = GeminiCloudEngine.getInstance();
                 if (gemini.isNeuralModeActive()) {
                     try {
                         const cloudResp = await gemini.queryNeural(
-                            `Analyze this user uploaded game concept image (named ${fileName}, size ${width}x${height}, dominant RGB: ${dominantColorHex}). The user prompt is "${userPrompt || ''}". Describe what 3D objects to build based on this image in 2 sentences in Estonian.`
+                            `Analyze this user uploaded game concept image (named ${fileName}, size ${width}x${height}, dominant RGB: ${dominantColorHex}). The user prompt is "${userPrompt || ''}". Describe what 3D objects to build based on this image in 2 sentences in English.`
                         );
                         if (cloudResp.success && cloudResp.text) {
-                            description += `\n🧠 Gemini nägemine: ${cloudResp.text}`;
+                            description += `\n🧠 Gemini Vision: ${cloudResp.text}`;
                         }
                     } catch (e) {}
                 }
@@ -159,7 +159,7 @@ export class ImageVisionEngine {
                     suggestedSky,
                     suggestedTerrainColor: terrainColor || 0x228b22,
                     suggestedSkyColor: skyColor || 0x87ceeb,
-                    suggestedGameTitle: `Pildi "${fileName.replace(/\.[^/.]+$/, '')}" Maailm`,
+                    suggestedGameTitle: `World from "${fileName.replace(/\.[^/.]+$/, '')}"`,
                     isTexture
                 });
             };
@@ -169,15 +169,15 @@ export class ImageVisionEngine {
                     width: 256,
                     height: 256,
                     aspectRatio: 1,
-                    description: `Pilti "${fileName}" analüüsiti üldise visuaalina.`,
+                    description: `Image "${fileName}" was analyzed as a general visual.`,
                     theme: 'nature',
                     dominantColorHex: '#3b82f6',
                     secondaryColorHex: '#10b981',
-                    suggestedObjects: ['puud', 'kivid'],
+                    suggestedObjects: ['trees', 'rocks'],
                     suggestedSky: 'day',
                     suggestedTerrainColor: 0x337733,
                     suggestedSkyColor: 0x87ceeb,
-                    suggestedGameTitle: 'Uus Pildist Loodud Maailm',
+                    suggestedGameTitle: 'New World from Image',
                     isTexture: false
                 });
             };

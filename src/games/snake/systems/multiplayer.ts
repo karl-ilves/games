@@ -86,7 +86,7 @@ export class SnakeMultiplayerSystem {
                         try {
                             await this.supabaseChannel.track({
                                 id: this.tabId,
-                                username: profile?.username || 'Mängija',
+                                username: profile?.username || 'Player',
                                 serverId: this.currentServerId,
                                 onlineAt: new Date().toISOString()
                             });
@@ -279,8 +279,8 @@ export class SnakeMultiplayerSystem {
                 if (data.playerId && data.playerId !== this.tabId) {
                     this.activeRemotePlayers.set(data.playerId, {
                         id: data.playerId,
-                        username: data.username || 'Mängija',
-                        displayName: data.displayName || data.username || 'Mängija',
+                        username: data.username || 'Player',
+                        displayName: data.displayName || data.username || 'Player',
                         colorId: data.colorId || 'green',
                         theme: data.theme || getSnakeColorPreset(data.colorId || 'green'),
                         body: data.body || [],
@@ -363,7 +363,7 @@ export class SnakeMultiplayerSystem {
         theme: any;
     }): void {
         const profile = getCurrentUserProfile();
-        const username = profile?.username || 'Mängija';
+        const username = profile?.username || 'Player';
         const isOwner = isPlayardOwner(profile?.email) || isOwnerUser(profile);
         const rawDisplay = profile?.displayName || (profile as any)?.display_name || username;
         const displayName = isOwner ? formatOwnerNametag(rawDisplay, true) : rawDisplay;
@@ -403,7 +403,7 @@ export class SnakeMultiplayerSystem {
         this.aiSnake = {
             id: `ai_bot_${this.currentServerId}`,
             username: 'AI_Uss',
-            displayName: '🤖 AI Uss',
+            displayName: '🤖 AI Snake',
             colorId: 'purple',
             theme: getSnakeColorPreset('purple'),
             body,

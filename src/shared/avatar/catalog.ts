@@ -1873,7 +1873,7 @@ export const AVATAR_CATALOG: AvatarItem[] = [
         defaultColor: '#ffd700',
         description: 'Prestigious monarch crown with rubies and sapphires.',
         unbuyable: true,
-        obtainableNote: 'On saada võimalik spetsiaalsest mängust'
+        obtainableNote: 'Obtainable from a special game'
     },
     {
         id: 'hat_cowboy_leather',

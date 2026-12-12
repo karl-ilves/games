@@ -33,7 +33,7 @@ if (typeof sessionStorage !== 'undefined') {
 }
 
 export function getMyDisplayNameAndRole(): { myNameDisplay: string; isOwner: boolean; isVerified: boolean } {
-    let currentUserName = 'Mängija';
+    let currentUserName = 'Player';
     let isOwner = false;
     let isVerified = false;
     let plusTier = 'none';
@@ -459,7 +459,7 @@ export function initPlayardMenu(options?: PlayardMenuOptions) {
     const reportTopBtn = document.createElement('button');
     reportTopBtn.id = 'btn-playard-report-top';
     reportTopBtn.type = 'button';
-    reportTopBtn.title = 'Report Player (Mängijate nimekiri ja raport)';
+    reportTopBtn.title = 'Report Player (Player list and report)';
     reportTopBtn.innerHTML = `<span>🚩</span><span>Report</span>`;
     document.body.appendChild(reportTopBtn);
 

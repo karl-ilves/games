@@ -992,7 +992,7 @@
 
         <div class="nav-right">
             <!-- Playbux Balance Badge -->
-            <div id="btn-wallet-badge" class="yard-badge" title="Osta PlayBuxe (Buy Playbux)">
+            <div id="btn-wallet-badge" class="yard-badge" title="Buy Playbux">
                 <span id="header-yard-icon"></span>
                 <span class="yard-amount" id="header-yard-val">0</span>
                 <span style="font-size: 0.85rem; color: #00f2fe; font-weight: 800; letter-spacing: 0.5px;">Playbux</span>
@@ -1020,7 +1020,7 @@
             </button>
             <button id="btn-open-database-panel" class="nav-btn admin-nav-btn" style="display: none;">
                 <span>🗄️</span>
-                <span>Andmebaas</span>
+                <span>Database</span>
             </button>
             <button id="btn-open-settings" class="nav-btn" title="Settings" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);">
                 <span>⚙️</span>
@@ -1499,7 +1499,7 @@
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
                     <div style="font-weight: 700; color: #00f2fe; font-size: 0.95rem; display: flex; align-items: center; gap: 6px;">
                         <span>👥</span>
-                        <span id="friends-title">Sõbrad</span>
+                        <span id="friends-title">Friends</span>
                         <span id="friends-count" style="color: #8899a6; font-size: 0.85rem; font-weight: normal;">(0)</span>
                     </div>
                     <button id="btn-invite-friend" style="padding: 6px 14px; background: #3498db; color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 8px rgba(52, 152, 219, 0.35); transition: all 0.2s ease;">
@@ -1511,12 +1511,12 @@
                 <!-- Horizontal scrollable friends row with the (+) circle on the very left -->
                 <div id="friends-list-row" style="display: flex; align-items: center; gap: 12px; overflow-x: auto; padding: 4px 2px 10px 2px; scrollbar-width: thin;">
                     <!-- Leftmost circle with plus for incoming friend requests -->
-                    <div id="btn-friend-requests-circle" title="Sissetulevad kutsed / Friend Requests" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 58px; cursor: pointer;">
+                    <div id="btn-friend-requests-circle" title="Incoming Friend Requests" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 58px; cursor: pointer;">
                         <div style="position: relative; width: 48px; height: 48px; border-radius: 50%; background: #182029; border: 2px dashed #00f2fe; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #00f2fe; font-weight: bold; transition: all 0.2s ease; box-shadow: 0 2px 10px rgba(0,242,254,0.15);">
                             +
                             <span id="friend-requests-badge" style="display: none; position: absolute; top: -4px; right: -4px; background: #ff4757; color: white; border-radius: 10px; min-width: 18px; height: 18px; font-size: 0.72rem; font-weight: 800; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #242f3d;">0</span>
                         </div>
-                        <span id="label-friend-requests" style="font-size: 0.72rem; font-weight: 700; color: #00f2fe; text-align: center;">Kutsed</span>
+                        <span id="label-friend-requests" style="font-size: 0.72rem; font-weight: 700; color: #00f2fe; text-align: center;">Requests</span>
                     </div>
 
                     <!-- Existing Friends Avatars -->
@@ -1531,7 +1531,7 @@
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 1.3rem;">💌</span>
-                        <h3 id="friend-requests-modal-title" style="margin: 0; color: #00f2fe; font-size: 1.15rem;">Sõbrakutsed (Friend Requests)</h3>
+                        <h3 id="friend-requests-modal-title" style="margin: 0; color: #00f2fe; font-size: 1.15rem;">Friend Requests</h3>
                     </div>
                     <button id="btn-close-friend-requests" style="background: transparent; border: none; color: #a4b0be; font-size: 1.4rem; cursor: pointer; line-height: 1;">✕</button>
                 </div>
@@ -1545,19 +1545,19 @@
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 1.3rem;">👥</span>
-                        <h3 id="invite-modal-title" style="margin: 0; color: #3498db; font-size: 1.15rem;">Kutsu sõpru (Invite Friends)</h3>
+                        <h3 id="invite-modal-title" style="margin: 0; color: #3498db; font-size: 1.15rem;">Invite Friends</h3>
                     </div>
                     <button id="btn-close-invite-friends" style="background: transparent; border: none; color: #a4b0be; font-size: 1.4rem; cursor: pointer; line-height: 1;">✕</button>
                 </div>
 
                 <!-- Search Bar at the Top -->
                 <div style="margin-bottom: 16px; position: relative;">
-                    <input type="text" id="friend-search-input" placeholder="Otsi mängijaid nime järgi... / Search players..." style="width: 100%; box-sizing: border-box; padding: 12px 14px 12px 38px; border-radius: 10px; border: 1px solid #485460; background: #131920; color: white; font-size: 0.95rem; outline: none;">
+                    <input type="text" id="friend-search-input" placeholder="Search players by name..." style="width: 100%; box-sizing: border-box; padding: 12px 14px 12px 38px; border-radius: 10px; border: 1px solid #485460; background: #131920; color: white; font-size: 0.95rem; outline: none;">
                     <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #8899a6; font-size: 1rem;">🔍</span>
                 </div>
 
                 <!-- Players matching search results -->
-                <div style="margin-bottom: 8px; font-size: 0.8rem; font-weight: 700; color: #8899a6; text-transform: uppercase;" id="invite-modal-subtitle">Mängijad / Players</div>
+                <div style="margin-bottom: 8px; font-size: 0.8rem; font-weight: 700; color: #8899a6; text-transform: uppercase;" id="invite-modal-subtitle">Players</div>
                 <div id="friend-search-results" style="max-height: 300px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-right: 4px;"></div>
             </div>
         </div>
@@ -1602,7 +1602,7 @@
 
                 <!-- Unfriend Option -->
                 <button id="btn-unfriend-player" style="background: transparent; border: 1px solid #485460; color: #e74c3c; border-radius: 8px; padding: 7px 16px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease;">
-                    🗑️ Eemalda sõber / Unfriend
+                    🗑️ Unfriend
                 </button>
             </div>
         </div>
@@ -1697,7 +1697,7 @@
                     type="text" 
                     id="games-search-input" 
                     class="games-search-input"
-                    placeholder="🔍 Otsi mänge nime, žanri või märksõna järgi... / Search games..."
+                    placeholder="🔍 Search games by name, genre or keyword..."
                     autocomplete="off"
                     spellcheck="false"
                 />
@@ -1705,7 +1705,7 @@
                     id="btn-clear-games-search" 
                     class="games-search-clear"
                     type="button"
-                    title="Tühjenda otsing / Clear search"
+                    title="Clear search"
                 >
                     ✕
                 </button>
@@ -1713,13 +1713,13 @@
             <!-- Search Results Status / Feedback bar -->
             <div id="games-search-status" style="display: none; max-width: 680px; margin: 10px auto 0 auto; justify-content: space-between; align-items: center; padding: 6px 14px; font-size: 0.88rem; color: #8899a6;">
                 <span id="games-search-count-text"></span>
-                <span id="games-search-reset-hint" style="color: #00f2fe; cursor: pointer; text-decoration: underline; font-size: 0.82rem;">✕ Näita kõiki mänge / Show all</span>
+                <span id="games-search-reset-hint" style="color: #00f2fe; cursor: pointer; text-decoration: underline; font-size: 0.82rem;">✕ Show all games</span>
             </div>
             <!-- No results message -->
             <div id="games-search-no-results" style="display: none; margin: 25px auto 10px auto; max-width: 520px; background: rgba(26, 35, 46, 0.85); border: 1px dashed rgba(255, 255, 255, 0.15); border-radius: 16px; padding: 32px 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
                 <div style="font-size: 2.8rem; margin-bottom: 10px;">🔍</div>
-                <h3 id="games-search-no-results-title" style="margin: 0 0 8px 0; color: #ffffff; font-size: 1.25rem;">Ühtegi mängu ei leitud</h3>
-                <p id="games-search-no-results-desc" style="margin: 0; color: #8899a6; font-size: 0.95rem;">Proovi otsida teise nimega või tühjenda otsing.</p>
+                <h3 id="games-search-no-results-title" style="margin: 0 0 8px 0; color: #ffffff; font-size: 1.25rem;">No games found</h3>
+                <p id="games-search-no-results-desc" style="margin: 0; color: #8899a6; font-size: 0.95rem;">Try searching for another keyword or clear search.</p>
             </div>
         </div>
 
@@ -1755,63 +1755,63 @@
             <a href="./games/metro/index.html" class="game-card" id="card-metro-game" style="display: flex; border-color: rgba(0, 242, 254, 0.7); box-shadow: 0 0 25px rgba(0, 242, 254, 0.4); background: linear-gradient(135deg, #09131d 0%, #112338 100%);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <span class="metro-owner-badge-pill" style="font-size: 0.75rem; font-weight: 900; letter-spacing: 1px; color: #00f2fe; background: rgba(0, 242, 254, 0.18); border: 1px solid rgba(0, 242, 254, 0.5); padding: 3px 8px; border-radius: 6px;">🚇 3D MYSTERY</span>
-                    <span style="font-size: 0.75rem; color: #00f2fe; font-weight: 800; animation: pulse 1.5s infinite;">💻 AINULT ARVUTIS · PC ONLY</span>
+                    <span style="font-size: 0.75rem; color: #00f2fe; font-weight: 800; animation: pulse 1.5s infinite;">💻 PC ONLY</span>
                 </div>
-                <h2>🚇 LAST METRO (Viimane Metroo)</h2>
-                <p>Astuge metroosse, kus algab rahulik sõit, kuid iga läbitud vagun muutub aeglaselt järjest kummalisemaks ja salapärasemaks...</p>
+                <h2>🚇 LAST METRO</h2>
+                <p>Step onto the metro where a peaceful ride begins, yet each car you pass through slowly grows stranger and more mysterious...</p>
                 <div class="reward-tag" style="border-color: #00f2fe; color: #00f2fe; background: rgba(0, 242, 254, 0.15); font-weight: 800;">
                     <span id="card-metro-yard-icon"></span>
-                    <span>💻 AINULT ARVUTIS · 🔍 MÜSTEERIUM & LÕPUTUD VAGUNID (+1,000 PlayCoins)</span>
+                    <span>💻 PC ONLY · 🔍 MYSTERY & ENDLESS CARS (+1,000 PlayCoins)</span>
                 </div>
             </a>
 
-            <!-- 🟢 2D Breakout (Klotsipurustaja) (PHONE ONLY) -->
+            <!-- 🟢 2D Breakout (PHONE ONLY) -->
             <a href="./games/breakout/index.html" class="game-card" id="card-breakout-game" style="display: flex; border-color: rgba(46, 213, 115, 0.9); box-shadow: 0 0 30px rgba(46, 213, 115, 0.45); background: linear-gradient(135deg, #0b1d19 0%, #0e2920 100%);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                     <span style="font-size: 0.75rem; font-weight: 900; letter-spacing: 1px; color: #2ed573; background: rgba(46, 213, 115, 0.2); border: 1px solid rgba(46, 213, 115, 0.6); padding: 3px 8px; border-radius: 6px;">🟢 2D ARCADE</span>
-                    <span style="font-size: 0.75rem; color: #2ed573; font-weight: 800; animation: pulse 1.5s infinite;">📱 AINULT TELEFONIS · PHONE ONLY</span>
+                    <span style="font-size: 0.75rem; color: #2ed573; font-weight: 800; animation: pulse 1.5s infinite;">📱 PHONE ONLY</span>
                 </div>
-                <h2>🟢 2D Breakout (Klotsipurustaja)</h2>
-                <p>Liiguta alust _, põrgata palli tagasi ja purusta kõik rohelised ruudud! Ära lase pallil kukkuda alla, püstitada uus rekord ja teeni Playbuxe!</p>
+                <h2>🟢 2D Breakout</h2>
+                <p>Move the paddle _, bounce the ball back, and smash all the green blocks! Don't let the ball drop, set a new high score, and earn Playbux!</p>
                 <div class="reward-tag" style="border-color: #2ed573; color: #2ed573; background: rgba(46, 213, 115, 0.15); font-weight: 800;">
-                    <span>📱 AINULT TELEFONIS · 🟢 ROHELISED RUUDUD · ⚪ PALL · 🎮 RETRO 2D</span>
+                    <span>📱 PHONE ONLY · 🟢 GREEN BLOCKS · ⚪ BALL · 🎮 RETRO 2D</span>
                 </div>
             </a>
 
-            <!-- 🐍 Ussimäng (Snake 2D Arcade) (PHONE ONLY) -->
+            <!-- 🐍 Snake (Snake 2D Arcade) (PHONE ONLY) -->
             <a href="./games/snake/index.html" class="game-card" id="card-snake-game" style="display: flex; border-color: rgba(0, 230, 118, 0.9); box-shadow: 0 0 30px rgba(0, 230, 118, 0.4); background: linear-gradient(135deg, #071e16 0%, #0c2b20 100%);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                     <span style="font-size: 0.75rem; font-weight: 900; letter-spacing: 1px; color: #00e676; background: rgba(0, 230, 118, 0.2); border: 1px solid rgba(0, 230, 118, 0.6); padding: 3px 8px; border-radius: 6px;">🐍 2D RETRO ARCADE</span>
-                    <span style="font-size: 0.75rem; color: #00e676; font-weight: 800; animation: pulse 1.5s infinite;">📱 AINULT TELEFONIS · PHONE ONLY</span>
+                    <span style="font-size: 0.75rem; color: #00e676; font-weight: 800; animation: pulse 1.5s infinite;">📱 PHONE ONLY</span>
                 </div>
-                <h2>🐍 Ussimäng (Snake)</h2>
-                <p>Klassikaline ja kaasahaarav neoon-ussimäng! Juhi ussi noolte või puutejuhtimisega, söö õunu, püüa kuldtähti ja magneteid ning püstitada uus rekord!</p>
+                <h2>🐍 Snake</h2>
+                <p>A classic and addictive neon snake game! Steer the snake with arrow keys or touch controls, eat apples, catch golden stars and magnets, and set a new high score!</p>
                 <div class="reward-tag" style="border-color: #00e676; color: #00e676; background: rgba(0, 230, 118, 0.15); font-weight: 800;">
-                    <span>📱 AINULT TELEFONIS · 🍎 ÕUNAD · 🌟 BOONUSED · 🎮 PUUTEJUHTIMINE</span>
+                    <span>📱 PHONE ONLY · 🍎 APPLES · 🌟 BONUSES · 🎮 TOUCH CONTROLS</span>
                 </div>
             </a>
 
             <a href="./games/tetris/index.html" class="game-card" id="card-tetris-game" style="display: flex; border-color: rgba(0, 242, 254, 0.9); box-shadow: 0 0 30px rgba(0, 242, 254, 0.35); background: linear-gradient(135deg, #071324 0%, #0c1f3a 100%);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                     <span style="font-size: 0.75rem; font-weight: 900; letter-spacing: 1px; color: #00f2fe; background: rgba(0, 242, 254, 0.2); border: 1px solid rgba(0, 242, 254, 0.6); padding: 3px 8px; border-radius: 6px;">🧱 2D NEON ARCADE</span>
-                    <span style="font-size: 0.75rem; color: #00f2fe; font-weight: 800;">✨ UUS MÄNG</span>
+                    <span style="font-size: 0.75rem; color: #00f2fe; font-weight: 800;">✨ NEW GAME</span>
                 </div>
                 <h2>🧱 Tetris</h2>
-                <p>Klassikaline neoon-Tetris! Lao langevaid klotse, puhasta ridu, kasuta Hold-funktsiooni ja püstitada uus rekord nii arvutis kui telefonis!</p>
+                <p>Classic neon Tetris! Stack falling blocks, clear lines, use the Hold feature, and set a new high score on both PC and phone!</p>
                 <div class="reward-tag" style="border-color: #00f2fe; color: #00f2fe; background: rgba(0, 242, 254, 0.15); font-weight: 800;">
-                    <span>🧱 TETROMINOID · 🔄 HOLD · ⚡ HARD DROP · 🏆 REKORD</span>
+                    <span>🧱 TETROMINOES · 🔄 HOLD · ⚡ HARD DROP · 🏆 HIGH SCORE</span>
                 </div>
             </a>
 
             <a href="./games/gungame/index.html?v=5" class="game-card" id="card-gungame-game" style="display: flex; border-color: rgba(250, 204, 21, 0.9); box-shadow: 0 0 30px rgba(250, 204, 21, 0.35); background: linear-gradient(135deg, #1a1205 0%, #2d1e07 100%);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                     <span style="font-size: 0.75rem; font-weight: 900; letter-spacing: 1px; color: #facc15; background: rgba(250, 204, 21, 0.2); border: 1px solid rgba(250, 204, 21, 0.6); padding: 3px 8px; border-radius: 6px;">🔫 3D FPS ARENA</span>
-                    <span style="font-size: 0.75rem; color: #facc15; font-weight: 800;">✨ 20 MÄNGIJAT</span>
+                    <span style="font-size: 0.75rem; color: #facc15; font-weight: 800;">✨ 20 PLAYERS</span>
                 </div>
                 <h2>🔫 Gun Game</h2>
-                <p>20 mängijaga 3D relvade võidujooks! Alusta Glock-18-ga, teeni tabamusi ja jõua esimesena Kuldse Relvani nii arvutis kui telefonis!</p>
+                <p>20-player 3D gun race! Start with the Glock-18, score hits, and be the first to reach the Golden Gun on both PC and phone!</p>
                 <div class="reward-tag" style="border-color: #facc15; color: #facc15; background: rgba(250, 204, 21, 0.15); font-weight: 800;">
-                    <span>🔫 8 RELVA · 👥 20 MÄNGIJAT · 📱 TELEFON & ARVUTI</span>
+                    <span>🔫 8 WEAPONS · 👥 20 PLAYERS · 📱 PHONE & PC</span>
                 </div>
             </a>
         </div>
@@ -1856,11 +1856,11 @@
                     💎
                 </div>
                 <h2 style="margin: 0; color: #00f2fe; font-size: 1.85rem; font-weight: 900; letter-spacing: 0.5px;">
-                    Osta PlayBuxe (PBX)
+                    Buy Playbux (PBX)
                 </h2>
             </div>
             <p style="color: #a4b0be; margin: 0 0 18px 0; font-size: 0.92rem;">
-                Vali sobiv PlayBuxi pakett oma avatarile või mängudele:
+                Choose a Playbux package for your avatar or games:
             </p>
 
             <!-- Notice when clicking buy -->
@@ -1870,7 +1870,7 @@
                     <span id="pbx-buy-notice-text">PBX BUY IS NOT AVAILABLE</span>
                 </div>
                 <div style="font-size: 0.88rem; color: #ffd32a; font-weight: 700; margin-top: 4px;">
-                    PBX ostmine ei ole praegu saadaval! (PlayBux purchase is currently not available)
+                    Playbux purchase is currently not available!
                 </div>
             </div>
 
@@ -1880,20 +1880,20 @@
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 1.25rem;">📤</span>
                         <strong style="color: #00f2fe; font-size: 1.05rem; font-weight: 800;">Send PBX</strong>
-                        <span style="font-size: 0.74rem; color: #a4b0be; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.25); padding: 2px 8px; border-radius: 6px;">Saada PlayBuxe teisele mängijale</span>
+                        <span style="font-size: 0.74rem; color: #a4b0be; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.25); padding: 2px 8px; border-radius: 6px;">Send Playbux to another player</span>
                     </div>
                 </div>
 
                 <div id="pbx-send-form" style="display: flex; flex-direction: column; gap: 10px;">
                     <div style="display: grid; grid-template-columns: 1.2fr 0.9fr auto; gap: 10px; align-items: end;">
                         <div style="position: relative;">
-                            <label style="font-size: 0.78rem; color: #a4b0be; display: block; margin-bottom: 4px; font-weight: 700;">Saaja (@kasutajanimi):</label>
-                            <input type="text" id="send-pbx-recipient-input" autocomplete="off" placeholder="nt kasutajanimi..." style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0e1622; color: #ffffff; font-weight: 700; font-size: 0.9rem; outline: none;">
+                            <label style="font-size: 0.78rem; color: #a4b0be; display: block; margin-bottom: 4px; font-weight: 700;">Recipient (@username):</label>
+                            <input type="text" id="send-pbx-recipient-input" autocomplete="off" placeholder="e.g. username..." style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0e1622; color: #ffffff; font-weight: 700; font-size: 0.9rem; outline: none;">
                             <!-- Suggestions Dropdown under name input -->
                             <div id="send-pbx-suggestions" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 190px; overflow-y: auto; background: #131c27; border: 1.5px solid rgba(0, 242, 254, 0.4); border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.85); z-index: 100010;"></div>
                         </div>
                         <div>
-                            <label style="font-size: 0.78rem; color: #a4b0be; display: block; margin-bottom: 4px; font-weight: 700;">Summa (PBX 💎):</label>
+                            <label style="font-size: 0.78rem; color: #a4b0be; display: block; margin-bottom: 4px; font-weight: 700;">Amount (PBX 💎):</label>
                             <input type="number" id="send-pbx-amount-input" min="1" step="10" value="100" placeholder="100" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0e1622; color: #00f2fe; font-weight: 800; font-size: 0.95rem; outline: none;">
                         </div>
                         <button type="button" id="btn-submit-send-pbx" style="padding: 10px 18px; border-radius: 8px; border: 1px solid rgba(0, 242, 254, 0.6); background: linear-gradient(135deg, #00f2fe, #4facfe); color: #0b1118; font-weight: 900; font-size: 0.92rem; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0, 242, 254, 0.35);">
@@ -1903,7 +1903,7 @@
                     </div>
 
                     <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                        <span style="font-size: 0.74rem; color: #8899a6; font-weight: 700;">Kiirvalik:</span>
+                        <span style="font-size: 0.74rem; color: #8899a6; font-weight: 700;">Quick select:</span>
                         <button type="button" class="btn-send-pbx-preset" data-amount="50" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; border-radius: 6px; padding: 2px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">50 PBX</button>
                         <button type="button" class="btn-send-pbx-preset" data-amount="100" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; border-radius: 6px; padding: 2px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">100 PBX</button>
                         <button type="button" class="btn-send-pbx-preset" data-amount="500" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; border-radius: 6px; padding: 2px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">500 PBX</button>
@@ -1916,45 +1916,45 @@
 
             <!-- Tiers Grid (100 PBX 0,49€, 500 PBX 0,99€, 1000 PBX 1,99€, 5000 PBX 5,99€) -->
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 16px;">
-                <!-- 100 PBX - 0,49€ -->
+                <!-- 100 PBX - €0.49 -->
                 <div class="pbx-tier-card" style="background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(0, 242, 254, 0.3); border-radius: 14px; padding: 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
                     <span style="font-size: 2.2rem;">🪙</span>
                     <strong style="font-size: 1.3rem; color: #ffffff; font-weight: 900;">100 PBX</strong>
-                    <span style="font-size: 1.15rem; color: #2ecc71; font-weight: 800;">0,49€</span>
+                    <span style="font-size: 1.15rem; color: #2ecc71; font-weight: 800;">€0.49</span>
                     <button type="button" class="btn-buy-pbx-tier" data-tier="100" data-price="0,49€" style="width: 100%; margin-top: 6px; padding: 11px; border-radius: 10px; border: 1px solid rgba(0, 242, 254, 0.5); background: linear-gradient(135deg, #00f2fe, #4facfe); color: #0b1118; font-weight: 900; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(0, 242, 254, 0.3);">
-                        Osta 0,49€
+                        Buy €0.49
                     </button>
                 </div>
 
-                <!-- 500 PBX - 0,99€ -->
+                <!-- 500 PBX - €0.99 -->
                 <div class="pbx-tier-card" style="background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(0, 242, 254, 0.3); border-radius: 14px; padding: 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
                     <span style="font-size: 2.2rem;">💎</span>
                     <strong style="font-size: 1.3rem; color: #ffffff; font-weight: 900;">500 PBX</strong>
-                    <span style="font-size: 1.15rem; color: #2ecc71; font-weight: 800;">0,99€</span>
+                    <span style="font-size: 1.15rem; color: #2ecc71; font-weight: 800;">€0.99</span>
                     <button type="button" class="btn-buy-pbx-tier" data-tier="500" data-price="0,99€" style="width: 100%; margin-top: 6px; padding: 11px; border-radius: 10px; border: 1px solid rgba(0, 242, 254, 0.5); background: linear-gradient(135deg, #00f2fe, #4facfe); color: #0b1118; font-weight: 900; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(0, 242, 254, 0.3);">
-                        Osta 0,99€
+                        Buy €0.99
                     </button>
                 </div>
 
-                <!-- 1000 PBX - 1,99€ -->
+                <!-- 1000 PBX - €1.99 -->
                 <div class="pbx-tier-card" style="background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(255, 215, 0, 0.45); border-radius: 14px; padding: 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative;">
-                    <div style="position: absolute; top: -10px; background: linear-gradient(135deg, #ffd32a, #ff9f1a); color: #000; font-size: 0.68rem; font-weight: 900; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.5px;">POPULAARNE</div>
+                    <div style="position: absolute; top: -10px; background: linear-gradient(135deg, #ffd32a, #ff9f1a); color: #000; font-size: 0.68rem; font-weight: 900; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.5px;">POPULAR</div>
                     <span style="font-size: 2.2rem;">👑</span>
                     <strong style="font-size: 1.3rem; color: #ffd32a; font-weight: 900;">1000 PBX</strong>
-                    <span style="font-size: 1.15rem; color: #2ecc71; font-weight: 800;">1,99€</span>
+                    <span style="font-size: 1.15rem; color: #2ecc71; font-weight: 800;">€1.99</span>
                     <button type="button" class="btn-buy-pbx-tier" data-tier="1000" data-price="1,99€" style="width: 100%; margin-top: 6px; padding: 11px; border-radius: 10px; border: 1px solid rgba(255, 215, 0, 0.6); background: linear-gradient(135deg, #ffd32a, #ff9f1a); color: #0b1118; font-weight: 900; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(255, 211, 42, 0.35);">
-                        Osta 1,99€
+                        Buy €1.99
                     </button>
                 </div>
 
-                <!-- 5000 PBX - 5,99€ -->
+                <!-- 5000 PBX - €5.99 -->
                 <div class="pbx-tier-card" style="background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(255, 71, 87, 0.45); border-radius: 14px; padding: 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative;">
-                    <div style="position: absolute; top: -10px; background: linear-gradient(135deg, #ff4757, #ff6b81); color: #fff; font-size: 0.68rem; font-weight: 900; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.5px;">PARIM VÄÄRTUS</div>
+                    <div style="position: absolute; top: -10px; background: linear-gradient(135deg, #ff4757, #ff6b81); color: #fff; font-size: 0.68rem; font-weight: 900; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.5px;">BEST VALUE</div>
                     <span style="font-size: 2.2rem;">⚡</span>
                     <strong style="font-size: 1.3rem; color: #ff6b81; font-weight: 900;">5000 PBX</strong>
-                    <span style="font-size: 1.15rem; color: #2ecc71; font-weight: 800;">5,99€</span>
+                    <span style="font-size: 1.15rem; color: #2ecc71; font-weight: 800;">€5.99</span>
                     <button type="button" class="btn-buy-pbx-tier" data-tier="5000" data-price="5,99€" style="width: 100%; margin-top: 6px; padding: 11px; border-radius: 10px; border: 1px solid rgba(255, 71, 87, 0.6); background: linear-gradient(135deg, #ff4757, #c0392b); color: #ffffff; font-weight: 900; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(255, 71, 87, 0.4);">
-                        Osta 5,99€
+                        Buy €5.99
                     </button>
                 </div>
             </div>
@@ -1968,10 +1968,10 @@
                         </div>
                         <div>
                             <div style="color: #ffffff; font-weight: 800; font-size: 1.05rem;">
-                                Vaata reklaami ja teeni tasuta!
+                                Watch an ad and earn for free!
                             </div>
                             <div style="color: #a4b0be; font-size: 0.8rem; margin-top: 2px;">
-                                Vaata 20-sekundilist reklaami ja teeni oma kontole 15 PlayBuxi
+                                Watch a 20-second ad and earn 15 Playbux for your account
                             </div>
                         </div>
                     </div>
@@ -1985,7 +1985,7 @@
 
 
             <div style="font-size: 0.8rem; color: #718093; margin-top: 8px;">
-                PlayBux (PBX) on ametlik Playard platvormi virtuaalvaluuta.
+                Playbux (PBX) is the official virtual currency of the Playard platform.
             </div>
         </div>
     </div>
@@ -1997,7 +1997,7 @@
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 1.2rem;">🎬</span>
-                    <strong style="color: #ffffff; font-size: 0.95rem; font-weight: 800; letter-spacing: 0.5px;">REKLAAM (ADVERTISEMENT)</strong>
+                    <strong style="color: #ffffff; font-size: 0.95rem; font-weight: 800; letter-spacing: 0.5px;">ADVERTISEMENT</strong>
                     <span style="background: rgba(46, 204, 113, 0.18); border: 1px solid #2ecc71; color: #2ecc71; font-size: 0.75rem; font-weight: 800; padding: 2px 7px; border-radius: 6px;">+15 PBX REWARD</span>
                 </div>
                 <div id="ad-timer-badge" style="background: rgba(255, 211, 42, 0.15); border: 1.5px solid #ffd32a; color: #ffd32a; font-weight: 900; font-size: 0.92rem; padding: 4px 12px; border-radius: 20px; font-family: monospace; display: flex; align-items: center; gap: 6px;">
@@ -2018,7 +2018,7 @@
                             Playard 3D Arena & Games
                         </div>
                         <div id="ad-slide-subtitle" style="font-size: 0.92rem; color: #00f2fe; margin-top: 6px; font-weight: 700;">
-                            Mängi üle 15 tasuta 3D mängu otse brauseris!
+                            Play over 15 free 3D games directly in your browser!
                         </div>
                     </div>
                     <div id="ad-slide-feature-pill" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 20px; padding: 6px 14px; font-size: 0.8rem; color: #cbd5e1;">
@@ -2030,13 +2030,13 @@
                 <div id="ad-reward-celebration" style="display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; z-index: 5;">
                     <div style="font-size: 4rem;">🎉</div>
                     <div style="font-size: 1.8rem; font-weight: 900; color: #2ecc71; text-shadow: 0 0 20px rgba(46, 204, 113, 0.8);">
-                        Palju õnne!
+                        Congratulations!
                     </div>
                     <div style="font-size: 1.1rem; color: #ffffff; font-weight: 700;">
-                        Vaatasid reklaami lõpuni ja teenisid <span style="color: #00f2fe; font-weight: 900;">+15 PlayBuxi (PBX)</span>!
+                        You watched the full ad and earned <span style="color: #00f2fe; font-weight: 900;">+15 Playbux (PBX)</span>!
                     </div>
                     <div style="font-size: 0.85rem; color: #a4b0be;">
-                        Sinu PlayBuxi saldo on edukalt uuendatud!
+                        Your Playbux balance has been updated!
                     </div>
                 </div>
 
@@ -2049,11 +2049,11 @@
             <!-- Ad Footer / Controls -->
             <div style="padding: 16px 20px; background: #0c121c; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
                 <div style="font-size: 0.82rem; color: #8899a6; display: flex; align-items: center; gap: 6px;">
-                    <span id="ad-footer-status">Vaata reklaam lõpuni, et saada auhind:</span>
+                    <span id="ad-footer-status">Watch the full ad to receive your reward:</span>
                     <strong style="color: #2ecc71;">+15 PBX</strong>
                 </div>
                 <button type="button" id="btn-close-ad-player" disabled style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); color: #718093; border-radius: 8px; padding: 10px 18px; font-weight: 800; font-size: 0.88rem; cursor: not-allowed; transition: all 0.2s;">
-                    🔒 Reklaami saab sulgeda: <span id="ad-close-countdown">20</span>s
+                    🔒 Ad can be closed in: <span id="ad-close-countdown">20</span>s
                 </button>
             </div>
         </div>
@@ -2101,22 +2101,22 @@
             <button class="modal-close" id="btn-close-admin-panel">&times;</button>
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
                 <span style="font-size: 1.8rem;">👑</span>
-                <h2 style="margin: 0; color: #ffd32a; font-size: 1.6rem;">Admini Uuenduste Paneel</h2>
+                <h2 style="margin: 0; color: #ffd32a; font-size: 1.6rem;">Admin Updates Panel</h2>
             </div>
             <p style="color: #a4b0be; margin: 0 0 18px 0; font-size: 0.9rem;">
-                Logitud sisse kui <strong style="color: #ffd32a;">Admin✅</strong> (<span style="color: #00f2fe;">grx@trenet.ee</span>). Siin saad koostada uusi mängu- ja süsteemiuuendusi ning saata need otse Playard Owneri andmebaasi.
+                Logged in as <strong style="color: #ffd32a;">Admin✅</strong> (<span style="color: #00f2fe;">grx@trenet.ee</span>). Here you can compose new game and system updates and send them directly to the Playard Owner database.
             </p>
 
             <!-- Admin Panel Navigation Tabs -->
             <div style="display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">
                 <button type="button" id="tab-admin-updates" style="background: rgba(255, 211, 42, 0.2); border: 1px solid #ffd32a; color: #ffd32a; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.85rem;">
-                    ✍️ Süsteemiuuendused
+                    ✍️ System Updates
                 </button>
                 <button type="button" id="tab-admin-ai-logs" style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.85rem;">
-                    🤖 Playard AI Tegevused (Audit Log)
+                    🤖 Playard AI Activity (Audit Log)
                 </button>
                 <button type="button" id="tab-admin-verified" style="background: rgba(46, 204, 113, 0.1); border: 1px solid rgba(46, 204, 113, 0.3); color: #2ecc71; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.85rem;">
-                    ✔ Nime Linnukesed (Verified)
+                    ✔ Verified Badges
                 </button>
             </div>
 
@@ -2125,27 +2125,27 @@
                 <!-- Update Creation Box -->
                 <div style="background: #1c2733; border: 1px solid rgba(255, 211, 42, 0.25); border-radius: 12px; padding: 18px; margin-bottom: 20px;">
                     <h3 style="color: #ffd32a; margin: 0 0 14px 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
-                        <span>✍️</span> Kirjuta uus uuendus (Update)
+                        <span>✍️</span> Write a New Update
                     </h3>
                     
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
                         <div>
-                            <label style="font-size: 0.85rem; color: #a4b0be; display: block; margin-bottom: 4px;">Uuenduse pealkiri:</label>
-                            <input type="text" id="admin-update-title" placeholder="nt Uued 3D autod, heli ja AI uuendus" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.95rem;">
+                            <label style="font-size: 0.85rem; color: #a4b0be; display: block; margin-bottom: 4px;">Update Title:</label>
+                            <input type="text" id="admin-update-title" placeholder="e.g. New 3D cars, audio and AI update" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.95rem;">
                         </div>
                         <div>
-                            <label style="font-size: 0.85rem; color: #a4b0be; display: block; margin-bottom: 4px;">Versioon / Silt:</label>
-                            <input type="text" id="admin-update-version" placeholder="nt v1.2.0" value="v1.2.0" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #485460; background: #131920; color: #00f2fe; font-weight: bold; font-size: 0.95rem;">
+                            <label style="font-size: 0.85rem; color: #a4b0be; display: block; margin-bottom: 4px;">Version / Tag:</label>
+                            <input type="text" id="admin-update-version" placeholder="e.g. v1.2.0" value="v1.2.0" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #485460; background: #131920; color: #00f2fe; font-weight: bold; font-size: 0.95rem;">
                         </div>
                     </div>
 
                     <div style="margin-bottom: 14px;">
-                        <label style="font-size: 0.85rem; color: #a4b0be; display: block; margin-bottom: 4px;">Uuenduse sisu ja muudatuste nimekiri (Changelog):</label>
-                        <textarea id="admin-update-content" placeholder="Kirjelda siin uusi funktsioone, parandusi või teadaandeid..." rows="5" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #485460; background: #131920; color: white; resize: vertical; font-family: inherit; font-size: 0.9rem; line-height: 1.4;"></textarea>
+                        <label style="font-size: 0.85rem; color: #a4b0be; display: block; margin-bottom: 4px;">Update Content & Changelog:</label>
+                        <textarea id="admin-update-content" placeholder="Describe new features, fixes, or announcements here..." rows="5" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #485460; background: #131920; color: white; resize: vertical; font-family: inherit; font-size: 0.9rem; line-height: 1.4;"></textarea>
                     </div>
 
                     <button type="button" id="btn-send-update-to-owner" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #ffd32a, #ff9f1a); border: none; border-radius: 8px; color: #111; font-weight: 800; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 15px rgba(255, 211, 42, 0.3);">
-                        <span>🚀</span> Saada Ownerile (Salvesta andmebaasi)
+                        <span>🚀</span> Send to Owner (Save to Database)
                     </button>
                     <div id="admin-update-status" style="margin-top: 10px; font-weight: bold; font-size: 0.9rem; text-align: center;"></div>
                 </div>
@@ -2153,13 +2153,13 @@
                 <!-- Sent Updates List from Database -->
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
                     <h3 style="color: #00f2fe; margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px;">
-                        <span>📋</span> Ownerile saadetud uuendused andmebaasis
+                        <span>📋</span> Updates Sent to Owner in Database
                     </h3>
-                    <span id="admin-updates-count-badge" style="background: rgba(0, 242, 254, 0.15); color: #00f2fe; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">0 uuendust</span>
+                    <span id="admin-updates-count-badge" style="background: rgba(0, 242, 254, 0.15); color: #00f2fe; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">0 updates</span>
                 </div>
 
                 <div id="admin-sent-updates-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 250px; overflow-y: auto; background: #131920; border-radius: 10px; padding: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                    <div style="text-align: center; color: #718093; padding: 20px;">Uuendusi pole veel saadetud.</div>
+                    <div style="text-align: center; color: #718093; padding: 20px;">No updates sent yet.</div>
                 </div>
             </div>
 
@@ -2168,33 +2168,33 @@
                 <div style="display: flex; align-items: center; justify-content: space-between;">
                     <div>
                         <h3 style="color: #38bdf8; margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px;">
-                            <span>🤖</span> Playard AI Logid & Turvakontroll
+                            <span>🤖</span> Playard AI Logs & Security Check
                         </h3>
                         <p style="color: #94a3b8; font-size: 0.8rem; margin: 3px 0 0 0;">
-                            Kõik kasutajate käsud, loodud mängud, katsed ja turvalisuse rikkumised reaalajas.
+                            All user commands, created games, attempts, and security violations in real time.
                         </p>
                     </div>
-                    <span id="admin-ai-logs-count-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">0 logi</span>
+                    <span id="admin-ai-logs-count-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">0 logs</span>
                 </div>
                 <div id="admin-ai-logs-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; background: #131920; border-radius: 10px; padding: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                    <div style="text-align: center; color: #718093; padding: 20px;">Playard AI logisid pole veel salvestatud.</div>
+                    <div style="text-align: center; color: #718093; padding: 20px;">No Playard AI logs recorded yet.</div>
                 </div>
             </div>
 
-            <!-- Section 3: Verified Checkmarks (Linnukesed) -->
+            <!-- Section 3: Verified Checkmarks -->
             <div id="admin-verified-section" style="display: none; flex-direction: column; gap: 14px;">
                 <div style="background: #1c2430; border: 1.5px solid rgba(46, 204, 113, 0.35); border-radius: 12px; padding: 16px;">
                     <h3 style="color: #2ecc71; margin: 0 0 8px 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
-                        <span>✔</span> Mängija Nime Kontrollitud Linnukese Halda (Verified Badge)
+                        <span>✔</span> Manage Player Verified Badge
                     </h3>
                     <p style="color: #a4b0be; font-size: 0.85rem; margin: 0 0 12px 0;">
-                        Vali või sisesta mängija kasutajanimi, kelle nime lõppu lisatakse ametlik kontrollitud linnuke <strong>✔</strong> kõigis mängudes, vestluses, edetabelites ja profiilil.
+                        Select or enter a player's username to add an official verified badge <strong>✔</strong> to their name across all games, chat, leaderboards, and profile.
                     </p>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                        <input type="text" id="admin-verified-username-input" placeholder="nt kasutajanimi..." style="flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.92rem;">
+                        <input type="text" id="admin-verified-username-input" placeholder="e.g. username..." style="flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.92rem;">
                         <button type="button" id="btn-admin-add-verified" style="padding: 10px 18px; background: linear-gradient(135deg, #2ecc71, #27ae60); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; font-weight: 800; font-size: 0.92rem; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 4px 14px rgba(46, 204, 113, 0.4);">
                             <span>✔</span>
-                            <span>Lisa linnuke</span>
+                            <span>Add Badge</span>
                         </button>
                     </div>
                     <div id="admin-verified-status" style="margin-top: 8px; font-weight: bold; font-size: 0.85rem;"></div>
@@ -2203,12 +2203,12 @@
                 <!-- Active Verified Players List -->
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px;">
                     <h4 style="color: #00f2fe; margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 6px;">
-                        <span>👥</span> Kinnitatud mängijad nimekirjas
+                        <span>👥</span> Verified Players List
                     </h4>
-                    <span id="admin-verified-count-badge" style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">0 kinnitatud</span>
+                    <span id="admin-verified-count-badge" style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">0 verified</span>
                 </div>
                 <div id="admin-verified-players-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 250px; overflow-y: auto; background: #131920; border-radius: 10px; padding: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                    <div style="text-align: center; color: #718093; padding: 16px;">Laen kinnitatud mängijaid...</div>
+                    <div style="text-align: center; color: #718093; padding: 16px;">Loading verified players...</div>
                 </div>
             </div>
         </div>
@@ -2220,68 +2220,68 @@
             <button class="modal-close" id="btn-close-owner-panel">&times;</button>
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
                 <span style="font-size: 1.9rem;">👑</span>
-                <h2 style="margin: 0; color: #ffd32a; font-size: 1.65rem;">Playard Owneri Paneel</h2>
+                <h2 style="margin: 0; color: #ffd32a; font-size: 1.65rem;">Playard Owner Panel</h2>
             </div>
             <p id="owner-panel-desc-ban" style="color: #a4b0be; margin: 0 0 14px 0; font-size: 0.9rem;">
-                Logitud sisse kui <strong style="color: #ffd32a;">Playard Owner ✔</strong> (<span style="color: #00f2fe;">1karl.ilves@gmail.com</span>). Siit saad mängijaid Playardist bännida — bännimisel kustutatakse automaatselt <strong>kõik mängija read andmebaasist</strong> (profiil, Playbux, mängude progress, loodud mängud, avatar, sõbrad ja logid).
+                Logged in as <strong style="color: #ffd32a;">Playard Owner ✔</strong> (<span style="color: #00f2fe;">1karl.ilves@gmail.com</span>). From here you can ban players from Playard — banning automatically deletes <strong>all of the player's database rows</strong> (profile, Playbux, game progress, created games, avatar, friends, and logs).
             </p>
             <p id="owner-panel-desc-verify" style="display: none; color: #a4b0be; margin: 0 0 14px 0; font-size: 0.9rem;">
-                Logitud sisse kui <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Siit saad valida, kelle nime lõpus on ametlik kinnitatud linnuke <strong style="color: #2ecc71;">✔</strong> — see kuvatakse kõigis mängudes, edetabelites, sõprade nimekirjas ja profiilil.
+                Logged in as <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Here you can choose who receives an official verified badge <strong style="color: #2ecc71;">✔</strong> — displayed across all games, leaderboards, friends lists, and profiles.
             </p>
             <p id="owner-panel-desc-playbux" style="display: none; color: #a4b0be; margin: 0 0 14px 0; font-size: 0.9rem;">
-                Logitud sisse kui <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Siit saad anda mängijatele tasuta PlayBuxe <strong style="color: #00f2fe;">💎</strong> — summa kantakse otse mängija kontole ja sünkroonitakse andmebaasiga.
+                Logged in as <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Here you can grant free Playbux <strong style="color: #00f2fe;">💎</strong> to players — the amount is credited directly to the player's account and synced with the database.
             </p>
             <p id="owner-panel-desc-reports" style="display: none; color: #a4b0be; margin: 0 0 14px 0; font-size: 0.9rem;">
-                Logitud sisse kui <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Siit näed kõiki mängijate esitatud raporteid (Cheating, Spamming jne) ning saad reeglite rikkujad ühe klikiga bännida ja andmebaasist eemaldada.
+                Logged in as <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Here you can view all player-submitted reports (Cheating, Spamming, etc.) and ban rule-breakers and remove them from the database with one click.
             </p>
             <p id="owner-panel-desc-servers" style="display: none; color: #a4b0be; margin: 0 0 14px 0; font-size: 0.9rem;">
-                Logitud sisse kui <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Siit näed kõiki Playardi servereid reaalajas: <strong>MMP1</strong> (max 10 mängijat enne uue serveri tegemist), <strong>3D City jne</strong> (max 5), <strong>Ussimäng</strong> (max 3) ja <strong>kõik ülejäänud</strong> (max 1 mängija). Saad servereid jälgida, liituda või luua uusi servereid.
+                Logged in as <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Here you can view all Playard servers in real time: <strong>MMP1</strong> (max 10 players before creating a new server), <strong>3D City etc.</strong> (max 5), <strong>Snake</strong> (max 3), and <strong>all others</strong> (max 1 player). You can monitor, join, or create new servers.
             </p>
             <p id="owner-panel-desc-closegames" style="display: none; color: #a4b0be; margin: 0 0 14px 0; font-size: 0.9rem;">
-                Logitud sisse kui <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Siit näed <strong>kõiki mänge</strong> (ametlikud mängud, Playard Owneri loodud mängud ja kommuuni mängud). Saad mänge sulgeda/kustutada (<strong>🗑️ Kustuta</strong>) või saata mängijatele hüpikhoiatuse (<strong>📢 Teavita</strong>: seadista pealkiri, kirjeldus ja mitu korda mängijale ilmub).
+                Logged in as <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Here you can view <strong>all games</strong> (official games, Playard Owner-created games, and community games). You can close/delete games (<strong>🗑️ Delete</strong>) or send players a popup notice (<strong>📢 Notify</strong>: configure title, description, and how many times it appears to the player).
             </p>
             <p id="owner-panel-desc-players" style="display: none; color: #a4b0be; margin: 0 0 14px 0; font-size: 0.9rem;">
-                Logitud sisse kui <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Siit näed <strong>kõiki registreerunud ja aktiivseid mängijaid</strong>: nende täpset asukohta (riik &amp; lipp), nime, kasutajanime ja turvalist parooli (tärnidega, näha vaid 1 täht).
+                Logged in as <strong style="color: #ffd32a;">Playard Owner ✔</strong>. Here you can view <strong>all registered and active players</strong>: their exact location (country &amp; flag), name, username, and masked password (with asterisks, only 1 character shown).
             </p>
 
-            <!-- Owner Panel Mode Switch (Bannimine / Ferty / PlayBux Give / Raportid / Serverid / Sulge mänge / Mängijad) -->
+            <!-- Owner Panel Mode Switch -->
             <div id="owner-panel-mode-switch" style="display: flex; gap: 8px; margin-bottom: 14px; background: #131920; padding: 5px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap;">
-                <button type="button" id="btn-owner-mode-players" data-active="false" style="flex: 1; min-width: 120px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">👥 Mängijad &amp; Asukohad</button>
-                <button type="button" id="btn-owner-mode-ban" data-active="true" style="flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 8px; border: 1px solid #ff4757; background: rgba(255, 71, 87, 0.22); color: #ff4757; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🔨 Bannimine</button>
+                <button type="button" id="btn-owner-mode-players" data-active="false" style="flex: 1; min-width: 120px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">👥 Players &amp; Locations</button>
+                <button type="button" id="btn-owner-mode-ban" data-active="true" style="flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 8px; border: 1px solid #ff4757; background: rgba(255, 71, 87, 0.22); color: #ff4757; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🔨 Banning</button>
                 <button type="button" id="btn-owner-mode-verify" data-active="false" style="flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">✔ Ferty</button>
                 <button type="button" id="btn-owner-mode-playbux" data-active="false" style="flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">💎 PlayBux Give</button>
-                <button type="button" id="btn-owner-mode-reports" data-active="false" style="flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🚨 Raportid (<span id="owner-reports-count-badge">0</span>)</button>
-                <button type="button" id="btn-owner-mode-servers" data-active="false" style="flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🌐 Serverid (<span id="owner-servers-count-badge">0</span>)</button>
-                <button type="button" id="btn-owner-mode-closegames" data-active="false" style="flex: 1; min-width: 120px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🛑 Sulge mänge</button>
+                <button type="button" id="btn-owner-mode-reports" data-active="false" style="flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🚨 Reports (<span id="owner-reports-count-badge">0</span>)</button>
+                <button type="button" id="btn-owner-mode-servers" data-active="false" style="flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🌐 Servers (<span id="owner-servers-count-badge">0</span>)</button>
+                <button type="button" id="btn-owner-mode-closegames" data-active="false" style="flex: 1; min-width: 120px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🛑 Close Games</button>
                 <button type="button" id="btn-owner-mode-updates" data-active="false" style="flex: 1; min-width: 140px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a4b0be; font-weight: 800; font-size: 0.86rem; cursor: pointer;">🚀 Playard Updates (<span id="owner-updates-count-badge">0</span>)</button>
             </div>
 
-            <!-- Suur Otsinguriba (Otsib nime, kasutajanime, e-posti ja ID järgi) -->
+            <!-- Big Search Bar (Searches by name, username, email, and ID) -->
             <div id="owner-search-bar-wrap" style="position: relative; margin-bottom: 18px;">
                 <div style="position: relative; display: flex; align-items: center;">
                     <span style="position: absolute; left: 14px; font-size: 1.15rem; color: #00f2fe; pointer-events: none; user-select: none;">🔍</span>
-                    <input type="text" id="owner-player-search-input" placeholder="Otsi mängijat nime, @kasutajanime, e-posti või ID järgi..." style="width: 100%; padding: 12px 42px 12px 44px; border-radius: 10px; border: 1.5px solid rgba(0, 242, 254, 0.35); background: #131920; color: #ffffff; font-size: 0.95rem; font-weight: 600; outline: none; transition: all 0.2s; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);">
-                    <button type="button" id="btn-owner-clear-search" style="display: none; position: absolute; right: 12px; background: rgba(255,255,255,0.12); border: none; color: #cbd5e1; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 0.85rem; font-weight: bold; align-items: center; justify-content: center; line-height: 1;" title="Tühjenda otsing">✕</button>
+                    <input type="text" id="owner-player-search-input" placeholder="Search player by name, @username, email, or ID..." style="width: 100%; padding: 12px 42px 12px 44px; border-radius: 10px; border: 1.5px solid rgba(0, 242, 254, 0.35); background: #131920; color: #ffffff; font-size: 0.95rem; font-weight: 600; outline: none; transition: all 0.2s; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);">
+                    <button type="button" id="btn-owner-clear-search" style="display: none; position: absolute; right: 12px; background: rgba(255,255,255,0.12); border: none; color: #cbd5e1; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 0.85rem; font-weight: bold; align-items: center; justify-content: center; line-height: 1;" title="Clear search">✕</button>
                 </div>
             </div>
 
             <!-- Direct Ban Input Box -->
             <div id="owner-ban-box" style="background: #1c2430; border: 1.5px solid rgba(255, 71, 87, 0.35); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
                 <h3 style="color: #ff4757; margin: 0 0 12px 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
-                    <span>🔨</span> Banni mängija ja kustuta kõik read andmebaasist
+                    <span>🔨</span> Ban player and delete all database rows
                 </h3>
                 <div style="display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 10px; align-items: end; flex-wrap: wrap;">
                     <div>
-                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Mängija kasutajanimi / e-post / ID:</label>
-                        <input type="text" id="owner-ban-username-input" placeholder="nt kasutajanimi..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.92rem;">
+                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Player username / email / ID:</label>
+                        <input type="text" id="owner-ban-username-input" placeholder="e.g. username..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.92rem;">
                     </div>
                     <div>
-                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Bänni põhjus (valikuline):</label>
-                        <input type="text" id="owner-ban-reason-input" placeholder="nt Reeglite rikkumine" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-size: 0.92rem;">
+                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Ban reason (optional):</label>
+                        <input type="text" id="owner-ban-reason-input" placeholder="e.g. Rule violation" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-size: 0.92rem;">
                     </div>
                     <button type="button" id="btn-owner-ban-by-input" style="padding: 10px 18px; background: linear-gradient(135deg, #ff4757, #c0392b); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; font-weight: 800; font-size: 0.92rem; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 4px 14px rgba(255, 71, 87, 0.4);">
                         <span>🔨</span>
-                        <span>Banni &amp; Kustuta</span>
+                        <span>Ban &amp; Delete</span>
                     </button>
                 </div>
                 <div id="owner-ban-status" style="margin-top: 10px; font-weight: bold; font-size: 0.9rem; text-align: center;"></div>
@@ -2290,16 +2290,16 @@
             <!-- Verified Checkmark (Ferty) Box -->
             <div id="owner-verified-box" style="display: none; background: #15222e; border: 1.5px solid rgba(46, 204, 113, 0.35); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
                 <h3 style="color: #2ecc71; margin: 0 0 12px 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
-                    <span>✔</span> Anna või eemalda mängija nime lõpust linnuke
+                    <span>✔</span> Grant or remove verified badge from player's name
                 </h3>
                 <div style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
                     <div style="flex: 1; min-width: 180px;">
-                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Mängija kasutajanimi:</label>
-                        <input type="text" id="owner-verified-username-input" placeholder="nt kasutajanimi..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.92rem;">
+                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Player username:</label>
+                        <input type="text" id="owner-verified-username-input" placeholder="e.g. username..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.92rem;">
                     </div>
                     <button type="button" id="btn-owner-add-verified" style="padding: 10px 18px; background: linear-gradient(135deg, #2ecc71, #27ae60); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; font-weight: 800; font-size: 0.92rem; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 4px 14px rgba(46, 204, 113, 0.4);">
                         <span>✔</span>
-                        <span>Lisa / Eemalda linnuke</span>
+                        <span>Add / Remove Badge</span>
                     </button>
                 </div>
                 <div id="owner-verified-status" style="margin-top: 10px; font-weight: bold; font-size: 0.9rem; text-align: center;"></div>
@@ -2308,31 +2308,31 @@
             <!-- Give PlayBux Box -->
             <div id="owner-playbux-box" style="display: none; background: #0e2030; border: 1.5px solid rgba(0, 242, 254, 0.4); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
                 <h3 style="color: #00f2fe; margin: 0 0 12px 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
-                    <span>💎</span> Anna mängijale PlayBuxe
+                    <span>💎</span> Give Playbux to Player
                 </h3>
                 <div style="display: grid; grid-template-columns: 1.2fr 0.9fr 1fr auto; gap: 10px; align-items: end; flex-wrap: wrap;">
                     <div style="position: relative;">
-                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Mängija kasutajanimi:</label>
-                        <input type="text" id="owner-playbux-username-input" autocomplete="off" placeholder="nt kasutajanimi..." style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.92rem;">
+                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Player username:</label>
+                        <input type="text" id="owner-playbux-username-input" autocomplete="off" placeholder="e.g. username..." style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-weight: bold; font-size: 0.92rem;">
                         <!-- Suggestions Dropdown under owner name input -->
                         <div id="owner-playbux-suggestions" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 180px; overflow-y: auto; background: #131c27; border: 1.5px solid rgba(0, 242, 254, 0.4); border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.85); z-index: 100010;"></div>
                     </div>
                     <div>
-                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">PlayBux summa (💎):</label>
-                        <input type="number" id="owner-playbux-amount-input" placeholder="nt 500" min="1" step="10" value="500" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: #00f2fe; font-weight: 800; font-size: 0.95rem;">
+                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Playbux amount (💎):</label>
+                        <input type="number" id="owner-playbux-amount-input" placeholder="e.g. 500" min="1" step="10" value="500" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: #00f2fe; font-weight: 800; font-size: 0.95rem;">
                     </div>
                     <div>
-                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Põhjus (valikuline):</label>
-                        <input type="text" id="owner-playbux-reason-input" placeholder="nt Kingitus Ownerilt" value="Playard Owner Kingitus" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-size: 0.92rem;">
+                        <label style="font-size: 0.8rem; color: #a4b0be; display: block; margin-bottom: 4px;">Reason (optional):</label>
+                        <input type="text" id="owner-playbux-reason-input" placeholder="e.g. Gift from Owner" value="Playard Owner Gift" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #485460; background: #131920; color: white; font-size: 0.92rem;">
                     </div>
                     <button type="button" id="btn-owner-give-playbux" style="padding: 10px 18px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #0f172a; font-weight: 800; font-size: 0.92rem; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 242, 254, 0.4);">
                         <span>💎</span>
-                        <span>Anna PlayBux</span>
+                        <span>Give Playbux</span>
                     </button>
                 </div>
                 <!-- Presets -->
                 <div style="display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap;">
-                    <span style="font-size: 0.78rem; color: #94a3b8; font-weight: 700;">Kiirvalikud:</span>
+                    <span style="font-size: 0.78rem; color: #94a3b8; font-weight: 700;">Quick select:</span>
                     <button type="button" class="btn-owner-playbux-preset" data-amount="100" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); color: #00f2fe; border-radius: 6px; padding: 3px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+100 💎</button>
                     <button type="button" class="btn-owner-playbux-preset" data-amount="500" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); color: #00f2fe; border-radius: 6px; padding: 3px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+500 💎</button>
                     <button type="button" class="btn-owner-playbux-preset" data-amount="1000" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); color: #00f2fe; border-radius: 6px; padding: 3px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+1,000 💎</button>
@@ -2347,15 +2347,15 @@
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 1.2rem;">🚨</span>
-                        <h3 style="color: #ff6b81; margin: 0; font-size: 1.05rem;">Raporteeritud mängijad</h3>
+                        <h3 style="color: #ff6b81; margin: 0; font-size: 1.05rem;">Reported Players</h3>
                         <span id="owner-reports-list-count" style="background: rgba(255, 71, 87, 0.15); color: #ff6b81; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: bold;">0</span>
                     </div>
                     <div style="display: flex; gap: 8px; align-items: center;">
-                        <button type="button" id="btn-owner-clear-all-reports" style="background: rgba(255, 71, 87, 0.15); border: 1px solid rgba(255, 71, 87, 0.35); color: #ff6b81; border-radius: 8px; padding: 5px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">🗑️ Kustuta kõik raportid</button>
+                        <button type="button" id="btn-owner-clear-all-reports" style="background: rgba(255, 71, 87, 0.15); border: 1px solid rgba(255, 71, 87, 0.35); color: #ff6b81; border-radius: 8px; padding: 5px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">🗑️ Delete All Reports</button>
                     </div>
                 </div>
                 <div id="owner-reports-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 250px; overflow-y: auto; background: #131920; border-radius: 10px; padding: 10px; border: 1px solid rgba(255,255,255,0.06);">
-                    <div style="text-align: center; color: #718093; padding: 16px; font-size: 0.85rem;">Ühtegi raportit pole veel esitatud.</div>
+                    <div style="text-align: center; color: #718093; padding: 16px; font-size: 0.85rem;">No reports submitted yet.</div>
                 </div>
             </div>
 
@@ -2364,74 +2364,74 @@
                 <!-- Summary Stats Bar -->
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;">
                     <div style="background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); border-radius: 10px; padding: 10px 12px; text-align: center;">
-                        <div style="font-size: 0.72rem; color: #8899a6; font-weight: 700; text-transform: uppercase;">Aktiivseid servereid</div>
-                        <div id="owner-servers-stat-total" style="font-size: 1.3rem; font-weight: 900; color: #00f2fe; margin-top: 2px;">0 serverit</div>
+                        <div style="font-size: 0.72rem; color: #8899a6; font-weight: 700; text-transform: uppercase;">Active Servers</div>
+                        <div id="owner-servers-stat-total" style="font-size: 1.3rem; font-weight: 900; color: #00f2fe; margin-top: 2px;">0 servers</div>
                     </div>
                     <div style="background: rgba(46,204,113,0.08); border: 1px solid rgba(46,204,113,0.25); border-radius: 10px; padding: 10px 12px; text-align: center;">
-                        <div style="font-size: 0.72rem; color: #8899a6; font-weight: 700; text-transform: uppercase;">Mängijaid kokku</div>
-                        <div id="owner-servers-stat-players" style="font-size: 1.3rem; font-weight: 900; color: #2ecc71; margin-top: 2px;">0 mängijat</div>
+                        <div style="font-size: 0.72rem; color: #8899a6; font-weight: 700; text-transform: uppercase;">Total Players</div>
+                        <div id="owner-servers-stat-players" style="font-size: 1.3rem; font-weight: 900; color: #2ecc71; margin-top: 2px;">0 players</div>
                     </div>
                     <div style="background: rgba(255,211,42,0.08); border: 1px solid rgba(255,211,42,0.25); border-radius: 10px; padding: 10px 12px; text-align: center;">
-                        <div style="font-size: 0.72rem; color: #8899a6; font-weight: 700; text-transform: uppercase;">Serverite tervis</div>
-                        <div style="font-size: 1.15rem; font-weight: 900; color: #ffd32a; margin-top: 4px;">🟢 100% Töökorras</div>
+                        <div style="font-size: 0.72rem; color: #8899a6; font-weight: 700; text-transform: uppercase;">Server Health</div>
+                        <div style="font-size: 1.15rem; font-weight: 900; color: #ffd32a; margin-top: 4px;">🟢 100% Operational</div>
                     </div>
                 </div>
 
                 <!-- Server Rules Note -->
                 <div style="background: rgba(0,242,254,0.05); border: 1px dashed rgba(0,242,254,0.3); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 0.78rem; color: #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span style="font-weight: 900; color: #00f2fe;">📋 Serverite mahureeglid:</span>
-                    <span>⚔️ <strong>MMP1</strong>: max 10 (kuni teeb uue serveri)</span> • 
+                    <span style="font-weight: 900; color: #00f2fe;">📋 Server Capacity Rules:</span>
+                    <span>⚔️ <strong>MMP1</strong>: max 10 (before creating a new server)</span> • 
                     <span>🚗 <strong>3D City / Racing</strong>: max 5</span> • 
-                    <span>🐍 <strong>Ussimäng</strong>: max 3</span> • 
-                    <span>🎮 <strong>Kõik ülejäänud</strong>: max 1 (soolo)</span>
+                    <span>🐍 <strong>Snake</strong>: max 3</span> • 
+                    <span>🎮 <strong>All others</strong>: max 1 (solo)</span>
                 </div>
 
                 <!-- Search & Filter bar for servers -->
                 <div style="display: flex; gap: 10px; margin-bottom: 14px; align-items: center; flex-wrap: wrap;">
-                    <input type="text" id="owner-servers-search-input" placeholder="Otsi mängu või serverit (nt mmp1, 3d city, ussimäng)..." style="flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #131920; color: white; font-size: 0.88rem; outline: none;">
+                    <input type="text" id="owner-servers-search-input" placeholder="Search game or server (e.g. mmp1, 3d city, snake)..." style="flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #131920; color: white; font-size: 0.88rem; outline: none;">
                     <label id="owner-servers-only-active-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 8px; padding: 7px 12px; font-size: 0.8rem; color: #00f2fe; font-weight: 700;">
                         <input type="checkbox" id="owner-servers-only-active-toggle" checked style="accent-color: #00f2fe; width: 16px; height: 16px; cursor: pointer;">
-                        <span>🟢 Ainult aktiivsed (mängijatega)</span>
+                        <span>🟢 Active only (with players)</span>
                     </label>
                     <button type="button" id="btn-owner-refresh-servers" style="background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.4); color: #00f2fe; border-radius: 8px; padding: 9px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
-                        🔄 Värskenda
+                        🔄 Refresh
                     </button>
                 </div>
 
                 <!-- Server Cards Container -->
                 <div id="owner-servers-list" style="display: flex; flex-direction: column; gap: 12px; max-height: 380px; overflow-y: auto; padding-right: 4px;">
-                    <div style="text-align: center; color: #718093; padding: 20px;">Laen servereid...</div>
+                    <div style="text-align: center; color: #718093; padding: 20px;">Loading servers...</div>
                 </div>
             </div>
 
-            <!-- Owner Sulge Mänge Box (Manage all games, delete games & broadcast join warning) -->
+            <!-- Owner Close Games Box (Manage all games, delete games & broadcast join warning) -->
             <div id="owner-closegames-box" style="display: none; background: #0f1824; border: 1.5px solid rgba(255, 71, 87, 0.4); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
                 <!-- Summary & Quick Broadcast Header -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 1.25rem;">🛑</span>
-                        <h3 style="color: #ff4757; margin: 0; font-size: 1.05rem;">Mängude Sulgemine &amp; Teavitused</h3>
-                        <span id="owner-closegames-count-badge" style="background: rgba(255, 71, 87, 0.15); color: #ff6b81; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">0 mängu</span>
-                        <span id="owner-active-notices-badge" style="background: rgba(255, 211, 42, 0.15); color: #ffd32a; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">1 aktiivne teade</span>
+                        <h3 style="color: #ff4757; margin: 0; font-size: 1.05rem;">Close Games &amp; Notices</h3>
+                        <span id="owner-closegames-count-badge" style="background: rgba(255, 71, 87, 0.15); color: #ff6b81; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">0 games</span>
+                        <span id="owner-active-notices-badge" style="background: rgba(255, 211, 42, 0.15); color: #ffd32a; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">1 active notice</span>
                     </div>
                     <div style="display: flex; gap: 8px; align-items: center;">
-                        <button type="button" id="btn-owner-global-notice" onclick="window.openOwnerNoticeModal ? window.openOwnerNoticeModal('all', 'Kõik mängud (Playard Game 2)') : null" style="background: linear-gradient(135deg, #ff4757, #e84118); border: 1px solid rgba(255,255,255,0.25); color: #ffffff; border-radius: 8px; padding: 7px 14px; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(255,71,87,0.35);">
+                        <button type="button" id="btn-owner-global-notice" onclick="window.openOwnerNoticeModal ? window.openOwnerNoticeModal('all', 'All Games (Playard Game 2)') : null" style="background: linear-gradient(135deg, #ff4757, #e84118); border: 1px solid rgba(255,255,255,0.25); color: #ffffff; border-radius: 8px; padding: 7px 14px; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(255,71,87,0.35);">
                             <span>📢</span>
-                            <span>Teavita kõiki mänge (Pühapäevane uuendus)</span>
+                            <span>Notify All Games (Sunday Update)</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Info Banner -->
                 <div style="background: rgba(255, 71, 87, 0.08); border-left: 3px solid #ff4757; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.82rem; color: #f1f2f6; line-height: 1.45;">
-                    💡 <strong>Owneri hoiatusfunktsioon:</strong> Iga kord kui mängija liitub ükskõik millise mänguga, kuvatakse talle ingliskeelne Playard Game 2 teavitus: <em>"Sorry. Update. Playard Game 2. We are deleting all games this Sunday at 14:00 UTC (16:00 Estonian time)..."</em>. Saad ka igale konkreetsele mängule saata eraldi teavituse või mängu koheselt sulgeda ja kustutada.
+                    💡 <strong>Owner Notice Feature:</strong> Whenever a player joins any game, they will see the Playard Game 2 notice: <em>"Sorry. Update. Playard Game 2. We are deleting all games this Sunday at 14:00 UTC (16:00 Estonian time)..."</em>. You can also send a separate notice to any specific game or immediately close and delete it.
                 </div>
 
                 <!-- Search & Filter bar for close games -->
                 <div style="display: flex; gap: 10px; margin-bottom: 14px; align-items: center; flex-wrap: wrap;">
-                    <input type="text" id="owner-closegames-search-input" placeholder="Otsi mängu nime, looja või ID järgi..." style="flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #131920; color: white; font-size: 0.88rem; outline: none;">
+                    <input type="text" id="owner-closegames-search-input" placeholder="Search game by name, creator, or ID..." style="flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #131920; color: white; font-size: 0.88rem; outline: none;">
                     <button type="button" id="btn-owner-refresh-closegames" style="background: rgba(255, 71, 87, 0.15); border: 1px solid rgba(255, 71, 87, 0.4); color: #ff6b81; border-radius: 8px; padding: 9px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
-                        🔄 Värskenda nimekirja
+                        🔄 Refresh List
                     </button>
                 </div>
 
@@ -2439,46 +2439,46 @@
 
                 <!-- Game Cards Container -->
                 <div id="owner-closegames-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; padding-right: 4px;">
-                    <div style="text-align: center; color: #718093; padding: 20px;">Laen mänge...</div>
+                    <div style="text-align: center; color: #718093; padding: 20px;">Loading games...</div>
                 </div>
             </div>
 
             <!-- Owner Playard Updates Box (Projects & Release pipeline) -->
             <div id="owner-updates-box" style="display: none; background: #0f1824; border: 1.5px solid rgba(0, 242, 254, 0.4); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
-                <!-- Header with Lisa Uus Projekt -->
+                <!-- Header with Add Project -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 1.3rem;">🚀</span>
-                        <h3 style="color: #00f2fe; margin: 0; font-size: 1.1rem;">Playard Projektid &amp; Updates</h3>
+                        <h3 style="color: #00f2fe; margin: 0; font-size: 1.1rem;">Playard Projects &amp; Updates</h3>
                     </div>
                     <div style="display: flex; gap: 8px; align-items: center;">
                         <button type="button" id="btn-owner-open-add-project" style="background: linear-gradient(135deg, #00f2fe, #0984e3); border: none; color: #0b1118; border-radius: 8px; padding: 8px 16px; font-size: 0.85rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,242,254,0.3);">
                             <span>📁</span>
-                            <span>+ Lisa Projekt</span>
+                            <span>+ Add Project</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Create Project Form (Hidden by default) -->
                 <div id="owner-add-project-form-wrap" style="display: none; background: #131c28; border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 10px; padding: 14px; margin-bottom: 14px;">
-                    <div style="font-weight: 800; font-size: 0.92rem; color: #00f2fe; margin-bottom: 8px;">📁 Uue Projekti Lisamine:</div>
+                    <div style="font-weight: 800; font-size: 0.92rem; color: #00f2fe; margin-bottom: 8px;">📁 Add New Project:</div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                        <input type="text" id="owner-new-project-title" placeholder="Projekti pealkiri (nt Super Mario 3D, Uus Helisüsteem)..." style="flex: 2; min-width: 180px; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1118; color: white; font-size: 0.85rem; outline: none;">
-                        <input type="text" id="owner-new-project-category" placeholder="Kategooria (nt Platform, Audio, Graphics)..." style="flex: 1; min-width: 140px; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1118; color: white; font-size: 0.85rem; outline: none;">
+                        <input type="text" id="owner-new-project-title" placeholder="Project title (e.g. Super Mario 3D, New Audio System)..." style="flex: 2; min-width: 180px; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1118; color: white; font-size: 0.85rem; outline: none;">
+                        <input type="text" id="owner-new-project-category" placeholder="Category (e.g. Platform, Audio, Graphics)..." style="flex: 1; min-width: 140px; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1118; color: white; font-size: 0.85rem; outline: none;">
                     </div>
                     <div style="display: flex; gap: 8px; justify-content: flex-end;">
-                        <button type="button" id="btn-owner-cancel-project" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #cbd5e1; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">Tühista</button>
-                        <button type="button" id="btn-owner-save-project" style="background: #00f2fe; color: #0b1118; border: none; border-radius: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 900; cursor: pointer;">Salvesta Projekt</button>
+                        <button type="button" id="btn-owner-cancel-project" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #cbd5e1; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">Cancel</button>
+                        <button type="button" id="btn-owner-save-project" style="background: #00f2fe; color: #0b1118; border: none; border-radius: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 900; cursor: pointer;">Save Project</button>
                     </div>
                 </div>
 
                 <!-- Projects list container -->
                 <div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
-                        <div style="font-size: 0.85rem; font-weight: 800; color: #00f2fe; text-transform: uppercase;">📂 Projektid:</div>
+                        <div style="font-size: 0.85rem; font-weight: 800; color: #00f2fe; text-transform: uppercase;">📂 Projects:</div>
                         <button type="button" id="btn-owner-clear-all-projects" style="background: rgba(255, 71, 87, 0.15); border: 1px solid rgba(255, 71, 87, 0.35); color: #ff6b81; border-radius: 6px; padding: 4px 10px; font-size: 0.74rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                             <span>🗑️</span>
-                            <span>Eemalda kõik projektid</span>
+                            <span>Remove All Projects</span>
                         </button>
                     </div>
                     <div id="owner-projects-pills-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto;">
@@ -2486,18 +2486,18 @@
                     </div>
                 </div>
 
-                <!-- PAdmin Incoming Updates Box (Uuendused, mis saadetakse PAdmin kontolt) -->
+                <!-- PAdmin Incoming Updates Box -->
                 <div id="owner-padmin-updates-section" style="margin-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 16px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
                         <div style="font-size: 0.85rem; font-weight: 800; color: #ffd32a; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
                             <span>📥</span>
-                            <span>PAdmini Saadetud Uuendused (<span id="owner-padmin-updates-count">0</span>):</span>
+                            <span>Updates Sent by PAdmin (<span id="owner-padmin-updates-count">0</span>):</span>
                         </div>
-                        <span style="font-size: 0.74rem; color: #94a3b8;">Automaatselt veatuks viimistletud ettepanekud PAdminilt</span>
+                        <span style="font-size: 0.74rem; color: #94a3b8;">Automatically polished suggestions from PAdmin</span>
                     </div>
                     <div id="owner-padmin-incoming-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto;">
                         <div style="text-align: center; color: #718093; padding: 16px; font-size: 0.82rem; font-style: italic; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 8px;">
-                            Ühtegi PAdmini saadetud uuendust pole veel laekunud.
+                            No updates from PAdmin have arrived yet.
                         </div>
                     </div>
                 </div>
@@ -2524,57 +2524,57 @@
                     <div id="owner-updates-list"></div>
                 </div>
 
-                <!-- Schedule Publish Timing Modal (Taimer või Kellaaeg) -->
+                <!-- Schedule Publish Timing Modal (Timer or Time) -->
                 <div id="modal-owner-schedule-publish" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); z-index: 99999; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;">
                     <div style="background: #111a24; border: 2px solid #00f2fe; border-radius: 14px; max-width: 440px; width: 100%; padding: 22px; box-shadow: 0 10px 40px rgba(0,242,254,0.3); color: white; text-align: left; position: relative;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span style="font-size: 1.4rem;">⏱️</span>
-                                <h3 style="margin: 0; color: #00f2fe; font-size: 1.15rem;">Ajasta Publish (Taimer või Kellaaeg)</h3>
+                                <h3 style="margin: 0; color: #00f2fe; font-size: 1.15rem;">Schedule Publish (Timer or Time)</h3>
                             </div>
                             <button type="button" id="btn-owner-close-schedule-modal" style="background: transparent; border: none; color: #94a3b8; font-size: 1.3rem; cursor: pointer; line-height: 1;">✕</button>
                         </div>
 
                         <div id="owner-schedule-project-name" style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 14px; font-weight: bold;">
-                            Projekt: <span style="color: #00f2fe;">—</span>
+                            Project: <span style="color: #00f2fe;">—</span>
                         </div>
 
-                        <!-- Mode selection: Taimer VS Kellaaeg -->
+                        <!-- Mode selection: Timer VS Clock -->
                         <div style="display: flex; gap: 10px; margin-bottom: 16px;">
                             <button type="button" id="btn-owner-mode-timer-select" style="flex: 1; padding: 9px; border-radius: 8px; border: 1.5px solid #00f2fe; background: rgba(0, 242, 254, 0.15); color: #00f2fe; font-weight: 800; font-size: 0.86rem; cursor: pointer;">
-                                ⏳ Taimer (nt 10 min)
+                                ⏳ Timer (e.g. 10 min)
                             </button>
                             <button type="button" id="btn-owner-mode-clock-select" style="flex: 1; padding: 9px; border-radius: 8px; border: 1.5px solid rgba(255, 255, 255, 0.15); background: transparent; color: #94a3b8; font-weight: 800; font-size: 0.86rem; cursor: pointer;">
-                                🕒 Kellaaeg (nt 18:30)
+                                🕒 Time (e.g. 18:30)
                             </button>
                         </div>
 
-                        <!-- Option A: Taimer (minutid või sekundid) -->
+                        <!-- Option A: Timer -->
                         <div id="owner-schedule-timer-view" style="display: block; margin-bottom: 16px;">
-                            <label style="display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; font-weight: 700;">Mitmendal minutil või tunnil avaldada:</label>
+                            <label style="display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; font-weight: 700;">Publish after how many minutes or hours:</label>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
                                 <button type="button" class="btn-owner-timer-preset" data-minutes="1" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">1 min</button>
                                 <button type="button" class="btn-owner-timer-preset" data-minutes="5" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">5 min</button>
                                 <button type="button" class="btn-owner-timer-preset" data-minutes="10" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">10 min</button>
                                 <button type="button" class="btn-owner-timer-preset" data-minutes="30" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">30 min</button>
-                                <button type="button" class="btn-owner-timer-preset" data-minutes="60" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">1 tund</button>
+                                <button type="button" class="btn-owner-timer-preset" data-minutes="60" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">1 hour</button>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <input type="number" id="owner-schedule-timer-input" placeholder="Minutit..." min="1" value="10" style="flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1118; color: white; font-size: 0.88rem; outline: none;">
-                                <span style="font-size: 0.84rem; color: #94a3b8;">minutit pärast</span>
+                                <input type="number" id="owner-schedule-timer-input" placeholder="Minutes..." min="1" value="10" style="flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1118; color: white; font-size: 0.88rem; outline: none;">
+                                <span style="font-size: 0.84rem; color: #94a3b8;">minutes from now</span>
                             </div>
                         </div>
 
-                        <!-- Option B: Kellaaeg (nt 18:30) -->
+                        <!-- Option B: Exact Time -->
                         <div id="owner-schedule-clock-view" style="display: none; margin-bottom: 16px;">
-                            <label style="display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; font-weight: 700;">Täpne kellaaeg täna/homme (hh:mm):</label>
+                            <label style="display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; font-weight: 700;">Exact time today/tomorrow (hh:mm):</label>
                             <input type="time" id="owner-schedule-clock-input" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1118; color: white; font-size: 0.95rem; outline: none;">
                         </div>
 
                         <!-- Actions -->
                         <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px;">
-                            <button type="button" id="btn-owner-cancel-schedule-modal" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #cbd5e1; border-radius: 8px; padding: 8px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">Loobu</button>
-                            <button type="button" id="btn-owner-confirm-schedule" style="background: linear-gradient(135deg, #00f2fe, #0984e3); border: none; color: #0b1118; border-radius: 8px; padding: 8px 18px; font-size: 0.84rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(0,242,254,0.35);">Kinnita &amp; Ajasta</button>
+                            <button type="button" id="btn-owner-cancel-schedule-modal" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #cbd5e1; border-radius: 8px; padding: 8px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">Cancel</button>
+                            <button type="button" id="btn-owner-confirm-schedule" style="background: linear-gradient(135deg, #00f2fe, #0984e3); border: none; color: #0b1118; border-radius: 8px; padding: 8px 18px; font-size: 0.84rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(0,242,254,0.35);">Confirm &amp; Schedule</button>
                         </div>
                     </div>
                 </div>
@@ -2583,14 +2583,14 @@
             <!-- Active Database Players List -->
             <div id="owner-players-header-wrap" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <h3 style="color: #00f2fe; margin: 0; font-size: 1.05rem;">👥 Mängijad andmebaasis</h3>
-                    <span id="owner-players-count-badge" style="background: rgba(0, 242, 254, 0.15); color: #00f2fe; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">0 mängijat</span>
-                    <span id="owner-secret-reveal-timer-badge" style="display: none; background: rgba(46, 204, 113, 0.2); border: 1px solid #2ecc71; color: #2ecc71; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 800;">🔓 Koodid nähtaval: <strong id="owner-reveal-timer-val">10s</strong></span>
+                    <h3 style="color: #00f2fe; margin: 0; font-size: 1.05rem;">👥 Players in Database</h3>
+                    <span id="owner-players-count-badge" style="background: rgba(0, 242, 254, 0.15); color: #00f2fe; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">0 players</span>
+                    <span id="owner-secret-reveal-timer-badge" style="display: none; background: rgba(46, 204, 113, 0.2); border: 1px solid #2ecc71; color: #2ecc71; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 800;">🔓 Codes visible: <strong id="owner-reveal-timer-val">10s</strong></span>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
                     <!-- Secret button: click 5 times to trigger secret code modal/prompt -->
-                    <button type="button" id="btn-owner-secret-trigger" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #64748b; border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; cursor: pointer; transition: all 0.2s;" title="Salajane nupp">🔐</button>
-                    <button type="button" id="btn-owner-refresh-players" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: #00f2fe; border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">🔄 Värskenda</button>
+                    <button type="button" id="btn-owner-secret-trigger" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #64748b; border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; cursor: pointer; transition: all 0.2s;" title="Secret button">🔐</button>
+                    <button type="button" id="btn-owner-refresh-players" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: #00f2fe; border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">🔄 Refresh</button>
                 </div>
             </div>
 
@@ -2599,50 +2599,50 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <div style="font-weight: 800; font-size: 0.88rem; color: #d8b4fe; display: flex; align-items: center; gap: 6px;">
                         <span>🔐</span>
-                        <span>Sisesta turvakood (6776abc) paroolide ja koodide avamiseks:</span>
+                        <span>Enter security code (6776abc) to reveal passwords and codes:</span>
                     </div>
                     <button type="button" id="btn-owner-secret-close" style="background: none; border: none; color: #94a3b8; font-size: 1.1rem; cursor: pointer;">✕</button>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                    <input type="text" id="owner-secret-passcode-input" placeholder="Sisesta kood..." autocomplete="off" style="flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.5); background: #131920; color: #ffffff; font-weight: bold; font-family: monospace; outline: none;">
-                    <button type="button" id="btn-owner-secret-submit" style="padding: 8px 16px; background: linear-gradient(135deg, #a855f7, #8e44ad); border: none; border-radius: 8px; color: #ffffff; font-weight: 800; font-size: 0.85rem; cursor: pointer;">Ava (10s)</button>
+                    <input type="text" id="owner-secret-passcode-input" placeholder="Enter code..." autocomplete="off" style="flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.5); background: #131920; color: #ffffff; font-weight: bold; font-family: monospace; outline: none;">
+                    <button type="button" id="btn-owner-secret-submit" style="padding: 8px 16px; background: linear-gradient(135deg, #a855f7, #8e44ad); border: none; border-radius: 8px; color: #ffffff; font-weight: 800; font-size: 0.85rem; cursor: pointer;">Unlock (10s)</button>
                 </div>
                 <div id="owner-secret-passcode-status" style="margin-top: 6px; font-size: 0.8rem; font-weight: bold;"></div>
             </div>
 
             <div id="owner-players-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; background: #131920; border-radius: 10px; padding: 12px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 18px;">
-                <div style="text-align: center; color: #718093; padding: 18px;">Laen mängijaid andmebaasist...</div>
+                <div style="text-align: center; color: #718093; padding: 18px;">Loading players from database...</div>
             </div>
 
-            <!-- Banned Players Log (only in Bannimine mode) -->
+            <!-- Banned Players Log (only in Banning mode) -->
             <div id="owner-banned-section">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <h3 style="color: #ff4757; margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 6px;">
-                        <span>🚫</span> Bännitud mängijad (Andmebaasist kustutatud)
+                        <span>🚫</span> Banned Players (Deleted from Database)
                     </h3>
-                    <span id="owner-banned-count-badge" style="background: rgba(255, 71, 87, 0.15); color: #ff4757; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">0 bännitud</span>
+                    <span id="owner-banned-count-badge" style="background: rgba(255, 71, 87, 0.15); color: #ff4757; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: bold;">0 banned</span>
                 </div>
 
                 <div id="owner-banned-players-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto; background: #131920; border-radius: 10px; padding: 10px; border: 1px solid rgba(255,255,255,0.06);">
-                    <div style="text-align: center; color: #718093; padding: 16px; font-size: 0.85rem;">Ühtegi mängijat pole veel bännitud.</div>
+                    <div style="text-align: center; color: #718093; padding: 16px; font-size: 0.85rem;">No players have been banned yet.</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Owner Create/Edit Notice Modal (📢 Teavita Mängijaid) -->
+    <!-- Owner Create/Edit Notice Modal -->
     <div id="modal-owner-create-notice" class="modal-overlay" style="display: none; z-index: 100000;">
         <div class="modal-card" style="max-width: 580px; text-align: left; border-color: rgba(0, 242, 254, 0.5); background: linear-gradient(180deg, #182230 0%, #0d1218 100%);">
             <button class="modal-close" id="btn-close-owner-notice">&times;</button>
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
                 <span style="font-size: 1.8rem;">📢</span>
                 <div>
-                    <h2 style="margin: 0; color: #00f2fe; font-size: 1.45rem;">Saada Mängijatele Teavitus</h2>
-                    <span style="font-size: 0.8rem; color: #a4b0be;">Mäng: <strong id="owner-notice-target-game" style="color: #ffd32a;">Kõik mängud</strong></span>
+                    <h2 style="margin: 0; color: #00f2fe; font-size: 1.45rem;">Send Notice to Players</h2>
+                    <span style="font-size: 0.8rem; color: #a4b0be;">Game: <strong id="owner-notice-target-game" style="color: #ffd32a;">All Games</strong></span>
                 </div>
             </div>
             <p style="color: #cbd5e1; margin: 0 0 16px 0; font-size: 0.86rem; line-height: 1.45;">
-                Kui mängija liitub selle mänguga (või mis tahes mänguga), ilmub talle ekraanile ametlik hoiatusaken antud teksti ja seadistatud korduste arvuga.
+                When a player joins this game (or any game), an official popup notice will appear on their screen with the specified text and repeat count.
             </p>
 
             <input type="hidden" id="owner-notice-game-id-val" value="all">
@@ -2650,28 +2650,28 @@
             <div style="display: flex; flex-direction: column; gap: 14px;">
                 <div>
                     <label style="font-size: 0.82rem; color: #00f2fe; font-weight: 700; display: block; margin-bottom: 6px;">
-                        📌 Teavituse Pealkiri (inglise keeles):
+                        📌 Notice Title:
                     </label>
-                    <input type="text" id="owner-notice-title-input" value="Sorry. Update. Playard Game 2" placeholder="nt Sorry. Update. Playard Game 2" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid rgba(0,242,254,0.4); background: #131920; color: white; font-weight: bold; font-size: 0.95rem; box-sizing: border-box;">
+                    <input type="text" id="owner-notice-title-input" value="Sorry. Update. Playard Game 2" placeholder="e.g. Sorry. Update. Playard Game 2" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid rgba(0,242,254,0.4); background: #131920; color: white; font-weight: bold; font-size: 0.95rem; box-sizing: border-box;">
                 </div>
 
                 <div>
                     <label style="font-size: 0.82rem; color: #00f2fe; font-weight: 700; display: block; margin-bottom: 6px;">
-                        📝 Teavituse Kirjeldus / Seletus (inglise keeles):
+                        📝 Notice Description / Message:
                     </label>
                     <textarea id="owner-notice-desc-input" rows="4" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid rgba(0,242,254,0.4); background: #131920; color: #f1f2f6; font-size: 0.9rem; line-height: 1.45; resize: vertical; box-sizing: border-box;">We are deleting all games this Sunday at 14:00 UTC (16:00 Estonian time). We are making playing on phone/mobile much better and updating everything. We apologize. - Playard Game Team</textarea>
                 </div>
 
                 <div>
                     <label style="font-size: 0.82rem; color: #00f2fe; font-weight: 700; display: block; margin-bottom: 6px;">
-                        🔁 Mitu korda mängijale ilmub:
+                        🔁 How many times shown to player:
                     </label>
                     <select id="owner-notice-repeat-select" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid rgba(0,242,254,0.4); background: #131920; color: white; font-weight: 600; font-size: 0.92rem; box-sizing: border-box; cursor: pointer;">
-                        <option value="0" selected>Iga kord kui mängija liitub (0 = piiramatu / alati)</option>
-                        <option value="1">1 kord mängija kohta</option>
-                        <option value="2">2 korda mängija kohta</option>
-                        <option value="3">3 korda mängija kohta</option>
-                        <option value="5">5 korda mängija kohta</option>
+                        <option value="0" selected>Every time a player joins (0 = unlimited / always)</option>
+                        <option value="1">1 time per player</option>
+                        <option value="2">2 times per player</option>
+                        <option value="3">3 times per player</option>
+                        <option value="5">5 times per player</option>
                     </select>
                 </div>
 
@@ -2679,11 +2679,11 @@
 
                 <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
                     <button type="button" id="btn-cancel-owner-notice" style="padding: 10px 18px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; color: #cbd5e1; font-weight: 700; font-size: 0.9rem; cursor: pointer;">
-                        Loobu
+                        Cancel
                     </button>
                     <button type="button" id="btn-save-owner-notice" style="padding: 10px 22px; background: linear-gradient(135deg, #00f2fe, #0984e3); border: none; border-radius: 8px; color: #0b1118; font-weight: 900; font-size: 0.92rem; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0,242,254,0.4);">
                         <span>📢</span>
-                        <span>Aktiveeri Teavitus</span>
+                        <span>Activate Notice</span>
                     </button>
                 </div>
             </div>
@@ -2696,14 +2696,14 @@
             <button class="modal-close" id="btn-close-database-panel">&times;</button>
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
                 <span style="font-size: 1.8rem;">🗄️</span>
-                <h2 style="margin: 0; color: #0be881; font-size: 1.6rem;">Mängude Andmebaas</h2>
+                <h2 style="margin: 0; color: #0be881; font-size: 1.6rem;">Games Database</h2>
             </div>
             <p style="color: #a4b0be; margin: 0 0 18px 0; font-size: 0.9rem;">
-                Siin näed kõiki loodud mänge andmebaasis ja saad neid hallata / kustutada.
+                Here you can view all created games in the database and manage / delete them.
             </p>
 
             <div id="database-games-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto; background: #131920; border-radius: 10px; padding: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                <div style="text-align: center; color: #718093; padding: 20px;">Laen andmebaasist mänge...</div>
+                <div style="text-align: center; color: #718093; padding: 20px;">Loading games from database...</div>
             </div>
         </div>
     </div>
@@ -2782,7 +2782,7 @@
     <!-- Game Details & Preview Modal (Opens when clicking any game card) -->
     <div id="modal-game-preview" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(6, 10, 18, 0.88); backdrop-filter: blur(12px); z-index: 99990; justify-content: center; align-items: center; padding: 20px;">
         <div class="modal-card" style="max-width: 680px; width: 100%; background: linear-gradient(165deg, #131b26 0%, #0d131c 100%); border: 1.5px solid rgba(0, 242, 254, 0.35); border-radius: 22px; padding: 22px; text-align: left; position: relative; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(0, 242, 254, 0.15);">
-            <button class="modal-close" id="btn-close-game-preview" title="Sulge" style="position: absolute; top: 14px; right: 16px; z-index: 10; background: rgba(13, 19, 28, 0.85); border: 1px solid rgba(255,255,255,0.2); color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1;">&times;</button>
+            <button class="modal-close" id="btn-close-game-preview" title="Close" style="position: absolute; top: 14px; right: 16px; z-index: 10; background: rgba(13, 19, 28, 0.85); border: 1px solid rgba(255,255,255,0.2); color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1;">&times;</button>
 
             <!-- Large Game Image Banner -->
             <div id="game-preview-banner" style="width: 100%; height: 265px; border-radius: 16px; overflow: hidden; position: relative; margin-bottom: 18px; border: 1.5px solid rgba(255, 255, 255, 0.12); background: #090d16; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
@@ -2792,13 +2792,13 @@
 
             <!-- Game Title, Creator & Description -->
             <div style="margin-bottom: 16px;">
-                <h2 id="game-preview-title" style="margin: 0 0 6px 0; color: #ffffff; font-size: 1.65rem; font-weight: 900; letter-spacing: -0.3px;">🎮 Mängu Nimi</h2>
+                <h2 id="game-preview-title" style="margin: 0 0 6px 0; color: #ffffff; font-size: 1.65rem; font-weight: 900; letter-spacing: -0.3px;">🎮 Game Name</h2>
                 <div id="game-preview-creator-row" style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 0.9rem; color: #cbd5e1; font-weight: 700;">
-                    <span>👤 Mängu tegija:</span>
+                    <span>👤 Creator:</span>
                     <strong id="game-preview-creator" style="color: #00f2fe; font-weight: 900;">Playard Games</strong>
-                    <span id="game-preview-creator-verified" title="Ametlik Playard Games mäng" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #00f2fe; color: #071018; font-size: 0.72rem; font-weight: 900;">✔</span>
+                    <span id="game-preview-creator-verified" title="Official Playard Games title" style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #00f2fe; color: #071018; font-size: 0.72rem; font-weight: 900;">✔</span>
                 </div>
-                <p id="game-preview-description" style="margin: 0; color: #a4b0be; font-size: 0.95rem; line-height: 1.5;">Mängu kirjeldus...</p>
+                <p id="game-preview-description" style="margin: 0; color: #a4b0be; font-size: 0.95rem; line-height: 1.5;">Game description...</p>
             </div>
 
             <!-- Stats & Like Bar Below Large Image -->
@@ -2809,7 +2809,7 @@
                         <span>👍</span>
                         <span id="game-preview-likes-count">0</span>
                     </div>
-                    <span id="game-preview-like-label" style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">Like (Meeldib)</span>
+                    <span id="game-preview-like-label" style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">Like</span>
                 </button>
 
                 <!-- 2. Unique Players Played Count -->
@@ -2818,7 +2818,7 @@
                         <span>👥</span>
                         <span id="game-preview-unique-players">0</span>
                     </div>
-                    <span style="font-size: 0.75rem; font-weight: 800; color: #cbe9f7; line-height: 1.2;">Erinevat mängijat mänginud</span>
+                    <span style="font-size: 0.75rem; font-weight: 800; color: #cbe9f7; line-height: 1.2;">Unique players played</span>
                 </div>
 
                 <!-- 3. Currently Playing Players Count -->
@@ -2827,7 +2827,7 @@
                         <span>🟢</span>
                         <span id="game-preview-active-players">0</span>
                     </div>
-                    <span style="font-size: 0.75rem; font-weight: 800; color: #faecc0; line-height: 1.2;">Praegu mängimas</span>
+                    <span style="font-size: 0.75rem; font-weight: 800; color: #faecc0; line-height: 1.2;">Currently playing</span>
                 </div>
             </div>
 
@@ -2836,7 +2836,7 @@
             <!-- Play Button -->
             <button type="button" id="btn-game-preview-play" style="width: 100%; padding: 16px 24px; border-radius: 14px; border: none; background: linear-gradient(135deg, #0be881 0%, #00d2d3 100%); color: #071018; font-size: 1.25rem; font-weight: 900; letter-spacing: 0.8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 8px 25px rgba(11, 232, 129, 0.4); transition: transform 0.15s ease;">
                 <span style="font-size: 1.35rem;">▶️</span>
-                <span>PLAY / MÄNGI</span>
+                <span>PLAY</span>
             </button>
         </div>
     </div>

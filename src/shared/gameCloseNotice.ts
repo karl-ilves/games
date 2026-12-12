@@ -35,7 +35,7 @@ export const DEFAULT_SUNDAY_UPDATE_NOTICE: GameCloseNoticeConfig = {
     gameId: 'all',
     gameTitle: 'All Games (Playard Update 2.0)',
     title: 'Sorry. Update 2.0. Playard Game',
-    description: 'Update 2.0: Kõik teised mängud eemaldatakse! Alles jäävad ainult Ussimäng & 2D Breakout (ainult telefonis) ja Last Metro (ainult arvutis). Teeme mobiilikogemuse oluliselt kiiremaks ja mugavamaks. Vabandame ebameeldivuste pärast! - Playard Game Team',
+    description: 'Update 2.0: All other games are being removed! Only Snake & 2D Breakout (mobile only) and Last Metro (PC only) will remain. We are making the mobile experience much faster and smoother. Sorry for the inconvenience! - Playard Game Team',
     repeatCount: 0, // every time a player joins
     active: true,
     createdAt: 1731427200000,
@@ -48,9 +48,9 @@ export const DEFAULT_SUNDAY_UPDATE_NOTICE: GameCloseNoticeConfig = {
 export const LAST_METRO_PC_ONLY_NOTICE: GameCloseNoticeConfig = {
     id: 'notice_last_metro_pc_only',
     gameId: 'metro',
-    gameTitle: '🚇 LAST METRO (Viimane Metroo)',
-    title: '💻 Last Metro · Ainult Arvutis / PC Only',
-    description: 'Update 2.0: Last Metro jääb alles AINULT ARVUTIS! This game is exclusively for Computer (PC / Desktop) with keyboard & mouse. Telefonis seda mängida ei saa. - Playard Game Team',
+    gameTitle: '🚇 LAST METRO',
+    title: '💻 Last Metro · PC Only',
+    description: 'Update 2.0: Last Metro remains PC ONLY! This game is exclusively for Computer (PC / Desktop) with keyboard & mouse. It cannot be played on mobile phones. - Playard Game Team',
     repeatCount: 0,
     active: true,
     createdAt: 1731513600000,
@@ -78,9 +78,9 @@ export const FONEPLAY_PHONE_ONLY_NOTICE: GameCloseNoticeConfig = {
 export const MOBILE_ONLY_ARCADE_NOTICE: GameCloseNoticeConfig = {
     id: 'notice_mobile_only_arcade',
     gameId: 'snake_breakout',
-    gameTitle: '📱 Ainult Telefonis (Ussimäng & 2D Breakout)',
-    title: '📱 Ainult Telefonis / Mobile Only (Update 2.0)',
-    description: 'Update 2.0: Ussimäng ja 2D Breakout (Klotsipurustaja) jäävad alles ja neid saab mängida AINULT TELEFONIS! Exclusive to Phone & Tablet mobile devices with touch controls. Arvutis neid mängida ei saa. - Playard Game Team',
+    gameTitle: '📱 Mobile Only (Snake & 2D Breakout)',
+    title: '📱 Mobile Only (Update 2.0)',
+    description: 'Update 2.0: Snake and 2D Breakout will remain and can be played ONLY ON MOBILE! Exclusive to Phone & Tablet mobile devices with touch controls. They cannot be played on PC. - Playard Game Team',
     repeatCount: 0,
     active: true,
     createdAt: 1731513600000,
@@ -457,12 +457,12 @@ export function enforceDeviceGate(options: {
                 overlay.style.cssText = 'position:fixed;inset:0;background:rgba(7,24,18,0.96);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#ffffff;font-family:sans-serif;';
                 overlay.innerHTML = `
                     <div style="font-size:3.5rem;margin-bottom:12px;">📱 ${options.icon}</div>
-                    <h2 style="color:${accent};font-size:1.6rem;margin-bottom:8px;">AINULT TELEFONIS / PHONE ONLY</h2>
+                    <h2 style="color:${accent};font-size:1.6rem;margin-bottom:8px;">PHONE ONLY</h2>
                     <p style="max-width:440px;color:#cbd5e1;line-height:1.5;margin-bottom:20px;font-size:0.95rem;">
-                        ${escapeHtml(options.title)} on kohandatud spetsiaalselt puuteekraaniga telefonidele ja tahvlitele! Ava see mäng oma mobiiltelefonis!
+                        ${escapeHtml(options.title)} is designed specifically for touchscreen phones and tablets! Open this game on your mobile device!
                     </p>
                     <a href="${hubUrl}" style="padding:12px 24px;background:${accent};color:#0b1d19;font-weight:900;border-radius:10px;text-decoration:none;">
-                        ⬅️ Tagasi Hubi / Back to Hub
+                        ⬅️ Back to Hub
                     </a>
                 `;
                 document.body.appendChild(overlay);
@@ -480,12 +480,12 @@ export function enforceDeviceGate(options: {
                 overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.96);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#ffffff;font-family:sans-serif;';
                 overlay.innerHTML = `
                     <div style="font-size:3.5rem;margin-bottom:12px;">💻 ${options.icon}</div>
-                    <h2 style="color:${accent};font-size:1.6rem;margin-bottom:8px;">AINULT ARVUTIS / PC ONLY</h2>
+                    <h2 style="color:${accent};font-size:1.6rem;margin-bottom:8px;">PC ONLY</h2>
                     <p style="max-width:440px;color:#cbd5e1;line-height:1.5;margin-bottom:20px;font-size:0.95rem;">
-                        ${escapeHtml(options.title)} vajab klaviatuuri ja hiirega juhtimist ning 3D graafikat. Ava see mäng oma arvutis!
+                        ${escapeHtml(options.title)} requires keyboard and mouse controls and 3D graphics. Open this game on your computer!
                     </p>
                     <a href="${hubUrl}" style="padding:12px 24px;background:${accent};color:#0f172a;font-weight:900;border-radius:10px;text-decoration:none;">
-                        ⬅️ Tagasi Hubi / Back to Hub
+                        ⬅️ Back to Hub
                     </a>
                 `;
                 document.body.appendChild(overlay);

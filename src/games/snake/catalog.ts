@@ -91,7 +91,7 @@ export interface SnakeColorPreset {
 export const SNAKE_COLOR_PRESETS: SnakeColorPreset[] = [
     {
         id: 'green',
-        name: 'Roheline',
+        name: 'Green',
         emoji: '🟢',
         head: '#00e676',
         headGlow: 'rgba(0, 230, 118, 0.85)',
@@ -101,7 +101,7 @@ export const SNAKE_COLOR_PRESETS: SnakeColorPreset[] = [
     },
     {
         id: 'blue',
-        name: 'Sinine',
+        name: 'Blue',
         emoji: '🔵',
         head: '#00d2d3',
         headGlow: 'rgba(0, 210, 211, 0.85)',
@@ -111,7 +111,7 @@ export const SNAKE_COLOR_PRESETS: SnakeColorPreset[] = [
     },
     {
         id: 'red',
-        name: 'Punane',
+        name: 'Red',
         emoji: '🔴',
         head: '#ff4757',
         headGlow: 'rgba(255, 71, 87, 0.85)',
@@ -121,7 +121,7 @@ export const SNAKE_COLOR_PRESETS: SnakeColorPreset[] = [
     },
     {
         id: 'purple',
-        name: 'Lilla',
+        name: 'Purple',
         emoji: '🟣',
         head: '#c56cf0',
         headGlow: 'rgba(197, 108, 240, 0.85)',
@@ -131,7 +131,7 @@ export const SNAKE_COLOR_PRESETS: SnakeColorPreset[] = [
     },
     {
         id: 'yellow',
-        name: 'Kollane',
+        name: 'Yellow',
         emoji: '🟡',
         head: '#fffa65',
         headGlow: 'rgba(255, 250, 101, 0.85)',
@@ -141,7 +141,7 @@ export const SNAKE_COLOR_PRESETS: SnakeColorPreset[] = [
     },
     {
         id: 'cyan',
-        name: 'Tsüaan',
+        name: 'Cyan',
         emoji: '💎',
         head: '#18dcff',
         headGlow: 'rgba(24, 220, 255, 0.85)',
@@ -151,7 +151,7 @@ export const SNAKE_COLOR_PRESETS: SnakeColorPreset[] = [
     },
     {
         id: 'pink',
-        name: 'Roosa',
+        name: 'Pink',
         emoji: '🌸',
         head: '#ff9ff3',
         headGlow: 'rgba(255, 159, 243, 0.85)',
@@ -161,7 +161,7 @@ export const SNAKE_COLOR_PRESETS: SnakeColorPreset[] = [
     },
     {
         id: 'orange',
-        name: 'Oranž',
+        name: 'Orange',
         emoji: '🟠',
         head: '#ff9f43',
         headGlow: 'rgba(255, 159, 67, 0.85)',

@@ -114,9 +114,9 @@ export class PlayerCredentialsService {
     public activateRevealWithCode(enteredCode: string): { success: boolean; message: string } {
         const clean = (enteredCode || '').trim().toLowerCase();
         if (clean === '6776abc') {
-            return { success: false, message: '🔒 Koodide ja paroolide kuvamine on turvakaalutlustel keelatud (koode ei saa vaadata).' };
+            return { success: false, message: '🔒 Viewing codes and passwords is disabled for security reasons.' };
         }
-        return { success: false, message: '❌ Vale kood!' };
+        return { success: false, message: '❌ Wrong code!' };
     }
 }
 

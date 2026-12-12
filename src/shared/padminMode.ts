@@ -69,7 +69,7 @@ let cachedGames: GameRecord[] | null = null;
 let activePeriod: FilterPeriod = 'week'; // Default to week (7 viimast päeva)
 let activePAdminTab: PAdminTab = 'analytics'; // Default to Analüütika
 let currentServerStatus: ServerTrafficStatus = 'waiting'; // Praegu server käivitatud, Playard peal, ootab ülesannet
-let currentServerTaskDescription: string = 'Server on võrgus. Playard paigaldatud, ootab ülesannet.';
+let currentServerTaskDescription: string = 'Server is online. Playard installed, waiting for task.';
 let serverSessionTimer: any = null;
 
 export function isServersUnlocked(): boolean {
@@ -326,7 +326,7 @@ function buildDailyPoints(
 ): ChartDayPoint[] {
     const now = new Date();
     const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const monthNames = ['Jaan', 'Veebr', 'Märts', 'Apr', 'Mai', 'Juuni', 'Juuli', 'Aug', 'Sept', 'Okt', 'Nov', 'Dets'];
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     let numDays = 7;
     if (period === 'today') numDays = 1;
@@ -509,9 +509,9 @@ function renderPAdminDashboard(
     const totalGames = gamePoints.reduce((sum, p) => sum + p.count, 0);
 
     const periodSubtitles: { [k in FilterPeriod]: string } = {
-        today: 'Tänane päev (1 punkt)',
-        week: '7 viimast päeva (7 punkti)',
-        month: '30 viimast päeva (30 punkti)'
+        today: 'Today (1 point)',
+        week: 'Last 7 days (7 points)',
+        month: 'Last 30 days (30 points)'
     };
 
     // Owner panel updates data
@@ -543,11 +543,11 @@ function renderPAdminDashboard(
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             color: #0f172a;
         ">
-            <!-- Filter Bar: Täna, Nädal, Kuu -->
+            <!-- Filter Bar: Today, Week, Month -->
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; border-bottom: 1px solid #f1f5f9; padding-bottom: 18px;">
                 <div>
                     <h1 style="margin: 0; font-size: 1.4rem; font-weight: 900; letter-spacing: -0.4px; color: #0f172a;">
-                        Statistika ülevaade
+                        Statistics Overview
                     </h1>
                     <div style="font-size: 0.85rem; color: #64748b; margin-top: 3px;">
                         ${periodSubtitles[period]}
@@ -566,7 +566,7 @@ function renderPAdminDashboard(
                         background: ${period === 'today' ? '#ffffff' : 'transparent'};
                         color: ${period === 'today' ? '#0f172a' : '#64748b'};
                         box-shadow: ${period === 'today' ? '0 2px 8px rgba(0,0,0,0.08)' : 'none'};
-                    ">Täna</button>
+                    ">Today</button>
                     <button class="padmin-filter-btn" data-period="week" style="
                         padding: 8px 18px;
                         border: none;
@@ -578,7 +578,7 @@ function renderPAdminDashboard(
                         background: ${period === 'week' ? '#ffffff' : 'transparent'};
                         color: ${period === 'week' ? '#0f172a' : '#64748b'};
                         box-shadow: ${period === 'week' ? '0 2px 8px rgba(0,0,0,0.08)' : 'none'};
-                    ">Nädal</button>
+                    ">Week</button>
                     <button class="padmin-filter-btn" data-period="month" style="
                         padding: 8px 18px;
                         border: none;
@@ -590,14 +590,13 @@ function renderPAdminDashboard(
                         background: ${period === 'month' ? '#ffffff' : 'transparent'};
                         color: ${period === 'month' ? '#0f172a' : '#64748b'};
                         box-shadow: ${period === 'month' ? '0 2px 8px rgba(0,0,0,0.08)' : 'none'};
-                    ">Kuu</button>
+                    ">Month</button>
                 </div>
             </div>
 
-            <!-- Side-by-Side Charts (Kontod vs Mängud) -->
-            <!-- 3 Side-by-Side Charts (Kontod, Mängud ja E-mailid) -->
+            <!-- Side-by-Side Charts (Accounts, Games, and Emails) -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-                <!-- Chart 1: Uued kontod -->
+                <!-- Chart 1: New Accounts -->
                 <div id="padmin-accounts-card" style="
                     background: #f8fafc;
                     border: 1px solid #e2e8f0;
@@ -611,10 +610,10 @@ function renderPAdminDashboard(
                         <div>
                             <div style="font-size: 1rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
                                 <span>👤</span>
-                                <span>Uued kontod</span>
+                                <span>New Accounts</span>
                             </div>
                             <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">
-                                Liiguta hiir täpi kohale detailideks
+                                Hover over a dot for details
                             </div>
                         </div>
                         <div style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-weight: 900; font-size: 1.1rem; padding: 4px 14px; border-radius: 12px;">
@@ -627,7 +626,7 @@ function renderPAdminDashboard(
                     </div>
                 </div>
 
-                <!-- Chart 2: Uued mängud -->
+                <!-- Chart 2: New Games -->
                 <div id="padmin-games-card" style="
                     background: #f8fafc;
                     border: 1px solid #e2e8f0;
@@ -641,10 +640,10 @@ function renderPAdminDashboard(
                         <div>
                             <div style="font-size: 1rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
                                 <span>🎮</span>
-                                <span>Uued mängud</span>
+                                <span>New Games</span>
                             </div>
                             <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">
-                                Liiguta hiir täpi kohale detailideks
+                                Hover over a dot for details
                             </div>
                         </div>
                         <div style="background: #fdf2f8; border: 1px solid #fbcfe8; color: #be185d; font-weight: 900; font-size: 1.1rem; padding: 4px 14px; border-radius: 12px;">
@@ -657,7 +656,7 @@ function renderPAdminDashboard(
                     </div>
                 </div>
 
-                <!-- Chart 3: E-maili teavitused (EmailJS) -->
+                <!-- Chart 3: Email Notifications (EmailJS) -->
                 <div id="padmin-emails-card" style="
                     background: #f8fafc;
                     border: 1px solid #e2e8f0;
@@ -671,10 +670,10 @@ function renderPAdminDashboard(
                         <div>
                             <div style="font-size: 1rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
                                 <span>✉️</span>
-                                <span>E-maili teavitused</span>
+                                <span>Email Notifications</span>
                             </div>
                             <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">
-                                Liiguta hiir täpi kohale detailideks
+                                Hover over a dot for details
                             </div>
                         </div>
                         <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #059669; font-weight: 900; font-size: 1.1rem; padding: 4px 14px; border-radius: 12px;">
@@ -686,7 +685,7 @@ function renderPAdminDashboard(
                         ${renderSingleChartSvg(emailPoints, 'emails', '#10b981', '#34d399')}
                     </div>
 
-                    <!-- EmailJS saadetud sõnumite ja allesjäänud limiidi tabel/plokk -->
+                    <!-- EmailJS sent messages and remaining limit box -->
                     <div id="padmin-email-stats-box" style="
                         background: #ffffff;
                         border: 1px solid #e2e8f0;
@@ -699,13 +698,13 @@ function renderPAdminDashboard(
                     ">
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; text-align: center;">
-                                <div style="font-size: 0.68rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Saadetud sõnumid</div>
+                                <div style="font-size: 0.68rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Sent Messages</div>
                                 <div id="padmin-emails-sent-val" style="font-size: 1.15rem; font-weight: 900; color: #2563eb; margin-top: 1px;">
                                     ${emailStats.sentThisMonth}
                                 </div>
                             </div>
                             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 6px 8px; text-align: center;">
-                                <div style="font-size: 0.68rem; color: #15803d; font-weight: 700; text-transform: uppercase;">Saab veel saata</div>
+                                <div style="font-size: 0.68rem; color: #15803d; font-weight: 700; text-transform: uppercase;">Remaining</div>
                                 <div id="padmin-emails-remaining-val" style="font-size: 1.15rem; font-weight: 900; color: #16a34a; margin-top: 1px;">
                                     ${emailStats.remaining}
                                 </div>
@@ -715,7 +714,7 @@ function renderPAdminDashboard(
                         <!-- Progress Bar -->
                         <div style="display: flex; flex-direction: column; gap: 3px;">
                             <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: #64748b; font-weight: 600;">
-                                <span>Kasutatud: ${emailPercent}%</span>
+                                <span>Used: ${emailPercent}%</span>
                                 <span>${emailStats.sentThisMonth} / ${emailStats.limit}</span>
                             </div>
                             <div style="height: 6px; background: #f1f5f9; border-radius: 4px; overflow: hidden; border: 1px solid #e2e8f0;">
@@ -749,7 +748,7 @@ function renderPAdminDashboard(
                         <span style="font-weight: 900; font-size: 1.05rem; color: #0f172a;">${u.title}</span>
                         ${u.version ? `<span style="background: #e2e8f0; color: #475569; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;">${u.version}</span>` : ''}
                         <span style="background: ${isDraft ? '#ffedd5' : '#d1fae5'}; color: ${isDraft ? '#c2410c' : '#047857'}; font-size: 0.74rem; font-weight: 800; padding: 2px 10px; border-radius: 9999px;">
-                            ${isDraft ? '⏳ Tulevane (Staging)' : '🚀 Avaldatud'}
+                            ${isDraft ? '⏳ Upcoming (Staging)' : '🚀 Published'}
                         </span>
                     </div>
                     <div style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
@@ -757,11 +756,11 @@ function renderPAdminDashboard(
                     </div>
                 </div>
                 <div style="font-size: 0.9rem; color: #334155; line-height: 1.5; white-space: pre-wrap;">
-                    ${u.description || 'Kirjeldus puudub.'}
+                    ${u.description || 'No description.'}
                 </div>
                 ${u.projectTitle ? `
                     <div style="font-size: 0.78rem; color: #64748b; display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-                        <span>📦 Projekt:</span>
+                        <span>📦 Project:</span>
                         <strong style="color: #0f172a;">${u.projectTitle}</strong>
                     </div>
                 ` : ''}
@@ -776,8 +775,8 @@ function renderPAdminDashboard(
             projectId: p.id,
             projectTitle: p.title,
             title: `🎄 ${p.title}`,
-            description: p.description || `Kategooria: ${p.category || 'General'}. Staatus: ${p.isOpen ? 'Avatud' : 'Plaanis'}.`,
-            version: p.scheduledPublishLabel ? `Ajastatud (${p.scheduledPublishLabel})` : 'Plaanis',
+            description: p.description || `Category: ${p.category || 'General'}. Status: ${p.isOpen ? 'Open' : 'Planned'}.`,
+            version: p.scheduledPublishLabel ? `Scheduled (${p.scheduledPublishLabel})` : 'Planned',
             status: 'draft',
             createdAt: p.createdAt,
             author: 'Playard Owner'
@@ -808,19 +807,19 @@ function renderPAdminDashboard(
                 <div>
                     <h1 style="margin: 0; font-size: 1.4rem; font-weight: 900; letter-spacing: -0.4px; color: #0f172a; display: flex; align-items: center; gap: 8px;">
                         <span>🚀</span>
-                        <span>Playard Uuendused (Updates)</span>
+                        <span>Playard Updates</span>
                     </h1>
                     <div style="font-size: 0.85rem; color: #64748b; margin-top: 3px;">
-                        Kõik reaalajas Playard Owneri paneelis loodud ja avaldatud uuendused
+                        All updates created and published in real time in the Playard Owner panel
                     </div>
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 0.82rem; font-weight: 800; padding: 6px 14px; border-radius: 9999px;">
-                        ${publishedUpdates.length} avaldatud
+                        ${publishedUpdates.length} published
                     </div>
                     <div style="background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 0.82rem; font-weight: 800; padding: 6px 14px; border-radius: 9999px;">
-                        ${allFutureUpdates.length} tulevast
+                        ${allFutureUpdates.length} upcoming
                     </div>
                 </div>
             </div>
@@ -829,11 +828,11 @@ function renderPAdminDashboard(
             <div>
                 <div style="font-size: 1.1rem; font-weight: 900; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
                     <span>🔮</span>
-                    <span>Tulevased uuendused (${allFutureUpdates.length})</span>
+                    <span>Upcoming Updates (${allFutureUpdates.length})</span>
                 </div>
                 ${allFutureUpdates.length === 0 ? `
                     <div style="background: #f8fafc; border: 2px dashed #e2e8f0; border-radius: 14px; padding: 24px; text-align: center; color: #64748b; font-size: 0.9rem;">
-                        Praegu tulevasi uuendusi ei ole (kõik uuendused ja projektid ilmuvad otse Playard Owneri paneelist).
+                        No upcoming updates right now (all updates and projects appear directly from the Playard Owner panel).
                     </div>
                 ` : `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -846,11 +845,11 @@ function renderPAdminDashboard(
             <div>
                 <div style="font-size: 1.1rem; font-weight: 900; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
                     <span>✨</span>
-                    <span>Praegused uuendused (${publishedUpdates.length})</span>
+                    <span>Current Updates (${publishedUpdates.length})</span>
                 </div>
                 ${publishedUpdates.length === 0 ? `
                     <div style="background: #f8fafc; border: 2px dashed #e2e8f0; border-radius: 14px; padding: 24px; text-align: center; color: #64748b; font-size: 0.9rem;">
-                        Ühtegi avaldatud uuendust pole veel lisatud.
+                        No published updates have been added yet.
                     </div>
                 ` : `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -874,21 +873,21 @@ function renderPAdminDashboard(
                     <div>
                         <div style="font-size: 1.15rem; font-weight: 900; color: #0f172a; display: flex; align-items: center; gap: 8px;">
                             <span>✍️</span>
-                            <span>Lisa Uuendus</span>
+                            <span>Add Update</span>
                         </div>
                         <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">
-                            Kirjuta uuenduse nimi ja kirjeldus. Saatmisel tehakse tekst automaatselt veatuks ja saadetakse Owneri paneeli!
+                            Write the update title and description. When submitted, the text is automatically polished and sent to the Owner panel!
                         </div>
                     </div>
                     <span style="background: #e0e7ff; color: #4338ca; font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 9999px;">
-                        Automaatne õigekirja viimistlus ✨
+                        Automatic Spelling Polish ✨
                     </span>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                     <div>
-                        <label style="font-size: 0.8rem; font-weight: 800; color: #334155; display: block; margin-bottom: 6px;">Uuenduse nimi / pealkiri:</label>
-                        <input type="text" id="padmin-update-title-input" placeholder="nt Jõulu uuendus, uued autod ja sujuv mängimine..." style="
+                        <label style="font-size: 0.8rem; font-weight: 800; color: #334155; display: block; margin-bottom: 6px;">Update name / title:</label>
+                        <input type="text" id="padmin-update-title-input" placeholder="e.g. Holiday update, new cars, and smooth gameplay..." style="
                             width: 100%;
                             box-sizing: border-box;
                             padding: 12px 16px;
@@ -904,8 +903,8 @@ function renderPAdminDashboard(
                     </div>
 
                     <div>
-                        <label style="font-size: 0.8rem; font-weight: 800; color: #334155; display: block; margin-bottom: 6px;">Uuenduse kirjeldus:</label>
-                        <textarea id="padmin-update-desc-input" placeholder="Kirjuta siia, mis uues versioonis lisandub või muutub..." rows="4" style="
+                        <label style="font-size: 0.8rem; font-weight: 800; color: #334155; display: block; margin-bottom: 6px;">Update description:</label>
+                        <textarea id="padmin-update-desc-input" placeholder="Write here what is added or changed in the new version..." rows="4" style="
                             width: 100%;
                             box-sizing: border-box;
                             padding: 12px 16px;
@@ -939,7 +938,7 @@ function renderPAdminDashboard(
                             transition: transform 0.15s, box-shadow 0.15s;
                         ">
                             <span>🚀</span>
-                            <span>Saada</span>
+                            <span>Send</span>
                         </button>
                     </div>
                 </div>
@@ -995,19 +994,19 @@ function renderPAdminDashboard(
 
             <div style="text-align: center;">
                 <h2 style="margin: 0; font-size: 1.4rem; font-weight: 900; letter-spacing: -0.3px; color: #0f172a;">
-                    Serverite Turvaline Juurdepääs
+                    Secure Server Access
                 </h2>
                 <p style="margin: 6px 0 0; font-size: 0.88rem; color: #64748b; line-height: 1.4;">
-                    Sisesta turvaparool serverite infrastruktuuri ja juhtpaneeli vaatamiseks. Sessioon kestab <strong>2 minutit</strong>.
+                    Enter the security password to view the server infrastructure and control panel. Session lasts <strong>2 minutes</strong>.
                 </p>
             </div>
 
             <div style="width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 8px;">
                 <label style="font-size: 0.82rem; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.5px;">
-                    Serveri Parool
+                    Server Password
                 </label>
                 <div style="position: relative; width: 100%;">
-                    <input type="password" id="padmin-servers-password-input" placeholder="Sisesta parool..." style="
+                    <input type="password" id="padmin-servers-password-input" placeholder="Enter password..." style="
                         width: 100%;
                         padding: 13px 44px 13px 16px;
                         background: #f8fafc;
@@ -1034,7 +1033,7 @@ function renderPAdminDashboard(
                     ">👁️</button>
                 </div>
                 <div id="padmin-servers-auth-error" style="display: none; color: #ef4444; font-size: 0.82rem; font-weight: 800; margin-top: 2px;">
-                    ❌ Vale parool! Kontrolli ja proovi uuesti.
+                    ❌ Wrong password! Check and try again.
                 </div>
             </div>
 
@@ -1051,7 +1050,7 @@ function renderPAdminDashboard(
                     cursor: pointer;
                     transition: all 0.15s;
                 ">
-                    Tühista
+                    Cancel
                 </button>
                 <button type="button" id="btn-padmin-servers-submit" style="
                     flex: 2;
@@ -1071,7 +1070,7 @@ function renderPAdminDashboard(
                     gap: 8px;
                 ">
                     <span>🔓</span>
-                    <span>Ava Serverid</span>
+                    <span>Unlock Servers</span>
                 </button>
             </div>
         </div>
@@ -1111,7 +1110,7 @@ function renderPAdminDashboard(
                 font-weight: 700;
                 color: #475569;
             ">
-                <span>⏱️ Sessioon: <strong id="padmin-servers-timer-text" style="color: #2563eb;">${remainDisplay}</strong></span>
+                <span>⏱️ Session: <strong id="padmin-servers-timer-text" style="color: #2563eb;">${remainDisplay}</strong></span>
                 <span style="color: #cbd5e1;">|</span>
                 <button type="button" id="btn-padmin-servers-lock-now" style="
                     background: none;
@@ -1125,16 +1124,16 @@ function renderPAdminDashboard(
                     align-items: center;
                     gap: 4px;
                 ">
-                    <span>🔒</span> <span>Lukusta kohe</span>
+                    <span>🔒</span> <span>Lock Now</span>
                 </button>
             </div>
 
             <div style="text-align: center;">
                 <h1 style="margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.4px; color: #0f172a;">
-                    Playardi Serverid
+                    Playard Servers
                 </h1>
                 <div style="font-size: 0.88rem; color: #64748b; margin-top: 4px;">
-                    Kodu- ja tootmisserverite infrastruktuur
+                    Home and production server infrastructure
                 </div>
             </div>
 
@@ -1152,7 +1151,7 @@ function renderPAdminDashboard(
                 font-weight: 800;
                 color: #334155;
             ">
-                <span>🤝</span> <span>Playard Cluster Tiim: Server 1 &amp; Server 2 (Aktiivsed &amp; Ühendatud)</span>
+                <span>🤝</span> <span>Playard Cluster Team: Server 1 &amp; Server 2 (Active &amp; Connected)</span>
             </div>
 
             <div id="padmin-server-image-container" style="
@@ -1206,7 +1205,7 @@ function renderPAdminDashboard(
                         ">
                             <!-- Punane tuli -->
                             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
-                                <div id="padmin-led-red" title="${currentServerStatus === 'offline' ? 'Punane: Ei tööta' : (currentServerStatus === 'waiting' ? 'Punane: Ootab ülesannet' : 'Punane: Väljas')}" style="
+                                <div id="padmin-led-red" title="${currentServerStatus === 'offline' ? 'Red: Offline' : (currentServerStatus === 'waiting' ? 'Red: Waiting for task' : 'Red: Off')}" style="
                                     width: 22px;
                                     height: 22px;
                                     border-radius: 50%;
@@ -1216,12 +1215,12 @@ function renderPAdminDashboard(
                                     opacity: ${currentServerStatus === 'offline' || currentServerStatus === 'waiting' ? '1' : '0.25'};
                                     transition: all 0.3s ease;
                                 "></div>
-                                <span style="font-size: 0.65rem; font-weight: 800; color: ${currentServerStatus === 'offline' ? '#f87171' : (currentServerStatus === 'waiting' ? '#fca5a5' : '#64748b')};">PUNANE</span>
+                                <span style="font-size: 0.65rem; font-weight: 800; color: ${currentServerStatus === 'offline' ? '#f87171' : (currentServerStatus === 'waiting' ? '#fca5a5' : '#64748b')};">RED</span>
                             </div>
 
                             <!-- Roheline tuli -->
                             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
-                                <div id="padmin-led-green" title="${currentServerStatus === 'busy' ? 'Roheline: Teeb midagi' : (currentServerStatus === 'waiting' ? 'Roheline: Ootab ülesannet' : 'Roheline: Väljas')}" style="
+                                <div id="padmin-led-green" title="${currentServerStatus === 'busy' ? 'Green: Busy' : (currentServerStatus === 'waiting' ? 'Green: Waiting for task' : 'Green: Off')}" style="
                                     width: 22px;
                                     height: 22px;
                                     border-radius: 50%;
@@ -1231,7 +1230,7 @@ function renderPAdminDashboard(
                                     opacity: ${currentServerStatus === 'busy' || currentServerStatus === 'waiting' ? '1' : '0.25'};
                                     transition: all 0.3s ease;
                                 "></div>
-                                <span style="font-size: 0.65rem; font-weight: 800; color: ${currentServerStatus === 'busy' ? '#4ade80' : (currentServerStatus === 'waiting' ? '#86efac' : '#64748b')};">ROHELINE</span>
+                                <span style="font-size: 0.65rem; font-weight: 800; color: ${currentServerStatus === 'busy' ? '#4ade80' : (currentServerStatus === 'waiting' ? '#86efac' : '#64748b')};">GREEN</span>
                             </div>
 
                             <!-- Foor staatus otse foori all -->
@@ -1250,7 +1249,7 @@ function renderPAdminDashboard(
                                     : 'background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4);'
                                 }
                             ">
-                                ${currentServerStatus === 'offline' ? 'Ei tööta' : (currentServerStatus === 'waiting' ? 'Ootab' : 'Töötab')}
+                                ${currentServerStatus === 'offline' ? 'Offline' : (currentServerStatus === 'waiting' ? 'Waiting' : 'Working')}
                             </div>
                         </div>
                     </div>
@@ -1289,7 +1288,7 @@ function renderPAdminDashboard(
                         ">
                             <span style="font-size: 2rem;">🍓</span>
                             <span>RPi 3B • Server 2</span>
-                            <span style="font-size: 0.75rem; font-weight: 600; opacity: 0.9;">SSH Mesh • Tiimi partner</span>
+                            <span style="font-size: 0.75rem; font-weight: 600; opacity: 0.9;">SSH Mesh • Team Partner</span>
                         </div>
 
                         <!-- Tuled kõrval Server 2 (Valgusfoor) -->
@@ -1316,7 +1315,7 @@ function renderPAdminDashboard(
                                     opacity: ${currentServerStatus === 'offline' || currentServerStatus === 'waiting' ? '1' : '0.25'};
                                     transition: all 0.3s ease;
                                 "></div>
-                                <span style="font-size: 0.65rem; font-weight: 800; color: ${currentServerStatus === 'offline' ? '#f87171' : (currentServerStatus === 'waiting' ? '#fca5a5' : '#64748b')};">PUNANE</span>
+                                <span style="font-size: 0.65rem; font-weight: 800; color: ${currentServerStatus === 'offline' ? '#f87171' : (currentServerStatus === 'waiting' ? '#fca5a5' : '#64748b')};">RED</span>
                             </div>
 
                             <!-- Roheline tuli -->
@@ -1331,7 +1330,7 @@ function renderPAdminDashboard(
                                     opacity: ${currentServerStatus === 'busy' || currentServerStatus === 'waiting' ? '1' : '0.25'};
                                     transition: all 0.3s ease;
                                 "></div>
-                                <span style="font-size: 0.65rem; font-weight: 800; color: ${currentServerStatus === 'busy' ? '#4ade80' : (currentServerStatus === 'waiting' ? '#86efac' : '#64748b')};">ROHELINE</span>
+                                <span style="font-size: 0.65rem; font-weight: 800; color: ${currentServerStatus === 'busy' ? '#4ade80' : (currentServerStatus === 'waiting' ? '#86efac' : '#64748b')};">GREEN</span>
                             </div>
 
                             <!-- Foor staatus otse foori all -->
@@ -1350,7 +1349,7 @@ function renderPAdminDashboard(
                                     : 'background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4);'
                                 }
                             ">
-                                ${currentServerStatus === 'offline' ? 'Ei tööta' : (currentServerStatus === 'waiting' ? 'Ootab' : 'Töötab')}
+                                ${currentServerStatus === 'offline' ? 'Offline' : (currentServerStatus === 'waiting' ? 'Waiting' : 'Working')}
                             </div>
                         </div>
                     </div>
@@ -1417,7 +1416,7 @@ function renderPAdminDashboard(
                     background: ${currentTab === 'analytics' ? '#111827' : 'transparent'};
                     color: ${currentTab === 'analytics' ? '#ffffff' : '#64748b'};
                     box-shadow: ${currentTab === 'analytics' ? '0 2px 8px rgba(0,0,0,0.15)' : 'none'};
-                ">📊 Analüütika</button>
+                ">📊 Analytics</button>
                 <button class="padmin-tab-btn" data-tab="updates" style="
                     padding: 8px 22px;
                     border: none;
@@ -1490,25 +1489,25 @@ function renderPAdminDashboard(
                 const other = group.getAttribute('data-other') || '0';
 
                 if (chart === 'accounts') {
-                    let genderLine = `👦 Poisid: <strong>${boys}</strong> &nbsp;|&nbsp; 👧 Tüdrukud: <strong>${girls}</strong>`;
+                    let genderLine = `👦 Boys: <strong>${boys}</strong> &nbsp;|&nbsp; 👧 Girls: <strong>${girls}</strong>`;
                     if (parseInt(other, 10) > 0) {
-                        genderLine += ` &nbsp;|&nbsp; ❓ Määramata: <strong>${other}</strong>`;
+                        genderLine += ` &nbsp;|&nbsp; ❓ Unspecified: <strong>${other}</strong>`;
                     }
                     tooltip.innerHTML = `
                         <div style="font-weight: 800; font-size: 0.85rem; margin-bottom: 4px; color: #93c5fd;">📅 ${label}</div>
-                        <div style="font-size: 0.82rem; margin-bottom: 3px;">👤 Tehtud kontosid: <strong style="color: #ffffff; font-size: 0.95rem;">${count}</strong></div>
+                        <div style="font-size: 0.82rem; margin-bottom: 3px;">👤 Accounts created: <strong style="color: #ffffff; font-size: 0.95rem;">${count}</strong></div>
                         <div style="font-size: 0.76rem; color: #cbd5e1;">${genderLine}</div>
                     `;
                 } else if (chart === 'emails') {
                     tooltip.innerHTML = `
                         <div style="font-weight: 800; font-size: 0.85rem; margin-bottom: 4px; color: #6ee7b7;">📅 ${label}</div>
-                        <div style="font-size: 0.82rem; margin-bottom: 3px;">✉️ Saadetud e-kirju: <strong style="color: #ffffff; font-size: 0.95rem;">${count}</strong></div>
-                        <div style="font-size: 0.76rem; color: #cbd5e1;">EmailJS limiit: 200 tk / kuus</div>
+                        <div style="font-size: 0.82rem; margin-bottom: 3px;">✉️ Emails sent: <strong style="color: #ffffff; font-size: 0.95rem;">${count}</strong></div>
+                        <div style="font-size: 0.76rem; color: #cbd5e1;">EmailJS limit: 200 / month</div>
                     `;
                 } else {
                     tooltip.innerHTML = `
                         <div style="font-weight: 800; font-size: 0.85rem; margin-bottom: 4px; color: #f472b6;">📅 ${label}</div>
-                        <div style="font-size: 0.82rem;">🎮 Tehtud mänge: <strong style="color: #ffffff; font-size: 0.95rem;">${count}</strong></div>
+                        <div style="font-size: 0.82rem;">🎮 Games created: <strong style="color: #ffffff; font-size: 0.95rem;">${count}</strong></div>
                     `;
                 }
 
@@ -1546,7 +1545,7 @@ function renderPAdminDashboard(
             const rawDesc = descInput?.value.trim() || '';
 
             if (!rawTitle) {
-                alert('Palun sisesta uuenduse pealkiri!');
+                alert('Please enter an update title!');
                 titleInput?.focus();
                 return;
             }
@@ -1588,10 +1587,10 @@ function renderPAdminDashboard(
                     <div style="font-size: 2.2rem; line-height: 1;">⏳</div>
                     <div>
                         <div style="font-size: 1.15rem; font-weight: 900; color: #0f172a;" id="padmin-timeline-status-text">
-                            Teeme teksti veatuks &amp; saadame...
+                            Polishing text &amp; sending...
                         </div>
                         <div style="font-size: 0.85rem; color: #64748b; margin-top: 4px;" id="padmin-timeline-subtext">
-                            Kontrollin grammatikat ja sünkroniseerin Owneri paneeliga
+                            Checking grammar and syncing with Owner panel
                         </div>
                     </div>
 
@@ -1616,7 +1615,7 @@ function renderPAdminDashboard(
 
                     <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; color: #64748b;">
                         <span id="padmin-timeline-percent">0%</span>
-                        <span id="padmin-timeline-countdown">Aega jäänud: 2.5s</span>
+                        <span id="padmin-timeline-countdown">Time left: 2.5s</span>
                     </div>
                 </div>
             `;
@@ -1636,10 +1635,10 @@ function renderPAdminDashboard(
 
                 if (bar) bar.style.width = `${percent}%`;
                 if (percentEl) percentEl.textContent = `${percent}%`;
-                if (countdownEl) countdownEl.textContent = `Aega jäänud: ${remainSec}s`;
+                if (countdownEl) countdownEl.textContent = `Time left: ${remainSec}s`;
 
                 if (progress >= 0.5 && statusTextEl) {
-                    statusTextEl.textContent = '✨ Viimistlen teksti ja salvestan Owneri paneeli...';
+                    statusTextEl.textContent = '✨ Polishing text and saving to Owner panel...';
                 }
 
                 if (progress >= 1) {
@@ -1661,7 +1660,7 @@ function renderPAdminDashboard(
                     });
 
                     if (statusTextEl) {
-                        statusTextEl.textContent = '✅ Edukalt saadetud Owneri paneeli!';
+                        statusTextEl.textContent = '✅ Successfully sent to Owner panel!';
                         statusTextEl.style.color = '#10b981';
                     }
 
@@ -1708,7 +1707,7 @@ function renderPAdminDashboard(
                 const entered = pwdInput?.value.trim() || '';
                 if (!entered) {
                     if (errorEl) {
-                        errorEl.textContent = '❌ Palun sisesta parool!';
+                        errorEl.textContent = '❌ Please enter a password!';
                         errorEl.style.display = 'block';
                     }
                     pwdInput?.focus();
@@ -1718,7 +1717,7 @@ function renderPAdminDashboard(
                 if (submitBtn) {
                     submitBtn.disabled = true;
                     submitBtn.style.opacity = '0.7';
-                    submitBtn.innerHTML = `<span>⏳</span> <span>Kontrollin...</span>`;
+                    submitBtn.innerHTML = `<span>⏳</span> <span>Checking...</span>`;
                 }
 
                 // Kontrollime nii andmebaasist (Supabase) kui ka vaikeväärtusest
@@ -1736,10 +1735,10 @@ function renderPAdminDashboard(
                     if (submitBtn) {
                         submitBtn.disabled = false;
                         submitBtn.style.opacity = '1';
-                        submitBtn.innerHTML = `<span>🔓</span> <span>Ava Serverid</span>`;
+                        submitBtn.innerHTML = `<span>🔓</span> <span>Unlock Servers</span>`;
                     }
                     if (errorEl) {
-                        errorEl.textContent = '❌ Vale parool! Kontrolli ja proovi uuesti.';
+                        errorEl.textContent = '❌ Wrong password! Check and try again.';
                         errorEl.style.display = 'block';
                     }
                     if (pwdInput) {

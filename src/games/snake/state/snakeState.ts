@@ -16,7 +16,7 @@ export class SnakeState {
     public applesEaten2: number = 0;
     public growthPending2: number = 0;
     public isGameOver2: boolean = false;
-    public player2Name: string = 'Sõber';
+    public player2Name: string = 'Friend';
 
     public serverId: string = 'server_1';
     public serverNumber: number = 1;
@@ -86,7 +86,7 @@ export class SnakeState {
 
         // Initialize Player 2 snake (if multiplayer)
         if (mode === 'multiplayer') {
-            this.player2Name = player2Name || 'Sõber';
+            this.player2Name = player2Name || 'Friend';
             this.score2 = 0;
             this.applesEaten2 = 0;
             this.growthPending2 = 0;

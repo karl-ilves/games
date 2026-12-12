@@ -83,10 +83,10 @@ export class MetroWorld extends MetroBase {
             bCtx.fillStyle = '#ffd32a';
             bCtx.font = 'bold 26px monospace';
             bCtx.textAlign = 'center';
-            bCtx.fillText('🚇 VIIMANE METROO', 256, 45);
+            bCtx.fillText(this.lang === 'et' ? '🚇 VIIMANE METROO' : '🚇 LAST METRO', 256, 45);
             bCtx.fillStyle = '#00f2fe';
             bCtx.font = 'bold 22px monospace';
-            bCtx.fillText('23:45 · SAABUB KOHE', 256, 90);
+            bCtx.fillText(this.lang === 'et' ? '23:45 · SAABUB KOHE' : '23:45 · ARRIVING NOW', 256, 90);
         }
         const boardTex = new THREE.CanvasTexture(boardCanvas);
         const boardMesh = new THREE.Mesh(
@@ -501,7 +501,7 @@ export class MetroWorld extends MetroBase {
                 sCtx.fillText('✨ GOLDEN SHOP ✨', 256, 58);
                 sCtx.fillStyle = '#ffffff';
                 sCtx.font = 'bold 20px sans-serif';
-                sCtx.fillText('VAGUN 100 CHECKPOINT', 256, 96);
+                sCtx.fillText(this.lang === 'et' ? 'VAGUN 100 CHECKPOINT' : 'CARRIAGE 100 CHECKPOINT', 256, 96);
             }
             const signTex = new THREE.CanvasTexture(signCanvas);
             const signMesh = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.7, 0.05), new THREE.MeshBasicMaterial({ map: signTex }));
@@ -874,7 +874,9 @@ export class MetroWorld extends MetroBase {
                 ctx.fillText(isEt ? 'Rong sõidab tundmatusse suunda...' : 'Train speeding into unknown...', 512, 210);
             } else if (index === 94) {
                 // Alien / mystery glyphs
-                const glyphs = ['⍾ KESK', '⍝ SÜGAV', '⍲ TSOON', '⍿ VÄRAV', '⎔ KULD 100'];
+                const glyphs = isEt
+                    ? ['⍾ KESK', '⍝ SÜGAV', '⍲ TSOON', '⍿ VÄRAV', '⎔ KULD 100']
+                    : ['⍾ CORE', '⍝ DEEP', '⍲ ZONE', '⍿ GATE', '⎔ GOLD 100'];
                 glyphs.forEach((gl, gIdx) => {
                     const x = 90 + gIdx * 210;
                     ctx.fillStyle = '#c084fc';
@@ -887,15 +889,21 @@ export class MetroWorld extends MetroBase {
                 });
                 ctx.fillStyle = '#e879f9';
                 ctx.font = 'bold 18px monospace';
-                ctx.fillText('⚡ ⍾ ⍝ ⍲ ⍿ ⎔ · ANOMAALIA TASE: MAXIMAALNE · ⎔ ⍿ ⍲ ⍝ ⍾', 512, 225);
+                ctx.fillText(
+                    isEt
+                        ? '⚡ ⍾ ⍝ ⍲ ⍿ ⎔ · ANOMAALIA TASE: MAXIMAALNE · ⎔ ⍿ ⍲ ⍝ ⍾'
+                        : '⚡ ⍾ ⍝ ⍲ ⍿ ⎔ · ANOMALY LEVEL: MAXIMUM · ⎔ ⍿ ⍲ ⍝ ⍾',
+                    512,
+                    225
+                );
             } else {
                 // Standard Realistic Subway Line Key Milestones (0 -> 20 -> 50 -> 80 -> 100)
                 const milestones = [
-                    { num: 0, labelEt: 'KESKJAAM', labelEn: 'CENTRAL', sub: '23:45' },
-                    { num: 20, labelEt: 'VAGUN 20', labelEn: 'CARRIAGE 20', sub: 'Vari / Shadow' },
-                    { num: 50, labelEt: 'VAGUN 50', labelEn: 'CARRIAGE 50', sub: 'Tõde / Truth' },
-                    { num: 80, labelEt: 'VAGUN 80', labelEn: 'CARRIAGE 80', sub: 'Peakaart' },
-                    { num: 100, labelEt: 'KULDNE TERMINAL 100 ⭐', labelEn: 'GOLDEN TERMINAL 100 ⭐', sub: 'Checkpoint & Pood' }
+                    { num: 0, labelEt: 'KESKJAAM', labelEn: 'CENTRAL', subEt: '23:45', subEn: '23:45' },
+                    { num: 20, labelEt: 'VAGUN 20', labelEn: 'CARRIAGE 20', subEt: 'Vari', subEn: 'Shadow' },
+                    { num: 50, labelEt: 'VAGUN 50', labelEn: 'CARRIAGE 50', subEt: 'Tõde', subEn: 'Truth' },
+                    { num: 80, labelEt: 'VAGUN 80', labelEn: 'CARRIAGE 80', subEt: 'Peakaart', subEn: 'Master Map' },
+                    { num: 100, labelEt: 'KULDNE TERMINAL 100 ⭐', labelEn: 'GOLDEN TERMINAL 100 ⭐', subEt: 'Checkpoint & Pood', subEn: 'Checkpoint & Shop' }
                 ];
 
                 milestones.forEach((m, mIdx) => {
@@ -931,7 +939,7 @@ export class MetroWorld extends MetroBase {
                     // Subtitle / Milestone description
                     ctx.fillStyle = isCurrent ? '#fbbf24' : (isPassed ? '#6ee7b7' : '#64748b');
                     ctx.font = '13px "Segoe UI", Arial, sans-serif';
-                    ctx.fillText(m.sub, x, lineY + 36);
+                    ctx.fillText(isEt ? m.subEt : m.subEn, x, lineY + 36);
                 });
 
                 // Footer Status Message

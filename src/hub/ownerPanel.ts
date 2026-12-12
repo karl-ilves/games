@@ -191,7 +191,7 @@ export async function banPlayerFromPlayard(target: {
     if (!rawUsername && !rawEmail && !rawUserId) {
         return {
             success: false,
-            message: 'Palun sisesta mängija kasutajanimi, e-post või ID!',
+            message: 'Please enter a player username, email, or ID!',
             deletedTables: [],
             removedLocalKeysCount: 0
         };
@@ -205,7 +205,7 @@ export async function banPlayerFromPlayard(target: {
     ) {
         return {
             success: false,
-            message: '👑 Playard Ownerit ei saa bännida!',
+            message: '👑 Playard Owner cannot be banned!',
             deletedTables: [],
             removedLocalKeysCount: 0
         };
@@ -605,7 +605,7 @@ export async function banPlayerFromPlayard(target: {
 
     return {
         success: true,
-        message: `🔨 Mängija "${primaryUsername}" on Playardist bännitud ja KÕIK tema read (${deletedTables.length} tabelist) on andmebaasist kustutatud!`,
+        message: `🔨 Player "${primaryUsername}" has been banned from Playard and ALL their rows (from ${deletedTables.length} tables) have been deleted from the database!`,
         deletedTables,
         removedLocalKeysCount
     };
@@ -833,7 +833,7 @@ export function renderOwnerReportsList(): void {
 
     const reports = getPlayerReports();
     if (reports.length === 0) {
-        listEl.innerHTML = '<div style="text-align: center; color: #718093; padding: 18px; font-size: 0.88rem;">Ühtegi raportit pole veel esitatud.</div>';
+        listEl.innerHTML = '<div style="text-align: center; color: #718093; padding: 18px; font-size: 0.88rem;">No reports have been submitted yet.</div>';
         return;
     }
 
@@ -860,15 +860,15 @@ export function renderOwnerReportsList(): void {
                 </div>
                 ${rep.details ? `<div style="font-size: 0.82rem; color: #cbd5e1; background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 6px; border-left: 2px solid #ff4757;">"${rep.details}"</div>` : ''}
                 <div style="font-size: 0.72rem; color: #718093;">
-                    Raporteeris: <strong style="color: #cbd5e1;">${rep.reporter}</strong> kell ${dateStr}
+                    Reported by: <strong style="color: #cbd5e1;">${rep.reporter}</strong> at ${dateStr}
                 </div>
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
                 <button type="button" class="btn-owner-ban-reported" data-target="${rep.targetPlayer}" data-reason="${rep.reason}" style="padding: 7px 12px; background: linear-gradient(135deg, #ff4757, #c0392b); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: white; font-weight: 800; font-size: 0.78rem; cursor: pointer; display: flex; align-items: center; gap: 4px; box-shadow: 0 2px 8px rgba(255, 71, 87, 0.35);">
                     <span>🔨</span>
-                    <span>Banni</span>
+                    <span>Ban</span>
                 </button>
-                <button type="button" class="btn-owner-dismiss-report" data-id="${rep.id}" style="padding: 7px 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; color: #cbd5e1; font-weight: 700; font-size: 0.78rem; cursor: pointer;" title="Kustuta raport">
+                <button type="button" class="btn-owner-dismiss-report" data-id="${rep.id}" style="padding: 7px 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; color: #cbd5e1; font-weight: 700; font-size: 0.78rem; cursor: pointer;" title="Delete report">
                     ✕
                 </button>
             </div>
@@ -934,7 +934,7 @@ export function getPlayerYards(username: string, userId?: string): number {
 export async function givePlayerPlaybux(
     username: string,
     amount: number,
-    reason: string = 'Playard Owner Kingitus'
+    reason: string = 'Playard Owner Gift'
 ): Promise<{ success: boolean; message: string; newBalance?: number }> {
     const prof = getCurrentUserProfile();
     const isTestEnv = typeof window !== 'undefined' && (Boolean((window as any).__PLAYARD_TEST_MODE__) || Boolean(navigator.webdriver));
@@ -942,7 +942,7 @@ export async function givePlayerPlaybux(
     if (!isOwner) {
         return {
             success: false,
-            message: '❌ Ainult Playard Owner saab PlayBuxe anda!'
+            message: '❌ Only the Playard Owner can give PlayBux!'
         };
     }
 
@@ -950,7 +950,7 @@ export async function givePlayerPlaybux(
     if (!cleanUser) {
         return {
             success: false,
-            message: 'Palun sisesta mängija kasutajanimi!'
+            message: 'Please enter a player username!'
         };
     }
 
@@ -958,7 +958,7 @@ export async function givePlayerPlaybux(
     if (isNaN(numAmount) || numAmount <= 0) {
         return {
             success: false,
-            message: 'Palun sisesta korrektne positiivne summa!'
+            message: 'Please enter a valid positive amount!'
         };
     }
 
@@ -971,7 +971,7 @@ export async function givePlayerPlaybux(
 
     return {
         success: res.success,
-        message: res.success ? `💎 Edukalt lisatud +${numAmount.toLocaleString()} PlayBuxi mängijale @${cleanUser}!` : res.message,
+        message: res.success ? `💎 Successfully added +${numAmount.toLocaleString()} PlayBux to @${cleanUser}!` : res.message,
         newBalance: res.targetYards
     };
 }
@@ -1129,18 +1129,18 @@ export function renderOwnerServersList(filterQuery: string = '') {
     const totalPlayers = allServers.reduce((sum, s) => sum + (s.players ? s.players.length : 0), 0);
 
     if (badge) badge.textContent = `${onlyActive ? totalActiveServers : allServers.length}`;
-    if (totalServersEl) totalServersEl.textContent = onlyActive ? `${totalActiveServers} aktiivset serverit` : `${allServers.length} serverit`;
-    if (totalPlayersEl) totalPlayersEl.textContent = `${totalPlayers} mängijat`;
+    if (totalServersEl) totalServersEl.textContent = onlyActive ? `${totalActiveServers} active servers` : `${allServers.length} servers`;
+    if (totalPlayersEl) totalPlayersEl.textContent = `${totalPlayers} players`;
 
     if (filtered.length === 0) {
         if (onlyActive && allServers.length > 0 && !cleanFilter) {
             container.innerHTML = `
                 <div style="text-align: center; color: #94a3b8; padding: 32px 20px; background: rgba(0, 242, 254, 0.04); border: 1.5px dashed rgba(0, 242, 254, 0.25); border-radius: 12px;">
                     <div style="font-size: 2.2rem; margin-bottom: 8px;">🎮💤</div>
-                    <p style="margin: 0 0 6px 0; font-size: 1rem; font-weight: 800; color: #ffffff;">Hetkel pole üheski serveris aktiivseid mängijaid</p>
-                    <p style="margin: 0; font-size: 0.8rem; color: #64748b;">Kõik ${allServers.length} serverit on tühjad. Serverid ilmuvad siia automaatselt kohe, kui mõni mängija liitub!</p>
+                    <p style="margin: 0 0 6px 0; font-size: 1rem; font-weight: 800; color: #ffffff;">No active players in any server right now</p>
+                    <p style="margin: 0; font-size: 0.8rem; color: #64748b;">All ${allServers.length} servers are empty. Servers will appear here automatically as soon as a player joins!</p>
                     <button type="button" id="btn-owner-servers-show-all-empty" style="margin-top: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #cbd5e1; border-radius: 8px; padding: 7px 14px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">
-                        👀 Näita ka tühje ootavaid servereid (${allServers.length})
+                        👀 Show empty waiting servers too (${allServers.length})
                     </button>
                 </div>
             `;
@@ -1155,7 +1155,7 @@ export function renderOwnerServersList(filterQuery: string = '') {
 
         container.innerHTML = `
             <div style="text-align: center; color: #718093; padding: 24px; background: rgba(255, 255, 255, 0.02); border-radius: 8px;">
-                <p style="margin: 0; font-size: 0.95rem; font-weight: bold;">Ühtegi serverit ei leitud otsinguga "${filterQuery}".</p>
+                <p style="margin: 0; font-size: 0.95rem; font-weight: bold;">No servers found matching "${filterQuery}".</p>
             </div>
         `;
         return;
@@ -1188,10 +1188,10 @@ export function renderOwnerServersList(filterQuery: string = '') {
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 0.78rem; color: #a4b0be; background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 6px;">
-                            👥 Kokku mängus: <strong style="color: #00f2fe;">${gameTotalPlayers}</strong>
+                            👥 Total in-game: <strong style="color: #00f2fe;">${gameTotalPlayers}</strong>
                         </span>
                         <button type="button" class="btn-owner-create-server" data-game="${gameId}" style="background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.4); color: #00f2fe; border-radius: 6px; padding: 5px 10px; font-size: 0.76rem; font-weight: 800; cursor: pointer;">
-                            ➕ Tee uus server
+                            ➕ Create new server
                         </button>
                     </div>
                 </div>
@@ -1202,7 +1202,7 @@ export function renderOwnerServersList(filterQuery: string = '') {
                         const isFull = s.players.length >= s.maxPlayers;
                         const fillPercent = Math.min(100, Math.round((s.players.length / s.maxPlayers) * 100));
                         const statusColor = isFull ? '#ff4757' : (fillPercent >= 70 ? '#ffa502' : '#2ecc71');
-                        const statusText = isFull ? `🔴 TÄIS (${s.players.length}/${s.maxPlayers}) -> Uus server loodud` : `🟢 AKTIIVNE (${s.players.length}/${s.maxPlayers} mängijat)`;
+                        const statusText = isFull ? `🔴 FULL (${s.players.length}/${s.maxPlayers}) -> New server created` : `🟢 ACTIVE (${s.players.length}/${s.maxPlayers} players)`;
 
                         return `
                             <div class="owner-server-item" data-server-id="${s.id}" data-game-id="${s.gameId}" style="background: #111822; border: 1px solid ${isFull ? 'rgba(255, 71, 87, 0.4)' : 'rgba(255,255,255,0.08)'}; border-radius: 10px; padding: 12px; transition: border-color 0.2s;">
@@ -1226,8 +1226,8 @@ export function renderOwnerServersList(filterQuery: string = '') {
 
                                 <!-- Players in this server -->
                                 <div style="margin-bottom: 10px;">
-                                    <div style="font-size: 0.72rem; color: #8899a6; font-weight: 700; margin-bottom: 4px;">Mängijad serveris:</div>
-                                    ${s.players.length === 0 ? '<div style="font-size: 0.74rem; color: #64748b; font-style: italic;">Server on tühi (ootab mängijaid)</div>' : `
+                                    <div style="font-size: 0.72rem; color: #8899a6; font-weight: 700; margin-bottom: 4px;">Players in server:</div>
+                                    ${s.players.length === 0 ? '<div style="font-size: 0.74rem; color: #64748b; font-style: italic;">Server is empty (waiting for players)</div>' : `
                                         <div style="display: flex; flex-wrap: wrap; gap: 6px;">
                                             ${s.players.map(p => `
                                                 <div style="display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 3px 8px; font-size: 0.74rem; color: #cbd5e1;">
@@ -1243,14 +1243,14 @@ export function renderOwnerServersList(filterQuery: string = '') {
                                 <!-- Action Buttons -->
                                 <div style="display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 8px;">
                                     <button type="button" class="btn-owner-join-server" data-url="${s.gameUrl}" style="background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; color: #0b1118; border-radius: 6px; padding: 5px 12px; font-size: 0.76rem; font-weight: 900; cursor: pointer;">
-                                        🚀 Liitu serveriga
+                                        🚀 Join Server
                                     </button>
                                     <button type="button" class="btn-owner-restart-server" data-id="${s.id}" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255,255,255,0.2); color: #cbd5e1; border-radius: 6px; padding: 5px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
-                                        🔄 Taaskäivita
+                                        🔄 Restart
                                     </button>
                                     ${s.isCustom ? `
                                         <button type="button" class="btn-owner-close-server" data-id="${s.id}" style="background: rgba(255, 71, 87, 0.15); border: 1px solid rgba(255, 71, 87, 0.35); color: #ff6b81; border-radius: 6px; padding: 5px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
-                                            🛑 Sulge
+                                            🛑 Close
                                         </button>
                                     ` : ''}
                                 </div>
@@ -1280,7 +1280,7 @@ export function renderOwnerServersList(filterQuery: string = '') {
             const btnEl = e.currentTarget as HTMLElement;
             const sid = btnEl.getAttribute('data-id');
             if (sid) {
-                btnEl.textContent = '⏳ Taaskäivitan...';
+                btnEl.textContent = '⏳ Restarting...';
                 serverManager.restartServer(sid);
                 setTimeout(() => {
                     renderOwnerServersList((document.getElementById('owner-servers-search-input') as HTMLInputElement)?.value || '');
@@ -1379,7 +1379,7 @@ export async function renderOwnerCloseGamesList(searchQuery: string = '') {
     const noticeBadge = document.getElementById('owner-active-notices-badge');
     if (!container) return;
 
-    container.innerHTML = '<div style="text-align: center; color: #718093; padding: 24px;">Laen mänge...</div>';
+    container.innerHTML = '<div style="text-align: center; color: #718093; padding: 24px;">Loading games...</div>';
 
     const allGames = await fetchAllClosableGames();
     const cleanQ = searchQuery.trim().toLowerCase();
@@ -1392,14 +1392,14 @@ export async function renderOwnerCloseGamesList(searchQuery: string = '') {
           )
         : allGames;
 
-    if (countBadge) countBadge.textContent = `${filtered.length} mängu`;
+    if (countBadge) countBadge.textContent = `${filtered.length} games`;
     const notices = getGameCloseNotices().filter(n => n.active);
-    if (noticeBadge) noticeBadge.textContent = `${notices.length} aktiivset teadet`;
+    if (noticeBadge) noticeBadge.textContent = `${notices.length} active notices`;
 
     if (filtered.length === 0) {
         container.innerHTML = `
             <div style="text-align: center; color: #94a3b8; padding: 24px; background: rgba(255,255,255,0.02); border-radius: 8px;">
-                Ühtegi mängu ei leitud otsinguga "${searchQuery}".
+                No games found matching "${searchQuery}".
             </div>
         `;
         return;
@@ -1430,14 +1430,14 @@ export async function renderOwnerCloseGamesList(searchQuery: string = '') {
 
         const creatorFormatted = game.isOwnerGame ? '👑 Playard Owner ✔' : `@${game.creator}`;
         const typeBadge = game.isOwnerGame
-            ? '<span style="background: rgba(255, 211, 42, 0.18); color: #ffd32a; border: 1px solid rgba(255,211,42,0.45); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">👑 Owneri Mäng</span>'
+            ? '<span style="background: rgba(255, 211, 42, 0.18); color: #ffd32a; border: 1px solid rgba(255,211,42,0.45); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">👑 Owner Game</span>'
             : (game.isOfficial
-                ? '<span style="background: rgba(0, 242, 254, 0.15); color: #00f2fe; border: 1px solid rgba(0,242,254,0.4); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">⭐ Ametlik Mäng</span>'
-                : '<span style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46,204,113,0.4); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">👥 Kommuuni Mäng</span>');
+                ? '<span style="background: rgba(0, 242, 254, 0.15); color: #00f2fe; border: 1px solid rgba(0,242,254,0.4); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">⭐ Official Game</span>'
+                : '<span style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46,204,113,0.4); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">👥 Community Game</span>');
 
         const statusTag = isDeleted
-            ? '<span style="background: rgba(255, 71, 87, 0.2); color: #ff6b81; border: 1px solid #ff4757; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">🛑 Kustutatud / Suletud</span>'
-            : '<span style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46,204,113,0.35); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">🟢 Avatud</span>';
+            ? '<span style="background: rgba(255, 71, 87, 0.2); color: #ff6b81; border: 1px solid #ff4757; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">🛑 Deleted / Closed</span>'
+            : '<span style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46,204,113,0.35); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">🟢 Open</span>';
 
         card.innerHTML = `
             <div style="flex: 1; min-width: 220px; text-align: left;">
@@ -1448,12 +1448,12 @@ export async function renderOwnerCloseGamesList(searchQuery: string = '') {
                     ${statusTag}
                 </div>
                 <div style="font-size: 0.78rem; color: #a4b0be; margin-bottom: 4px;">
-                    Looja: <strong style="color: ${game.isOwnerGame ? '#ffd32a' : '#00f2fe'};">${creatorFormatted}</strong>
-                    &nbsp;·&nbsp; Kategooria: <span style="color: #cbd5e1;">${game.category}</span>
+                    Creator: <strong style="color: ${game.isOwnerGame ? '#ffd32a' : '#00f2fe'};">${creatorFormatted}</strong>
+                    &nbsp;·&nbsp; Category: <span style="color: #cbd5e1;">${game.category}</span>
                     &nbsp;·&nbsp; ID: <code style="color: #64748b; font-size: 0.72rem;">${game.id}</code>
                 </div>
                 <div style="font-size: 0.8rem; color: #cbd5e1; max-width: 500px; line-height: 1.4;">
-                    ${game.description || 'Kirjeldus puudub.'}
+                    ${game.description || 'No description.'}
                 </div>
             </div>
 
@@ -1473,7 +1473,7 @@ export async function renderOwnerCloseGamesList(searchQuery: string = '') {
                     box-shadow: 0 4px 12px rgba(0, 242, 254, 0.35);
                 ">
                     <span>📢</span>
-                    <span>Teavita</span>
+                    <span>Notify</span>
                 </button>
 
                 <button type="button" class="btn-owner-game-delete" data-id="${game.id}" data-title="${game.title.replace(/"/g, '&quot;')}" style="
@@ -1491,7 +1491,7 @@ export async function renderOwnerCloseGamesList(searchQuery: string = '') {
                     box-shadow: 0 4px 12px rgba(255, 71, 87, 0.35);
                 ">
                     <span>🗑️</span>
-                    <span>Kustuta</span>
+                    <span>Delete</span>
                 </button>
             </div>
         `;
@@ -1516,14 +1516,14 @@ export async function renderOwnerCloseGamesList(searchQuery: string = '') {
             const gid = btnEl.getAttribute('data-id') || '';
             const gtitle = btnEl.getAttribute('data-title') || 'Game';
 
-            if (confirm(`KUSTUTA MÄNG: Kas oled kindel, et soovid mängu "${gtitle}" sulgeda ja kustutada? Seda näevad kõik mängijad.`)) {
+            if (confirm(`DELETE GAME: Are you sure you want to close and delete the game "${gtitle}"? All players will see this.`)) {
                 await yardService.deleteCreatedGame(gid);
                 yardService.addDeletedGameId(gid);
                 serverManager.closeGameServers(gid);
 
                 const statusEl = document.getElementById('owner-closegames-status');
                 if (statusEl) {
-                    statusEl.textContent = `✅ Mäng "${gtitle}" on edukalt suletud ja kustutatud!`;
+                    statusEl.textContent = `✅ Game "${gtitle}" has been successfully closed and deleted!`;
                     statusEl.style.color = '#2ecc71';
                 }
 
@@ -1554,8 +1554,8 @@ export function renderOwnerUpdatesView(): void {
     const pubCount = allUpdates.filter(u => u.status === 'published').length;
     const draftCount = allUpdates.filter(u => u.status === 'draft').length;
 
-    if (publishedBadge) publishedBadge.textContent = `${pubCount} avaldatud`;
-    if (draftBadge) draftBadge.textContent = `${draftCount} ootel (Staging)`;
+    if (publishedBadge) publishedBadge.textContent = `${pubCount} published`;
+    if (draftBadge) draftBadge.textContent = `${draftCount} pending (Staging)`;
     if (totalCountBadge) totalCountBadge.textContent = String(allUpdates.length);
 
     // 0. Render Custom Categories Pills
@@ -1564,7 +1564,7 @@ export function renderOwnerUpdatesView(): void {
     if (categoriesContainer) {
         categoriesContainer.innerHTML = '';
         if (customCategories.length === 0) {
-            categoriesContainer.innerHTML = '<span style="font-size: 0.78rem; color: #718093; font-style: italic;">Sul pole veel ühtegi kategooriat lisatud. Sisesta nimi ja vajuta "+ Lisa"!</span>';
+            categoriesContainer.innerHTML = '<span style="font-size: 0.78rem; color: #718093; font-style: italic;">You have not added any categories yet. Enter a name and click "+ Add"!</span>';
         } else {
             customCategories.forEach(cat => {
                 const catPill = document.createElement('span');
@@ -1576,7 +1576,7 @@ export function renderOwnerUpdatesView(): void {
             categoriesContainer.querySelectorAll('.btn-owner-del-category').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const cname = (e.currentTarget as HTMLElement).getAttribute('data-cat') || '';
-                    if (cname && confirm(`Kas soovid kindlasti kategooria "${cname}" kustutada?`)) {
+                    if (cname && confirm(`Are you sure you want to delete the category "${cname}"?`)) {
                         deletePlayardCategory(cname);
                         renderOwnerUpdatesView();
                     }
@@ -1589,7 +1589,7 @@ export function renderOwnerUpdatesView(): void {
     if (pillsContainer) {
         pillsContainer.innerHTML = '';
         if (allProjects.length === 0) {
-            pillsContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 20px; font-size: 0.85rem; font-style: italic; width: 100%; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 8px;">Kõik olemasolevad projektid on eemaldatud. Klõpsa "+ Lisa Uus Projekt", et luua oma esimene projekt!</div>';
+            pillsContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 20px; font-size: 0.85rem; font-style: italic; width: 100%; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 8px;">All existing projects have been removed. Click "+ Add New Project" to create your first project!</div>';
         } else {
         allProjects.forEach(proj => {
             const card = document.createElement('div');
@@ -1612,12 +1612,12 @@ export function renderOwnerUpdatesView(): void {
                 transition: all 0.2s ease;
             `;
 
-            const catText = proj.category ? `Kategooria: <span style="color: #cbd5e1;">${proj.category}</span> · ` : '';
+            const catText = proj.category ? `Category: <span style="color: #cbd5e1;">${proj.category}</span> · ` : '';
 
                 // Kontrollime ajastuse olekut
                 const hasSchedule = proj.scheduledPublishAt && proj.scheduledPublishAt > Date.now();
                 const scheduleBadge = hasSchedule
-                    ? `<span style="background: rgba(255, 211, 42, 0.18); color: #ffd32a; border: 1px solid rgba(255,211,42,0.4); padding: 4px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;">⏱️ Ajastatud: ${proj.scheduledPublishLabel || 'peagi'} <button type="button" class="btn-owner-cancel-time" data-id="${proj.id}" style="background: transparent; border: none; color: #ff6b81; cursor: pointer; padding: 0 2px; font-weight: bold;" title="Tühista ajastus">✕</button></span>`
+                    ? `<span style="background: rgba(255, 211, 42, 0.18); color: #ffd32a; border: 1px solid rgba(255,211,42,0.4); padding: 4px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;">⏱️ Scheduled: ${proj.scheduledPublishLabel || 'soon'} <button type="button" class="btn-owner-cancel-time" data-id="${proj.id}" style="background: transparent; border: none; color: #ff6b81; cursor: pointer; padding: 0 2px; font-weight: bold;" title="Cancel schedule">✕</button></span>`
                     : '';
 
                 card.innerHTML = `
@@ -1628,7 +1628,7 @@ export function renderOwnerUpdatesView(): void {
                                 ${proj.title}
                             </div>
                             <div style="font-size: 0.76rem; color: #8899a6; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px;">
-                                ${catText}<span>Uuendusi: <strong style="color: #ffd32a;">${projectUpdates.length}</strong> (${draftCount} ootel)</span>
+                                ${catText}<span>Updates: <strong style="color: #ffd32a;">${projectUpdates.length}</strong> (${draftCount} pending)</span>
                                 ${scheduleBadge}
                             </div>
                         </div>
@@ -1688,7 +1688,7 @@ export function renderOwnerUpdatesView(): void {
                             gap: 6px;
                         ">
                             <span>${isOpen ? '🔓' : '🔒'}</span>
-                            <span>${isOpen ? 'AVATUD' : 'SULETUD'}</span>
+                            <span>${isOpen ? 'OPEN' : 'CLOSED'}</span>
                         </button>
 
                         <!-- Kustuta Projekt Nupp -->
@@ -1704,9 +1704,9 @@ export function renderOwnerUpdatesView(): void {
                             display: flex;
                             align-items: center;
                             gap: 4px;
-                        " title="Kustuta see projekt">
+                        " title="Delete this project">
                             <span>🗑️</span>
-                            <span>Kustuta</span>
+                            <span>Delete</span>
                         </button>
                     </div>
                 `;
@@ -1752,17 +1752,17 @@ export function renderOwnerUpdatesView(): void {
                     const pid = (e.currentTarget as HTMLElement).getAttribute('data-id') || '';
                     if (pid) {
                         const targetProj = allProjects.find(p => p.id === pid);
-                        const projName = targetProj ? targetProj.title : 'selle projekti';
+                        const projName = targetProj ? targetProj.title : 'this project';
                         
                         // Enne avaldamist küsib kinnitust: "Oled kindel?"
-                        if (!confirm(`Oled kindel, et soovid avaldada projekti "${projName}" uuendused avalikuks?`)) {
+                        if (!confirm(`Are you sure you want to publish the updates for "${projName}" publicly?`)) {
                             return;
                         }
 
                         const pubCount = publishPlayardProjectUpdates(pid);
                         const statusMsg = document.getElementById('owner-updates-status-msg');
                         if (statusMsg) {
-                            statusMsg.textContent = `🚀 Projekti "${projName}" uuendused avaldati avalikuks (${pubCount} uut avaldatud)!`;
+                            statusMsg.textContent = `🚀 Updates for "${projName}" were published publicly (${pubCount} new published)!`;
                             statusMsg.style.color = '#2ecc71';
                             setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 3500);
                         }
@@ -1776,8 +1776,8 @@ export function renderOwnerUpdatesView(): void {
                     const pid = (e.currentTarget as HTMLElement).getAttribute('data-id') || '';
                     if (pid) {
                         const targetProj = allProjects.find(p => p.id === pid);
-                        const projName = targetProj ? targetProj.title : 'selle projekti';
-                        if (confirm(`Kas soovid kindlasti projekti "${projName}" ja selle kirje eemaldada?`)) {
+                        const projName = targetProj ? targetProj.title : 'this project';
+                        if (confirm(`Are you sure you want to remove project "${projName}" and its record?`)) {
                             deletePlayardProject(pid);
                             renderOwnerUpdatesView();
                         }
@@ -1799,7 +1799,7 @@ export function renderOwnerUpdatesView(): void {
     if (padminIncomingList) {
         padminIncomingList.innerHTML = '';
         if (padminUpdates.length === 0) {
-            padminIncomingList.innerHTML = '<div style="text-align: center; color: #718093; padding: 16px; font-size: 0.82rem; font-style: italic; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 8px;">Ühtegi PAdmini saadetud uuendust pole veel laekunud.</div>';
+            padminIncomingList.innerHTML = '<div style="text-align: center; color: #718093; padding: 16px; font-size: 0.82rem; font-style: italic; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 8px;">No updates from PAdmin have arrived yet.</div>';
         } else {
             padminUpdates.forEach(upd => {
                 const card = document.createElement('div');
@@ -1825,23 +1825,23 @@ export function renderOwnerUpdatesView(): void {
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
                             <strong style="color: #ffffff; font-size: 0.95rem;">${upd.title}</strong>
                             <span style="background: ${isPub ? 'rgba(46, 204, 113, 0.15)' : 'rgba(255, 211, 42, 0.15)'}; color: ${isPub ? '#2ecc71' : '#ffd32a'}; font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;">
-                                ${isPub ? '🟢 Avaldatud' : '🟡 Ootel (PAdminilt)'}
+                                ${isPub ? '🟢 Published' : '🟡 Pending (from PAdmin)'}
                             </span>
                         </div>
                         <div style="font-size: 0.78rem; color: #8899a6; margin-bottom: 4px;">
-                            👤 Saatja: <strong style="color: #38bdf8;">${upd.author}</strong> · 📅 ${dateStr}
+                            👤 Sender: <strong style="color: #38bdf8;">${upd.author}</strong> · 📅 ${dateStr}
                         </div>
                         <div style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.45; white-space: pre-wrap;">
-                            ${upd.description || 'Kirjeldus puudub.'}
+                            ${upd.description || 'No description.'}
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px; align-items: center;">
                         ${!isPub ? `
                             <button type="button" class="btn-owner-padmin-publish" data-id="${upd.id}" style="background: #2ecc71; border: none; color: #0b1118; border-radius: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 900; cursor: pointer; box-shadow: 0 2px 8px rgba(46,204,113,0.3);">
-                                🚀 Avalda
+                                🚀 Publish
                             </button>
                         ` : ''}
-                        <button type="button" class="btn-owner-padmin-delete" data-id="${upd.id}" style="background: rgba(255, 71, 87, 0.15); border: 1px solid rgba(255, 71, 87, 0.35); color: #ff6b81; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Kustuta see uuendus">
+                        <button type="button" class="btn-owner-padmin-delete" data-id="${upd.id}" style="background: rgba(255, 71, 87, 0.15); border: 1px solid rgba(255, 71, 87, 0.35); color: #ff6b81; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Delete this update">
                             🗑️
                         </button>
                     </div>
@@ -1863,7 +1863,7 @@ export function renderOwnerUpdatesView(): void {
             padminIncomingList.querySelectorAll('.btn-owner-padmin-delete').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const uid = (e.currentTarget as HTMLElement).getAttribute('data-id') || '';
-                    if (uid && confirm('Kas soovid kindlasti selle PAdmini saadetud uuenduse kustutada?')) {
+                    if (uid && confirm('Are you sure you want to delete this update sent by PAdmin?')) {
                         deletePlayardUpdate(uid);
                         renderOwnerUpdatesView();
                     }
@@ -1876,11 +1876,11 @@ export function renderOwnerUpdatesView(): void {
     if (projectSelect) {
         const currentVal = projectSelect.value;
         const activeOpen = getActiveOpenProject();
-        projectSelect.innerHTML = '<option value="global">🌐 Üldine Playard (Kõik mängud / Platvorm)</option>';
+        projectSelect.innerHTML = '<option value="global">🌐 General Playard (All Games / Platform)</option>';
         allProjects.forEach(proj => {
             const opt = document.createElement('option');
             opt.value = proj.id;
-            opt.textContent = `${proj.isOpen ? '🟢 [AVATUD] ' : ''}📁 ${proj.title} (${proj.category})`;
+            opt.textContent = `${proj.isOpen ? '🟢 [OPEN] ' : ''}📁 ${proj.title} (${proj.category})`;
             projectSelect.appendChild(opt);
         });
         if (activeOpen) {
@@ -1910,12 +1910,12 @@ export function renderOwnerUpdatesView(): void {
     listContainer.innerHTML = '';
 
     if (allUpdates.length === 0) {
-        listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 24px; font-size: 0.9rem; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 8px;">Kõik olemasolevad uuendused on eemaldatud! Klõpsa "+ Lisa Uuendus", et luua uus uuendus.</div>';
+        listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 24px; font-size: 0.9rem; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 8px;">All existing updates have been removed! Click "+ Add Update" to create a new update.</div>';
         return;
     }
 
     if (filteredUpdates.length === 0) {
-        listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 24px; font-size: 0.9rem;">Kõik uuendused on avaldatud (nimekirjas ootel uuendusi pole)! Vajuta Enter uue lisamiseks.</div>';
+        listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 24px; font-size: 0.9rem;">All updates have been published (no pending updates in list)! Press Enter to add a new one.</div>';
         return;
     }
 
@@ -1935,14 +1935,14 @@ export function renderOwnerUpdatesView(): void {
         `;
 
         const statusTag = isPub
-            ? '<span style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46,204,113,0.35); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">🟢 Avaldatud (Live)</span>'
-            : '<span style="background: rgba(255, 211, 42, 0.15); color: #ffd32a; border: 1px solid rgba(255,211,42,0.35); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">🟡 Ootel (Staging)</span>';
+            ? '<span style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46,204,113,0.35); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">🟢 Published (Live)</span>'
+            : '<span style="background: rgba(255, 211, 42, 0.15); color: #ffd32a; border: 1px solid rgba(255,211,42,0.35); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">🟡 Pending (Staging)</span>';
 
         const actionBtns = isPub
-            ? `<button type="button" class="btn-owner-delete-update" data-id="${update.id}" style="background: rgba(255,71,87,0.15); border: 1px solid rgba(255,71,87,0.35); color: #ff6b81; border-radius: 6px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">🗑️ Kustuta</button>`
+            ? `<button type="button" class="btn-owner-delete-update" data-id="${update.id}" style="background: rgba(255,71,87,0.15); border: 1px solid rgba(255,71,87,0.35); color: #ff6b81; border-radius: 6px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">🗑️ Delete</button>`
             : `
                 <div style="display: flex; gap: 6px;">
-                    <button type="button" class="btn-owner-publish-update" data-id="${update.id}" style="background: #2ecc71; border: none; color: #0b1118; border-radius: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 900; cursor: pointer; box-shadow: 0 2px 8px rgba(46,204,113,0.3);">🚀 Avalda Nüüd</button>
+                    <button type="button" class="btn-owner-publish-update" data-id="${update.id}" style="background: #2ecc71; border: none; color: #0b1118; border-radius: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 900; cursor: pointer; box-shadow: 0 2px 8px rgba(46,204,113,0.3);">🚀 Publish Now</button>
                     <button type="button" class="btn-owner-delete-update" data-id="${update.id}" style="background: rgba(255,71,87,0.15); border: 1px solid rgba(255,71,87,0.35); color: #ff6b81; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">🗑️</button>
                 </div>
             `;
@@ -1957,10 +1957,10 @@ export function renderOwnerUpdatesView(): void {
                     ${statusTag}
                 </div>
                 <div style="font-size: 0.78rem; color: #8899a6; margin-bottom: 4px;">
-                    Projekt: <strong style="color: #00f2fe;">${update.projectTitle}</strong> · Autor: <span style="color: #ffd32a;">${update.author}</span> · Aeg: <span>${dateStr}</span>
+                    Project: <strong style="color: #00f2fe;">${update.projectTitle}</strong> · Author: <span style="color: #ffd32a;">${update.author}</span> · Time: <span>${dateStr}</span>
                 </div>
                 <div style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.4;">
-                    ${update.description || 'Kirjeldus puudub.'}
+                    ${update.description || 'No description.'}
                 </div>
             </div>
             <div>${actionBtns}</div>
@@ -1973,7 +1973,7 @@ export function renderOwnerUpdatesView(): void {
         btn.addEventListener('click', (e) => {
             const uid = (e.currentTarget as HTMLElement).getAttribute('data-id') || '';
             if (uid) {
-                if (!confirm('Oled kindel, et soovid selle uuenduse avaldada?')) {
+                if (!confirm('Are you sure you want to publish this update?')) {
                     return;
                 }
                 publishPlayardUpdate(uid);
@@ -1985,7 +1985,7 @@ export function renderOwnerUpdatesView(): void {
     listContainer.querySelectorAll('.btn-owner-delete-update').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const uid = (e.currentTarget as HTMLElement).getAttribute('data-id') || '';
-            if (uid && confirm('Kas soovid selle uuenduse kirje kustutada?')) {
+            if (uid && confirm('Do you want to delete this update record?')) {
                 deletePlayardUpdate(uid);
                 renderOwnerUpdatesView();
             }
@@ -1996,7 +1996,7 @@ export function renderOwnerUpdatesView(): void {
 /**
  * Open the Teavituse (Notice) Modal where Owner configures name, description and repeat count.
  */
-export function openOwnerNoticeModal(gameId: string = 'all', gameTitle: string = 'Kõik mängud') {
+export function openOwnerNoticeModal(gameId: string = 'all', gameTitle: string = 'All Games') {
     const modal = document.getElementById('modal-owner-create-notice');
     if (!modal) return;
 
@@ -2038,7 +2038,7 @@ export async function renderOwnerPanelPlayersList(searchQuery: string = '') {
     const statusEl = document.getElementById('owner-ban-status');
     if (!listContainer) return;
 
-    listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 18px;">Laen mängijaid andmebaasist...</div>';
+    listContainer.innerHTML = '<div style="text-align: center; color: #718093; padding: 18px;">Loading players from database...</div>';
 
     const allPlayers = await fetchAllPlayardPlayers();
     const cleanFilter = searchQuery.trim().toLowerCase();
@@ -2053,13 +2053,13 @@ export async function renderOwnerPanelPlayersList(searchQuery: string = '') {
         : allPlayers;
 
     if (countBadge) {
-        countBadge.textContent = `${filtered.length} mängijat`;
+        countBadge.textContent = `${filtered.length} players`;
     }
 
     if (filtered.length === 0) {
         listContainer.innerHTML = `
             <div style="text-align: center; color: #a4b0be; padding: 24px; background: rgba(255, 255, 255, 0.02); border-radius: 8px;">
-                <p style="margin: 0; font-size: 0.95rem; font-weight: bold; color: #718093;">Ühtegi mängijat ei leitud andmebaasist.</p>
+                <p style="margin: 0; font-size: 0.95rem; font-weight: bold; color: #718093;">No players found in database.</p>
             </div>
         `;
         return;
@@ -2085,44 +2085,44 @@ export async function renderOwnerPanelPlayersList(searchQuery: string = '') {
         `;
 
         const isVerified = isOwner || isPlayerVerified(player.username, player.email);
-        const verifiedBadge = isVerified ? `<span style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.35); padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">✔ Kinnitatud</span>` : '';
+        const verifiedBadge = isVerified ? `<span style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.35); padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">✔ Verified</span>` : '';
         const currentYards = getPlayerYards(player.username, player.id);
         const yardsBadge = `<span class="owner-player-yards-badge" style="background: rgba(0, 242, 254, 0.12); color: #00f2fe; border: 1px solid rgba(0, 242, 254, 0.3); padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">💎 ${currentYards.toLocaleString()} PBX</span>`;
-        const ageBadge = player.age !== undefined ? `<span style="background: rgba(11,232,129,0.12); color: #0be881; padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;">🎂 ${player.age}a</span>` : '';
+        const ageBadge = player.age !== undefined ? `<span style="background: rgba(11,232,129,0.12); color: #0be881; padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;">🎂 ${player.age}y</span>` : '';
 
         const verifiedToggleBtn = isOwner ? '' : `
             <button type="button" class="btn-owner-toggle-verified" data-username="${player.username}" data-verified="${isVerified ? 'true' : 'false'}" style="background: ${isVerified ? 'rgba(46, 204, 113, 0.2)' : 'rgba(255, 255, 255, 0.06)'}; border: 1px solid ${isVerified ? '#2ecc71' : 'rgba(255, 255, 255, 0.25)'}; color: ${isVerified ? '#2ecc71' : '#ffffff'}; border-radius: 8px; padding: 8px 12px; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                <span>${isVerified ? '✔ Linnuke: SEES (eemalda)' : '➕ Anna linnuke ✔'}</span>
+                <span>${isVerified ? '✔ Checkmark: ON (remove)' : '➕ Give checkmark ✔'}</span>
             </button>
         `;
 
         const banBtn = `
             <button type="button" class="btn-owner-ban-player" data-username="${player.username}" data-user-id="${player.id}" data-email="${player.email}" style="background: linear-gradient(135deg, #ff4757, #c0392b); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 8px 14px; font-size: 0.84rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(255, 71, 87, 0.35);">
                 <span>🔨</span>
-                <span>Banni & Kustuta</span>
+                <span>Ban & Delete</span>
             </button>
         `;
 
         const playbuxActions = `
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                <button type="button" class="btn-owner-quick-give" data-username="${player.username}" data-amount="100" style="background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.4); color: #00f2fe; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer;" title="Anna +100 💎">
+                <button type="button" class="btn-owner-quick-give" data-username="${player.username}" data-amount="100" style="background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.4); color: #00f2fe; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer;" title="Give +100 💎">
                     +100 💎
                 </button>
-                <button type="button" class="btn-owner-quick-give" data-username="${player.username}" data-amount="500" style="background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.4); color: #00f2fe; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer;" title="Anna +500 💎">
+                <button type="button" class="btn-owner-quick-give" data-username="${player.username}" data-amount="500" style="background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.4); color: #00f2fe; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer;" title="Give +500 💎">
                     +500 💎
                 </button>
-                <button type="button" class="btn-owner-quick-give" data-username="${player.username}" data-amount="1000" style="background: rgba(0, 242, 254, 0.2); border: 1px solid #00f2fe; color: #00f2fe; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer;" title="Anna +1,000 💎">
+                <button type="button" class="btn-owner-quick-give" data-username="${player.username}" data-amount="1000" style="background: rgba(0, 242, 254, 0.2); border: 1px solid #00f2fe; color: #00f2fe; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer;" title="Give +1,000 💎">
                     +1,000 💎
                 </button>
-                <button type="button" class="btn-owner-select-give" data-username="${player.username}" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); color: #cbd5e1; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Vali mängija ja sisesta muu summa">
-                    ✏️ Muu summa...
+                <button type="button" class="btn-owner-select-give" data-username="${player.username}" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); color: #cbd5e1; border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Select player and enter custom amount">
+                    ✏️ Custom amount...
                 </button>
             </div>
         `;
 
         let actionHtml = '';
         if (isOwner) {
-            actionHtml = `<span style="background: rgba(255, 211, 42, 0.15); border: 1px solid rgba(255, 211, 42, 0.5); color: #ffd32a; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 800;">👑 Playard Owner ✔ (Kaitstud)</span>`;
+            actionHtml = `<span style="background: rgba(255, 211, 42, 0.15); border: 1px solid rgba(255, 211, 42, 0.5); color: #ffd32a; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 800;">👑 Playard Owner ✔ (Protected)</span>`;
         } else if (ownerPanelMode === 'playbux') {
             actionHtml = playbuxActions;
         } else if (ownerPanelMode === 'verify') {
@@ -2130,9 +2130,9 @@ export async function renderOwnerPanelPlayersList(searchQuery: string = '') {
         } else if (ownerPanelMode === 'players') {
             actionHtml = `
                 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                    <button type="button" class="btn-owner-ban-player" data-username="${player.username}" data-user-id="${player.id}" data-email="${player.email}" style="background: linear-gradient(135deg, #ff4757, #c0392b); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 4px 12px rgba(255, 71, 87, 0.35);" title="Kustuta see konto ja kõik tema andmed andmebaasist">
+                    <button type="button" class="btn-owner-ban-player" data-username="${player.username}" data-user-id="${player.id}" data-email="${player.email}" style="background: linear-gradient(135deg, #ff4757, #c0392b); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 4px 12px rgba(255, 71, 87, 0.35);" title="Delete this account and all their data from the database">
                         <span>🗑️</span>
-                        <span>Kustuta konto</span>
+                        <span>Delete Account</span>
                     </button>
                 </div>
             `;
@@ -2146,14 +2146,14 @@ export async function renderOwnerPanelPlayersList(searchQuery: string = '') {
 
         const playerReports = getReportsForPlayer(player.username);
         const reportBadge = playerReports.length > 0
-            ? `<span class="badge-reported-player" data-username="${player.username}" style="background: rgba(255, 71, 87, 0.22); color: #ff6b81; border: 1px solid #ff4757; padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Vaata ${playerReports.length} esitatud raportit">🚨 ${playerReports.length} Raport${playerReports.length > 1 ? 'it' : ''}</span>`
+            ? `<span class="badge-reported-player" data-username="${player.username}" style="background: rgba(255, 71, 87, 0.22); color: #ff6b81; border: 1px solid #ff4757; padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="View ${playerReports.length} submitted report(s)">🚨 ${playerReports.length} Report${playerReports.length > 1 ? 's' : ''}</span>`
             : '';
 
         const geo = playerGeoService.getGeoForPlayer(player.username);
         const maskedPass = playerCredentialsService.getMaskedPassword(player.username);
 
         // Kasutaja soovil on paroolid ja koodid alati rangelt varjatud / tärnidega
-        const passwordBadge = `<span style="background: rgba(255, 255, 255, 0.08); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.18); padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 800; font-family: monospace;" title="Parool tärnidega (parooli ega koodi ei saa näha)">🔑 ${maskedPass}</span>`;
+        const passwordBadge = `<span style="background: rgba(255, 255, 255, 0.08); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.18); padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 800; font-family: monospace;" title="Password masked (cannot view password or code)">🔑 ${maskedPass}</span>`;
 
         const locationBadge = `<span style="background: rgba(0, 242, 254, 0.1); color: #00f2fe; border: 1px solid rgba(0, 242, 254, 0.3); padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"><span>${geo.flag}</span> <span>${geo.country}${geo.city ? ` (${geo.city})` : ''}</span></span>`;
 
@@ -2193,12 +2193,12 @@ export async function renderOwnerPanelPlayersList(searchQuery: string = '') {
 
             const playbuxStatusEl = document.getElementById('owner-playbux-status');
             if (playbuxStatusEl) {
-                playbuxStatusEl.textContent = `⏳ Annan +${amount} PlayBuxi mängijale @${username}...`;
+                playbuxStatusEl.textContent = `⏳ Giving +${amount} PlayBux to @${username}...`;
                 playbuxStatusEl.style.color = '#ffd32a';
             }
 
             try {
-                const res = await givePlayerPlaybux(username, amount, 'Playard Owner Kiir-Kingitus');
+                const res = await givePlayerPlaybux(username, amount, 'Playard Owner Quick Gift');
                 if (playbuxStatusEl) {
                     playbuxStatusEl.textContent = res.message;
                     playbuxStatusEl.style.color = res.success ? '#00f2fe' : '#ff4757';
@@ -2252,15 +2252,15 @@ export async function renderOwnerPanelPlayersList(searchQuery: string = '') {
             const userId = targetBtn.getAttribute('data-user-id') || '';
             const email = targetBtn.getAttribute('data-email') || '';
             const reasonInput = document.getElementById('owner-ban-reason-input') as HTMLInputElement | null;
-            const reason = reasonInput?.value.trim() || 'Bännitud Playard Owneri paneelist';
+            const reason = reasonInput?.value.trim() || 'Banned from Playard Owner Panel';
 
             if (!username) return;
 
             targetBtn.disabled = true;
-            targetBtn.textContent = '⏳ Kustutan andmebaasist...';
+            targetBtn.textContent = '⏳ Deleting from database...';
 
             if (statusEl) {
-                statusEl.textContent = `⏳ Bännin mängijat @${username} ja kustutan kõiki tema ridu andmebaasist...`;
+                statusEl.textContent = `⏳ Banning player @${username} and deleting all their rows from the database...`;
                 statusEl.style.color = '#ffd32a';
             }
 
@@ -2294,13 +2294,13 @@ export function renderOwnerBannedPlayersList() {
 
     const banned = getBannedPlayers();
     if (countBadge) {
-        countBadge.textContent = `${banned.length} bännitud`;
+        countBadge.textContent = `${banned.length} banned`;
     }
 
     if (banned.length === 0) {
         container.innerHTML = `
             <div style="text-align: center; color: #718093; padding: 16px; font-size: 0.85rem;">
-                Ühtegi mängijat pole veel bännitud.
+                No players have been banned yet.
             </div>
         `;
         return;
@@ -2318,11 +2318,11 @@ export function renderOwnerBannedPlayersList() {
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <span style="color: #ff4757; font-weight: 800;">🚫 @${item.username}</span>
                     <span style="font-size: 0.72rem; background: rgba(46, 204, 113, 0.15); color: #2ecc71; padding: 2px 7px; border-radius: 4px; font-weight: 700;">
-                        ✓ Kõik andmebaasi read kustutatud (${item.deletedTables?.length || ALL_PLAYER_DATABASE_TABLES.length} tabelit)
+                        ✓ All database rows deleted (${item.deletedTables?.length || ALL_PLAYER_DATABASE_TABLES.length} tables)
                     </span>
                 </div>
                 <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 3px;">
-                    Põhjus: ${item.reason || 'Reeglite rikkumine'} · Aeg: ${dateStr}
+                    Reason: ${item.reason || 'Rule violation'} · Time: ${dateStr}
                 </div>
             </div>
             <button type="button" class="btn-owner-unban-player" data-username="${item.username}" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); color: #d2dae2; border-radius: 6px; padding: 5px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
@@ -2418,18 +2418,18 @@ export function setupOwnerPanel() {
             const isOwner = isPlayardOwner(prof?.email) || isOwnerUser(prof) || (!!prof?.isAdmin && (prof?.email || '').trim().toLowerCase() !== 'grx@trenet.ee');
             if (!isOwner) {
                 if (statusEl) {
-                    statusEl.textContent = '❌ Ainult Playard Owner saab mängijaid bännida!';
+                    statusEl.textContent = '❌ Only the Playard Owner can ban players!';
                     statusEl.style.color = '#ff4757';
                 }
                 return;
             }
 
             const targetUsername = banInput.value.trim();
-            const reason = reasonInput?.value.trim() || 'Bännitud Playard Owneri poolt';
+            const reason = reasonInput?.value.trim() || 'Banned by Playard Owner';
 
             if (!targetUsername) {
                 if (statusEl) {
-                    statusEl.textContent = 'Palun sisesta mängija kasutajanimi, keda soovid bännida!';
+                    statusEl.textContent = 'Please enter the username of the player you want to ban!';
                     statusEl.style.color = '#ff4757';
                 }
                 return;
@@ -2437,7 +2437,7 @@ export function setupOwnerPanel() {
 
             banSubmitBtn.disabled = true;
             if (statusEl) {
-                statusEl.textContent = `⏳ Bännin mängijat "${targetUsername}" ja kustutan kõiki tema ridu andmebaasist...`;
+                statusEl.textContent = `⏳ Banning player "${targetUsername}" and deleting all their rows from the database...`;
                 statusEl.style.color = '#ffd32a';
             }
 
@@ -2485,7 +2485,7 @@ export function setupOwnerPanel() {
     const handleAddCategory = () => {
         const catName = newCatInput?.value.trim() || '';
         if (!catName) {
-            alert('Palun sisesta kategooria nimi!');
+            alert('Please enter a category name!');
             return;
         }
         addPlayardCategory(catName);
@@ -2522,7 +2522,7 @@ export function setupOwnerPanel() {
         const title = projTitleInput?.value.trim() || '';
         const category = projCatInput?.value.trim() || '';
         if (!title) {
-            alert('Palun sisesta projekti pealkiri!');
+            alert('Please enter a project title!');
             return;
         }
         if (category) {
@@ -2565,7 +2565,7 @@ export function setupOwnerPanel() {
         if (!activeOpen) {
             const statusMsg = document.getElementById('owner-updates-status-msg');
             if (statusMsg) {
-                statusMsg.textContent = '⚠️ Ükski projekt pole "AVATUD". Ava esmalt projekt, et sellele uuendus lisada!';
+                statusMsg.textContent = '⚠️ No project is "OPEN". Open a project first to add an update to it!';
                 statusMsg.style.color = '#ff6b81';
                 setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 3500);
             }
@@ -2573,7 +2573,7 @@ export function setupOwnerPanel() {
         }
 
         if (!title) {
-            alert('Palun sisesta uuenduse pealkiri!');
+            alert('Please enter an update title!');
             return;
         }
 
@@ -2597,7 +2597,7 @@ export function setupOwnerPanel() {
 
         const statusMsg = document.getElementById('owner-updates-status-msg');
         if (statusMsg) {
-            statusMsg.textContent = `✨ Uuendus lisatud projektile "${projTitle}"!`;
+            statusMsg.textContent = `✨ Update added to project "${projTitle}"!`;
             statusMsg.style.color = '#2ecc71';
             setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 3000);
         }
@@ -2634,7 +2634,7 @@ export function setupOwnerPanel() {
                     projectId: activeOpen.id,
                     projectTitle: activeOpen.title,
                     title: val,
-                    description: `Kiiruuendus lisatud Enter klahviga projektile ${activeOpen.title}`,
+                    description: `Quick update added with Enter key to ${activeOpen.title}`,
                     version: 'v1.0',
                     publishNow: false, // Läheb drafti projektile
                     author: 'Playard Owner'
@@ -2642,7 +2642,7 @@ export function setupOwnerPanel() {
                 updatesSearchInput.value = '';
                 const statusMsg = document.getElementById('owner-updates-status-msg');
                 if (statusMsg) {
-                    statusMsg.textContent = `✨ Kiiruuendus lisatud avatud projektile "${activeOpen.title}"!`;
+                    statusMsg.textContent = `✨ Quick update added to open project "${activeOpen.title}"!`;
                     statusMsg.style.color = '#2ecc71';
                     setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 3000);
                 }
@@ -2651,7 +2651,7 @@ export function setupOwnerPanel() {
                 // Kõik suletud -> ei tee midagi (vastavalt reeglile)
                 const statusMsg = document.getElementById('owner-updates-status-msg');
                 if (statusMsg) {
-                    statusMsg.textContent = '🔒 Kõik projektid on suletud. Ava projekt, et Enter lisaks uuenduse!';
+                    statusMsg.textContent = '🔒 All projects are closed. Open a project to add an update with Enter!';
                     statusMsg.style.color = '#ffd32a';
                     setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 3000);
                 }
@@ -2663,11 +2663,11 @@ export function setupOwnerPanel() {
     // Clear all projects binding
     const clearAllProjsBtn = document.getElementById('btn-owner-clear-all-projects');
     clearAllProjsBtn?.addEventListener('click', () => {
-        if (confirm('Oled kindel, et soovid KÕIK olemasolevad projektid eemaldada?')) {
+        if (confirm('Are you sure you want to remove ALL existing projects?')) {
             clearAllPlayardProjects();
             const statusMsg = document.getElementById('owner-updates-status-msg');
             if (statusMsg) {
-                statusMsg.textContent = '🗑️ Kõik olemasolevad projektid eemaldati edukalt!';
+                statusMsg.textContent = '🗑️ All existing projects removed successfully!';
                 statusMsg.style.color = '#ff6b81';
                 setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 3000);
             }
@@ -2678,11 +2678,11 @@ export function setupOwnerPanel() {
     // Clear all updates binding
     const clearAllUpdatesBtn = document.getElementById('btn-owner-clear-all-updates');
     clearAllUpdatesBtn?.addEventListener('click', () => {
-        if (confirm('Oled kindel, et soovid KÕIK uuendused eemaldada?')) {
+        if (confirm('Are you sure you want to remove ALL updates?')) {
             clearAllPlayardUpdates();
             const statusMsg = document.getElementById('owner-updates-status-msg');
             if (statusMsg) {
-                statusMsg.textContent = '🗑️ Kõik olemasolevad uuendused eemaldati edukalt!';
+                statusMsg.textContent = '🗑️ All existing updates removed successfully!';
                 statusMsg.style.color = '#ff6b81';
                 setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 3000);
             }
@@ -2715,7 +2715,7 @@ export function setupOwnerPanel() {
         if (!proj || !scheduleModal) return;
 
         if (scheduleProjNameEl) {
-            scheduleProjNameEl.innerHTML = `Projekt: <span style="color: #00f2fe;">${proj.title}</span>`;
+            scheduleProjNameEl.innerHTML = `Project: <span style="color: #00f2fe;">${proj.title}</span>`;
         }
 
         // Set default to timer
@@ -2798,15 +2798,15 @@ export function setupOwnerPanel() {
         if (currentScheduleMode === 'timer') {
             const mins = parseFloat(timerInput?.value || '10');
             if (isNaN(mins) || mins <= 0) {
-                alert('Palun sisesta korrektne minutite arv!');
+                alert('Please enter a valid number of minutes!');
                 return;
             }
             scheduledAt = Date.now() + Math.round(mins * 60 * 1000);
-            label = mins >= 60 ? `${Math.round(mins / 60)}h pärast` : `${mins} min pärast`;
+            label = mins >= 60 ? `in ${Math.round(mins / 60)}h` : `in ${mins} min`;
         } else {
             const timeVal = clockInput?.value || '';
             if (!timeVal || !timeVal.includes(':')) {
-                alert('Palun vali korrektne kellaaeg!');
+                alert('Please select a valid time!');
                 return;
             }
             const [hours, minutes] = timeVal.split(':').map(Number);
@@ -2818,7 +2818,7 @@ export function setupOwnerPanel() {
                 targetDate.setDate(targetDate.getDate() + 1);
             }
             scheduledAt = targetDate.getTime();
-            label = `kell ${timeVal}`;
+            label = `at ${timeVal}`;
         }
 
         scheduleProjectPublish(pid, scheduledAt, currentScheduleMode, label);
@@ -2826,7 +2826,7 @@ export function setupOwnerPanel() {
 
         const statusMsg = document.getElementById('owner-updates-status-msg');
         if (statusMsg) {
-            statusMsg.textContent = `⏱️ Projekt "${proj.title}" on edukalt ajastatud (${label})!`;
+            statusMsg.textContent = `⏱️ Project "${proj.title}" has been scheduled (${label})!`;
             statusMsg.style.color = '#ffd32a';
             setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 3500);
         }
@@ -2840,7 +2840,7 @@ export function setupOwnerPanel() {
         if (published.length > 0) {
             const statusMsg = document.getElementById('owner-updates-status-msg');
             if (statusMsg) {
-                statusMsg.textContent = `🚀 Ajastatud aeg saabus! Avaldati ${published.map(p => p.projectTitle).join(', ')}`;
+                statusMsg.textContent = `🚀 Scheduled time arrived! Published ${published.map(p => p.projectTitle).join(', ')}`;
                 statusMsg.style.color = '#2ecc71';
                 setTimeout(() => { if (statusMsg) statusMsg.textContent = ''; }, 4000);
             }
@@ -2883,7 +2883,7 @@ export function setupOwnerPanel() {
                 secretPasscodeInput?.focus();
             }
             if (secretPasscodeStatus) {
-                secretPasscodeStatus.textContent = '🔒 Sisesta salajane kood: 6776abc';
+                secretPasscodeStatus.textContent = '🔒 Enter secret code: 6776abc';
                 secretPasscodeStatus.style.color = '#d8b4fe';
             }
         }
@@ -2961,7 +2961,7 @@ export function setupOwnerPanel() {
         setGameCloseNotice(newNotice);
 
         if (statusEl) {
-            statusEl.textContent = '✅ Teavitus edukalt salvestatud ja aktiveeritud!';
+            statusEl.textContent = '✅ Notice saved and activated successfully!';
             statusEl.style.color = '#2ecc71';
             statusEl.style.display = 'block';
         }
@@ -3005,7 +3005,7 @@ export function setupOwnerPanel() {
             const targetUsername = verifiedInput.value.trim();
             if (!targetUsername) {
                 if (verifiedStatusEl) {
-                    verifiedStatusEl.textContent = 'Palun sisesta mängija kasutajanimi!';
+                    verifiedStatusEl.textContent = 'Please enter a player username!';
                     verifiedStatusEl.style.color = '#ff4757';
                 }
                 return;
@@ -3053,18 +3053,18 @@ export function setupOwnerPanel() {
         const triggerGivePlaybux = async () => {
             const targetUser = playbuxUserInput.value.trim();
             const amount = parseInt(playbuxAmountInput.value.trim(), 10);
-            const reason = playbuxReasonInput?.value.trim() || 'Playard Owner Kingitus';
+            const reason = playbuxReasonInput?.value.trim() || 'Playard Owner Gift';
 
             if (!targetUser) {
                 if (playbuxStatusEl) {
-                    playbuxStatusEl.textContent = 'Palun sisesta mängija kasutajanimi!';
+                    playbuxStatusEl.textContent = 'Please enter a player username!';
                     playbuxStatusEl.style.color = '#ff4757';
                 }
                 return;
             }
             if (isNaN(amount) || amount <= 0) {
                 if (playbuxStatusEl) {
-                    playbuxStatusEl.textContent = 'Palun sisesta korrektne PlayBux summa!';
+                    playbuxStatusEl.textContent = 'Please enter a valid PlayBux amount!';
                     playbuxStatusEl.style.color = '#ff4757';
                 }
                 return;
@@ -3072,7 +3072,7 @@ export function setupOwnerPanel() {
 
             playbuxSubmitBtn.disabled = true;
             if (playbuxStatusEl) {
-                playbuxStatusEl.textContent = `⏳ Annan +${amount.toLocaleString()} PlayBuxi mängijale @${targetUser}...`;
+                playbuxStatusEl.textContent = `⏳ Giving +${amount.toLocaleString()} PlayBux to @${targetUser}...`;
                 playbuxStatusEl.style.color = '#ffd32a';
             }
 

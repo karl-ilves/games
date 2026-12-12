@@ -55,7 +55,7 @@ export function updateGameAgeRestrictions() {
             badge.style.background = 'rgba(255, 71, 87, 0.18)';
             badge.style.border = '1px solid rgba(255, 71, 87, 0.5)';
             badge.textContent = isEstonian 
-                ? `🔒 10+ (Sinu vanus: ${userAge})` 
+                ? `🔒 Age ${req.minAge}+ (You are ${userAge})` 
                 : `🔒 Age ${req.minAge}+ (You are ${userAge})`;
         } else {
             card.setAttribute('data-age-locked', 'false');
@@ -98,11 +98,11 @@ export function setupAgeRestrictionModal() {
 
             if (modal) {
                 if (titleEl) {
-                    titleEl.textContent = isEstonian ? `🔒 Vanusepiirang (${minAge}+)` : `🔒 Age Restricted (${minAge}+)`;
+                    titleEl.textContent = isEstonian ? `🔒 Age Restricted (${minAge}+)` : `🔒 Age Restricted (${minAge}+)`;
                 }
                 if (descEl) {
                     descEl.innerHTML = isEstonian
-                        ? `See mäng nõuab vähemalt <strong>${minAge}</strong>-aastast vanust.<br>Sinu praegune vanus on <strong>${userAge}</strong>.<br>Mäng avaneb automaatselt, kui saad <strong>${minAge}</strong>-aastaseks!`
+                        ? `This game requires players to be at least <strong>${minAge}</strong> years old.<br>Your current age is <strong>${userAge}</strong>.<br>This game will automatically unlock when you turn <strong>${minAge}</strong>!`
                         : `This game requires players to be at least <strong>${minAge}</strong> years old.<br>Your current age is <strong>${userAge}</strong>.<br>This game will automatically unlock when you turn <strong>${minAge}</strong>!`;
                 }
                 modal.style.display = 'flex';

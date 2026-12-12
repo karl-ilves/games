@@ -67,7 +67,7 @@ export function isPlayerVerified(identifier?: string | null, email?: string | nu
 export async function addVerifiedPlayer(identifier: string): Promise<{ success: boolean; message: string }> {
     const clean = (identifier || '').trim().toLowerCase().replace(/^@/, '');
     if (!clean) {
-        return { success: false, message: 'Palun sisesta kasutajanimi või e-post!' };
+        return { success: false, message: 'Please enter a username or email!' };
     }
 
     const list = getVerifiedPlayers();
@@ -111,7 +111,7 @@ export async function addVerifiedPlayer(identifier: string): Promise<{ success: 
     syncVerifiedPlayersToCloud(list).catch(() => {});
 
     window.dispatchEvent(new CustomEvent('playard_verified_players_updated', { detail: { username: clean, verified: true } }));
-    return { success: true, message: `✅ Mängijale "@${clean}" on edukalt lisatud nime lõppu kinnitatud linnuke ✔!` };
+    return { success: true, message: `✅ Verified checkmark ✔ successfully added to "@${clean}"!` };
 }
 
 /**
@@ -120,7 +120,7 @@ export async function addVerifiedPlayer(identifier: string): Promise<{ success: 
 export async function removeVerifiedPlayer(identifier: string): Promise<{ success: boolean; message: string }> {
     const clean = (identifier || '').trim().toLowerCase().replace(/^@/, '');
     if (!clean) {
-        return { success: false, message: 'Palun sisesta kasutajanimi või e-post!' };
+        return { success: false, message: 'Please enter a username or email!' };
     }
 
     if (
@@ -130,7 +130,7 @@ export async function removeVerifiedPlayer(identifier: string): Promise<{ succes
         clean === 'karl' ||
         clean === 'karl ilves'
     ) {
-        return { success: false, message: '👑 Playard Owneri linnukest ei saa eemaldada!' };
+        return { success: false, message: '👑 Playard Owner checkmark cannot be removed!' };
     }
 
     const list = getVerifiedPlayers();
@@ -170,7 +170,7 @@ export async function removeVerifiedPlayer(identifier: string): Promise<{ succes
     syncVerifiedPlayersToCloud(updated).catch(() => {});
 
     window.dispatchEvent(new CustomEvent('playard_verified_players_updated', { detail: { username: clean, verified: false } }));
-    return { success: true, message: `Mängijalt "@${clean}" on nime lõpust linnuke ✔ eemaldatud.` };
+    return { success: true, message: `Verified checkmark ✔ removed from "@${clean}".` };
 }
 
 /**

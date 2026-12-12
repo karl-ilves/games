@@ -29,7 +29,7 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     crown: {
         id: 'crown',
         title: '👑 24K Crown Obby',
-        description: "50-etapiline kuninglik takistusrada! Võida maailma ainus 👑 24K Royal Crown & Golden Monarch kostüüm!",
+        description: "50-stage royal obstacle course! Win the world's only 👑 24K Royal Crown & Golden Monarch outfit!",
         url: './games/crown/index.html',
         icon: '👑',
         badgeText: '🏆 50 Stages Obby',
@@ -39,7 +39,7 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     racing: {
         id: 'racing',
         title: '🏎️ Racing Simulator',
-        description: 'Kihuta sportautode ja mootorratastega ringrajal, teeni Playbuxe ja lukusta lahti uusi superautosid!',
+        description: 'Race sports cars and motorcycles on the circuit, earn Playbux, and unlock new supercars!',
         url: './games/racing/index.html',
         icon: '🏎️',
         badgeText: 'Circuit Racing',
@@ -49,7 +49,7 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     flight: {
         id: 'flight',
         title: '✈️ 3D Flight Simulator',
-        description: 'Tõuse õhku reisilennukite, hävitajate ja helikopteritega! Lenda läbi rõngaste ja maandu lennuväljadel.',
+        description: 'Take off in airliners, fighter jets, and helicopters! Fly through rings and land at airfields.',
         url: './games/flight/index.html',
         icon: '✈️',
         badgeText: 'Open Sky',
@@ -59,17 +59,17 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     cooking: {
         id: 'cooking',
         title: '🍳 3D Master Chef',
-        description: 'Küpseta burgereid, pitsasid ja maitsvaid roogasid 3D restoraniköögis enne kui aeg otsa saab!',
+        description: 'Cook burgers, pizzas, and delicious dishes in a 3D restaurant kitchen before time runs out!',
         url: './games/cooking/index.html',
         icon: '🍳',
-        badgeText: '💎 +20 kuni +40 Playbux',
+        badgeText: '💎 +20 to +40 Playbux',
         badgeColor: '#ff9f43',
         creatorName: 'Playard Games'
     },
     train: {
         id: 'train',
-        title: '🚆 Rongimäng (3D Train Simulator)',
-        description: 'Sõida Elroni Porgandi ja teiste rongidega läbi jaamade, võta peale reisijaid ja kogu Playbuxe!',
+        title: '🚆 3D Train Simulator',
+        description: 'Drive the Elron Porgand and other trains through stations, pick up passengers, and collect Playbux!',
         url: './games/train/index.html',
         icon: '🚆',
         badgeText: 'Railway Sim',
@@ -79,17 +79,17 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     obby: {
         id: 'obby',
         title: '🏃 3D Parkour Obby',
-        description: 'Hüppa üle liikuvate platvormide ja laavaplokkide selles põnevas 3D parkuurimängus!',
+        description: 'Jump over moving platforms and lava blocks in this exciting 3D parkour game!',
         url: './games/obby/index.html',
         icon: '🏃',
-        badgeText: '💎 +25 Playbux võit',
+        badgeText: '💎 +25 Playbux Win',
         badgeColor: '#0be881',
         creatorName: 'Playard Games'
     },
     metro: {
         id: 'metro',
         title: '🚇 Last Metro (Survival Horror)',
-        description: 'Avasta pimedat metroojaama taskulambiga, leia võtmed ja põgene enne kui varjud sind kätte saavad!',
+        description: 'Explore the dark subway station with a flashlight, find keys, and escape before the shadows catch you!',
         url: './games/metro/index.html',
         icon: '🚇',
         badgeText: '💻 PC ONLY',
@@ -99,17 +99,17 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     mmp1: {
         id: 'mmp1',
         title: '⚔️ MMP1: Multi-Map Battle Arena',
-        description: 'Võitle mitmel erineval 3D areenil, vali relvad ja tõuse edetabeli tippu!',
+        description: 'Battle across multiple 3D arenas, choose your weapons, and climb to the top of the leaderboard!',
         url: './games/mmp1/index.html',
         icon: '⚔️',
-        badgeText: '💎 +5 Playbux iga Killi eest',
+        badgeText: '💎 +5 Playbux per Kill',
         badgeColor: '#ff4757',
         creatorName: 'Playard Games'
     },
     rocket: {
         id: 'rocket',
         title: '🚀 3D Rocket Builder',
-        description: 'Ehita oma kosmoserakett, stardi atmosfäärist välja ja lenda Kuule ning kaugemale!',
+        description: 'Build your own space rocket, launch beyond the atmosphere, and fly to the Moon and beyond!',
         url: './games/rocket/index.html',
         icon: '🚀',
         badgeText: 'Space Sandbox',
@@ -118,8 +118,8 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     },
     citycar: {
         id: 'citycar',
-        title: '🚓 3D Linnasõit (Open World)',
-        description: 'Avasta suurt 3D linna politseiauto, takso või sportautoga ja täida linnamissioone!',
+        title: '🚓 3D City Drive (Open World)',
+        description: 'Explore a huge 3D city in a police car, taxi, or sports car and complete city missions!',
         url: './games/citycar/index.html',
         icon: '🚓',
         badgeText: 'Open City',
@@ -129,7 +129,7 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     defender: {
         id: 'defender',
         title: '🛡️ 3D Base Defender',
-        description: 'Ehita kaitsetorne ja kaitse oma baasi vaenlaste lainete eest 3D strateegiamängus!',
+        description: 'Build defense towers and protect your base from waves of enemies in this 3D strategy game!',
         url: './games/defender/index.html',
         icon: '🛡️',
         badgeText: 'Tower Defense',
@@ -138,8 +138,8 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     },
     breakout: {
         id: 'breakout',
-        title: '🟢 Roheline Ruut (2D Breakout)',
-        description: 'Liiguta alust, põrgata palli tagasi ja purusta kõik rohelised ruudud klassikalises arkaadmängus!',
+        title: '🟢 2D Breakout',
+        description: 'Move the paddle, bounce the ball back, and smash all the green bricks in this classic arcade game!',
         url: './games/breakout/index.html',
         icon: '🟢',
         badgeText: '📱 PHONE ONLY',
@@ -148,8 +148,8 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     },
     snake: {
         id: 'snake',
-        title: '🐍 2D Ussimäng (Retro Arcade)',
-        description: 'Kogu õunu, kasvata ussi pikemaks ja püstita uus rekord!',
+        title: '🐍 2D Snake (Retro Arcade)',
+        description: 'Collect apples, grow your snake longer, and set a new high score!',
         url: './games/snake/index.html',
         icon: '🐍',
         badgeText: '📱 PHONE ONLY',
@@ -158,18 +158,18 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
     },
     gungame: {
         id: 'gungame',
-        title: '🔫 Gun Game (20 Mängijat)',
-        description: '20 mängijaga 3D relvade võidujooks! Alusta Glock-18-ga ja jõua esimesena Kuldse Relvani nii arvutis kui telefonis!',
+        title: '🔫 Gun Game (20 Players)',
+        description: '20-player 3D gun progression race! Start with a Glock-18 and be the first to reach the Golden Gun on PC or mobile!',
         url: './games/gungame/index.html?v=5',
         icon: '🔫',
-        badgeText: '👥 20 MÄNGIJAT',
+        badgeText: '👥 20 PLAYERS',
         badgeColor: '#facc15',
         creatorName: 'Playard Games'
     },
     play: {
         id: 'play',
         title: '🎮 Community 3D Games',
-        description: 'Avasta ja mängi teiste Playardi mängijate loodud 3D maailmu!',
+        description: 'Discover and play 3D worlds created by other Playard players!',
         url: './games/play/index.html',
         icon: '🎮',
         badgeText: 'Community Play',
@@ -185,13 +185,13 @@ const BANNERS_THEME: Record<string, { bg1: string; bg2: string; accent: string; 
     cooking: { bg1: '#2b1406', bg2: '#592808', accent: '#ff9f43', subtitle: '3D RESTAURANT & KITCHEN RUSH', decor: '🍳🍔🍕' },
     train: { bg1: '#261408', bg2: '#4d260b', accent: '#ff793f', subtitle: 'ELRON 3D RAILWAY SIMULATOR', decor: '🚆🛤️🏔️' },
     obby: { bg1: '#092418', bg2: '#124a32', accent: '#0be881', subtitle: '3D PARKOUR OBSTACLE COURSE', decor: '🏃💎🔥' },
-    metro: { bg1: '#090b10', bg2: '#240b15', accent: '#00f2fe', subtitle: '💻 AINULT ARVUTIS • PC ONLY EXCLUSIVE', decor: '🚇🔦💻' },
+    metro: { bg1: '#090b10', bg2: '#240b15', accent: '#00f2fe', subtitle: '💻 PC ONLY EXCLUSIVE', decor: '🚇🔦💻' },
     mmp1: { bg1: '#1f0b18', bg2: '#42122b', accent: '#ff4757', subtitle: 'MULTI-MAP 3D BATTLE ARENA', decor: '⚔️🛡️🎯' },
     rocket: { bg1: '#060c1f', bg2: '#15224d', accent: '#00f2fe', subtitle: 'BUILD & LAUNCH TO SPACE', decor: '🚀🌕⭐' },
     citycar: { bg1: '#081f24', bg2: '#103e47', accent: '#00d2d3', subtitle: 'OPEN WORLD 3D CITY DRIVING', decor: '🚓🏙️🚦' },
     defender: { bg1: '#180c29', bg2: '#311852', accent: '#a55eea', subtitle: '3D TACTICAL TOWER DEFENSE', decor: '🛡️🏰⚡' },
-    breakout: { bg1: '#071f12', bg2: '#104226', accent: '#2ed573', subtitle: '📱 AINULT TELEFONIS • PHONE ONLY', decor: '🟢🧱📱' },
-    snake: { bg1: '#09210e', bg2: '#14451e', accent: '#2ed573', subtitle: '📱 AINULT TELEFONIS • PHONE ONLY', decor: '🐍🍎📱' },
+    breakout: { bg1: '#071f12', bg2: '#104226', accent: '#2ed573', subtitle: '📱 PHONE ONLY', decor: '🟢🧱📱' },
+    snake: { bg1: '#09210e', bg2: '#14451e', accent: '#2ed573', subtitle: '📱 PHONE ONLY', decor: '🐍🍎📱' },
     gungame: { bg1: '#1a1205', bg2: '#3d2808', accent: '#facc15', subtitle: '20 PLAYERS • PC & MOBILE 3D FPS', decor: '🔫🎯🏆' },
     play: { bg1: '#081c29', bg2: '#103952', accent: '#00f2fe', subtitle: 'COMMUNITY 3D WORLDS', decor: '🎮🌐✨' }
 };
@@ -211,9 +211,9 @@ export function generateLargeGameBannerDataUrl(game: GamePreviewInfo): string {
     const safeSub = theme.subtitle.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     let rawBadge = game.badgeText || 'Playard Official';
     if (game.id === 'snake' || game.id === 'breakout') {
-        rawBadge = '📱 AINULT TELEFONIS / PHONE ONLY';
+        rawBadge = '📱 PHONE ONLY';
     } else if (game.id === 'metro') {
-        rawBadge = '💻 AINULT ARVUTIS / PC ONLY';
+        rawBadge = '💻 PC ONLY';
     }
     const safeBadge = rawBadge.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const safeCreator = (game.creatorName || 'Playard Games').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -793,7 +793,7 @@ export function refreshGamePreviewStatsUI(gameId: string) {
         }
     }
     if (likeBtnLabel) {
-        likeBtnLabel.textContent = stats.isLikedByMe ? 'Liked (Meeldib ✓)' : 'Like (Meeldib)';
+        likeBtnLabel.textContent = stats.isLikedByMe ? 'Liked ✓' : 'Like';
     }
     if (uniquePlayersEl) {
         uniquePlayersEl.textContent = String(stats.uniquePlayersCount);
@@ -804,7 +804,7 @@ export function refreshGamePreviewStatsUI(gameId: string) {
     if (activePlayersNamesEl) {
         if (stats.activePlayerNames.length > 0) {
             activePlayersNamesEl.style.display = 'block';
-            activePlayersNamesEl.textContent = `Praegu mängivad: ${stats.activePlayerNames.join(', ')}`;
+            activePlayersNamesEl.textContent = `Currently playing: ${stats.activePlayerNames.join(', ')}`;
         } else {
             activePlayersNamesEl.style.display = 'none';
             activePlayersNamesEl.textContent = '';
@@ -844,11 +844,11 @@ export function openGamePreviewModal(game: GamePreviewInfo) {
     }
     if (badgeEl) {
         if (game.id === 'snake' || game.id === 'breakout') {
-            badgeEl.textContent = '📱 AINULT TELEFONIS / PHONE ONLY';
+            badgeEl.textContent = '📱 PHONE ONLY';
             badgeEl.style.color = '#2ed573';
             badgeEl.style.borderColor = '#2ed573';
         } else if (game.id === 'metro') {
-            badgeEl.textContent = '💻 AINULT ARVUTIS / PC ONLY';
+            badgeEl.textContent = '💻 PC ONLY';
             badgeEl.style.color = '#00f2fe';
             badgeEl.style.borderColor = '#00f2fe';
         } else {
@@ -863,15 +863,15 @@ export function openGamePreviewModal(game: GamePreviewInfo) {
     const isMobile = isMobileOrTabletDevice();
     if (playBtn) {
         if ((game.id === 'snake' || game.id === 'breakout') && !isMobile) {
-            playBtn.innerHTML = '<span>📱</span><span>AINULT TELEFONIS / PHONE ONLY</span>';
+            playBtn.innerHTML = '<span>📱</span><span>PHONE ONLY</span>';
             playBtn.style.background = 'linear-gradient(135deg, #2ed573 0%, #10ac84 100%)';
             playBtn.style.color = '#0b1d19';
         } else if (game.id === 'metro' && isMobile) {
-            playBtn.innerHTML = '<span>💻</span><span>AINULT ARVUTIS / PC ONLY</span>';
+            playBtn.innerHTML = '<span>💻</span><span>PC ONLY</span>';
             playBtn.style.background = 'linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)';
             playBtn.style.color = '#071018';
         } else {
-            playBtn.innerHTML = '<span style="font-size: 1.35rem;">▶️</span><span>PLAY / MÄNGI</span>';
+            playBtn.innerHTML = '<span style="font-size: 1.35rem;">▶️</span><span>PLAY</span>';
             playBtn.style.background = 'linear-gradient(135deg, #0be881 0%, #00d2d3 100%)';
             playBtn.style.color = '#071018';
         }
@@ -926,8 +926,8 @@ export function launchInHubGameContainer(gameUrl: string, title?: string): HTMLE
     container.innerHTML = `
         <div id="playard-in-hub-bar" style="position: absolute; top: 12px; left: 16px; z-index: 100001; display: flex; align-items: center; gap: 10px; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(10px); padding: 6px 14px; border-radius: 20px; border: 1.5px solid rgba(0, 242, 254, 0.4); box-shadow: 0 4px 20px rgba(0,0,0,0.6);">
             <div style="width: 22px; height: 22px; border-radius: 6px; background: #00f2fe; color: #000; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.8rem;">P</div>
-            <span style="color: #ffffff; font-weight: 700; font-size: 0.85rem; font-family: sans-serif;">${title || 'Playard Mäng'}</span>
-            <button id="btn-in-hub-exit" style="background: rgba(255, 71, 87, 0.2); border: 1px solid #ff4757; color: #ff6b81; font-weight: 800; font-size: 0.75rem; padding: 3px 10px; border-radius: 12px; cursor: pointer; transition: all 0.2s;" title="Välju Hubi">🚪 Välju Hubi</button>
+            <span style="color: #ffffff; font-weight: 700; font-size: 0.85rem; font-family: sans-serif;">${title || 'Playard Game'}</span>
+            <button id="btn-in-hub-exit" style="background: rgba(255, 71, 87, 0.2); border: 1px solid #ff4757; color: #ff6b81; font-weight: 800; font-size: 0.75rem; padding: 3px 10px; border-radius: 12px; cursor: pointer; transition: all 0.2s;" title="Back to Hub">🚪 Back to Hub</button>
         </div>
         <iframe id="playard-in-hub-frame" src="${gameUrl}" style="width: 100%; height: 100%; border: none; flex: 1;" allow="fullscreen; autoplay; gamepad"></iframe>
     `;
@@ -984,8 +984,8 @@ function resolveGameInfoFromCard(card: HTMLElement): GamePreviewInfo | null {
 
         return {
             id: customId,
-            title: titleEl?.textContent?.trim() || '🎮 Playard 3D Mäng',
-            description: descEl?.textContent?.trim() || 'Avasta 3D maailma ja mängi koos sõpradega!',
+            title: titleEl?.textContent?.trim() || '🎮 Playard 3D Game',
+            description: descEl?.textContent?.trim() || 'Explore the 3D world and play with friends!',
             url: href,
             icon: '🎮',
             badgeText: 'Community 3D Game',
@@ -1039,11 +1039,11 @@ export function setupGamePreviewModal() {
             // Device requirement checks
             const isMobile = isMobileOrTabletDevice();
             if ((game.id === 'snake' || game.id === 'breakout') && !isMobile) {
-                alert('📱 Seda mängu saab mängida ainult telefonis või tahvlis! / This game is only playable on mobile phones & tablets!');
+                alert('📱 This game is only playable on mobile phones & tablets!');
                 return;
             }
             if (game.id === 'metro' && isMobile) {
-                alert('💻 Last Metro mängu saab mängida ainult arvutis! / Last Metro is only playable on PC (computer)!');
+                alert('💻 Last Metro is only playable on PC (computer)!');
                 return;
             }
 

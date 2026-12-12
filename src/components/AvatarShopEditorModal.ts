@@ -43,7 +43,7 @@ export class AvatarShopEditorModal {
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 16px;">
-                        <div class="avatar-modal-yard-pill" id="modal-shop-yard-pill" style="cursor: pointer;" title="Osta PlayBuxe (Buy Playbux)">
+                        <div class="avatar-modal-yard-pill" id="modal-shop-yard-pill" style="cursor: pointer;" title="Buy Playbux">
                             <span id="modal-yard-icon"></span>
                             <strong id="modal-shop-yard-val">0</strong> Playbux
                         </div>
@@ -331,8 +331,8 @@ export class AvatarShopEditorModal {
                     priceBadge = `<span class="price-tag" style="background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.4);">OWNED</span>`;
                     actionBtn = `<button class="btn-item-action equip" data-equip-outfit-id="${outfit.id}" style="background: linear-gradient(135deg, #2ecc71, #1abc9c); color: #070a10; font-weight: 900;">✨ Equip Outfit</button>`;
                 } else if (outfit.unbuyable) {
-                    priceBadge = `<span class="price-tag" style="background: rgba(255, 215, 0, 0.15); color: #ffd700; border: 1px solid rgba(255, 215, 0, 0.4); font-weight: 800;">🔒 Ostmatu</span>`;
-                    actionBtn = `<button class="btn-item-action unbuyable" disabled style="background: rgba(255, 255, 255, 0.05); color: #8899a6; border: 1px dashed rgba(255,255,255,0.2); cursor: not-allowed; font-size: 0.74rem;">🔒 Ostmatu</button>`;
+                    priceBadge = `<span class="price-tag" style="background: rgba(255, 215, 0, 0.15); color: #ffd700; border: 1px solid rgba(255, 215, 0, 0.4); font-weight: 800;">🔒 Not for Sale</span>`;
+                    actionBtn = `<button class="btn-item-action unbuyable" disabled style="background: rgba(255, 255, 255, 0.05); color: #8899a6; border: 1px dashed rgba(255,255,255,0.2); cursor: not-allowed; font-size: 0.74rem;">🔒 Not for Sale</button>`;
                 } else {
                     const priceLabel = details.unownedPrice < details.totalPrice
                         ? `${details.unownedPrice.toLocaleString()} pbx <span style="font-size: 0.68rem; color: #8899a6; text-decoration: line-through;">${details.totalPrice.toLocaleString()} pbx</span>`
@@ -456,7 +456,7 @@ export class AvatarShopEditorModal {
             } else if (owned) {
                 actionBtn = `<button class="btn-item-action equip" data-equip-id="${item.id}">👕 Equip</button>`;
             } else if (item.unbuyable) {
-                actionBtn = `<button class="btn-item-action unbuyable" disabled style="background: rgba(255, 255, 255, 0.05); color: #8899a6; border: 1px dashed rgba(255,255,255,0.2); cursor: not-allowed; font-size: 0.74rem;">🔒 Ostmatu</button>`;
+                actionBtn = `<button class="btn-item-action unbuyable" disabled style="background: rgba(255, 255, 255, 0.05); color: #8899a6; border: 1px dashed rgba(255,255,255,0.2); cursor: not-allowed; font-size: 0.74rem;">🔒 Not for Sale</button>`;
             } else {
                 actionBtn = `<button class="btn-item-action buy" data-buy-id="${item.id}">🛍️ Buy ${item.price} pbx</button>`;
             }
@@ -476,7 +476,7 @@ export class AvatarShopEditorModal {
                             ${item.rarity}
                         </span>
                         <span class="price-tag" style="${item.unbuyable ? 'color: #ffd700; font-size: 0.75rem;' : ''}">
-                            ${item.unbuyable ? '🔒 Ostmatu' : (item.price === 0 ? 'Free' : `${item.price} pbx`)}
+                            ${item.unbuyable ? '🔒 Not for Sale' : (item.price === 0 ? 'Free' : `${item.price} pbx`)}
                         </span>
                     </div>
 

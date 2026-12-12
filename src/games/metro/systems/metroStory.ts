@@ -27,7 +27,7 @@ export class MetroStory extends MetroInteractions {
 
         // Give +1000 PlayCoins to player (no Playbux earned in games)
         try {
-            yardService.addPlayCoins(1000, 'Metro 200 Väljapääs');
+            yardService.addPlayCoins(1000, this.lang === 'et' ? 'Metro 200 Väljapääs' : 'Metro 200 Exit');
         } catch (e) {}
 
         const victoryModal = document.getElementById('victory-300-modal');
@@ -1552,7 +1552,7 @@ export class MetroStory extends MetroInteractions {
         this.kuuljaSwitches = [];
         this.kuuljaSwitchesActivated = 0;
         const switchPositions = [
-            { pos: new THREE.Vector3(9.2, 1.4, 0.0), label: 'PEATOIDE' }  // 1 switch on platform main wall
+            { pos: new THREE.Vector3(9.2, 1.4, 0.0), label: this.lang === 'et' ? 'LÜLITI PEATOIDE' : 'MAIN POWER' }  // 1 switch on platform main wall
         ];
 
         switchPositions.forEach((item, i) => {
@@ -1614,9 +1614,9 @@ export class MetroStory extends MetroInteractions {
                 lctx.lineWidth = 6;
                 lctx.strokeRect(6, 6, 244, 116);
                 lctx.fillStyle = '#ffd32a';
-                lctx.font = 'bold 36px monospace';
+                lctx.font = 'bold 32px monospace';
                 lctx.textAlign = 'center';
-                lctx.fillText(`⚡ LÜLITI ${item.label}`, 128, 75);
+                lctx.fillText(`⚡ ${item.label}`, 128, 75);
             }
             const labelTex = new THREE.CanvasTexture(labelCanvas);
             const labelMesh = new THREE.Mesh(

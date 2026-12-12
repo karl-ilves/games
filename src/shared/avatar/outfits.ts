@@ -22,7 +22,7 @@ export const PRESET_OUTFITS: AvatarOutfitBundle[] = [
         badgeEmoji: "👑",
         description: "Pure liquid 24K gold skin, royal crown, emperor robes, golden wings, diamond grill, and monarch strut.",
         unbuyable: true,
-        obtainableNote: "On saada võimalik spetsiaalsest mängust",
+        obtainableNote: "Obtainable from a special game",
         config: {
             skinColor: "#ffd700",
             hairId: "hair_golden_super",

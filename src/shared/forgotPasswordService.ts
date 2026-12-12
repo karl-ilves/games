@@ -461,7 +461,7 @@ Playard game team`;
                 type: 'recovery',
                 recipient: targetEmail,
                 username: cleanUser,
-                subject: `Playard Games - 6-kohaline parool: ${code}`
+                subject: `Playard Games - 6-digit Password: ${code}`
             });
             return {
                 success: true,

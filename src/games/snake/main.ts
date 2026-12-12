@@ -51,14 +51,14 @@ export class SnakeGame {
         this.ctx = ctx;
 
         yardService.recordPlayedGame({
-            id: 'snake', title: '🐍 Ussimäng (Snake 2D Arcade)',
-            description: 'Klassikaline ja kaasahaarav neoon-ussimäng! Korja õunu, püüa boonuseid ja väldi seinu.',
+            id: 'snake', title: '🐍 Snake (2D Arcade)',
+            description: 'Classic and engaging neon snake game! Collect apples, grab power-ups, and avoid walls.',
             url: './games/snake/index.html', icon: '🐍',
             badgeText: '🐍 2D Neon Arcade', badgeColor: '#2ed573',
         });
 
         // Check if device is phone / mobile
-        enforceDeviceGate({ gameId: 'snake', mode: 'mobile-only', title: 'Ussimäng (Snake 2D Arcade)', icon: '🐍' });
+        enforceDeviceGate({ gameId: 'snake', mode: 'mobile-only', title: 'Snake (2D Arcade)', icon: '🐍' });
 
         this.demoAi = new DemoAiSystem(this.state.cols, this.state.rows);
         this.multiplayer = new SnakeMultiplayerSystem();
@@ -86,7 +86,7 @@ export class SnakeGame {
         this.multiplayer.onInviteReceived((inv) => this.friendsModal.showInviteConfirmation(inv));
         this.multiplayer.onInviteResponse((acc, f) => {
             if (acc) { this.friendsModal.closeFriendsModal(); this.friendsModal.closeInviteConfirmModal(); this.startMultiplayerGame(f); }
-            else { this.friendsModal.setStatus(`@${f} lükkas kutse tagasi.`); }
+            else { this.friendsModal.setStatus(`@${f} declined the invite.`); }
         });
         this.multiplayer.onGuestInput((dir) => { if (this.state.mode === 'multiplayer') this.state.setDirection2(dir); });
         this.multiplayer.onHostSync((data) => {

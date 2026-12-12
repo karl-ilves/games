@@ -73,7 +73,7 @@ function startNewGame(): void {
 function togglePause(): void {
     if (state.status === 'playing') {
         state.status = 'paused';
-        showOverlay('PAUS', 'Mäng on peatatud', 'JÄTKA');
+        showOverlay('PAUSED', 'Game is paused', 'RESUME');
     } else if (state.status === 'paused') {
         state.status = 'playing';
         hideOverlay();
@@ -84,7 +84,7 @@ function handleLineFeedback(cleared: number): void {
     if (cleared > 0) tetrisSound.playClear(cleared);
     if (state.status === 'gameover') {
         tetrisSound.playGameOver();
-        showOverlay('MÄNG LÄBI', `Skoor: ${state.score} | Rekord: ${state.highScore}`, 'MÄNGI UUESTI');
+        showOverlay('GAME OVER', `Score: ${state.score} | High Score: ${state.highScore}`, 'PLAY AGAIN');
     }
     updateHUD();
 }
@@ -163,7 +163,7 @@ function loop(time: number): void {
 }
 
 updateHUD();
-showOverlay('TETRIS', 'Klassikaline neoon-Tetris Playardis', 'ALUSTA MÄNGU');
+showOverlay('TETRIS', 'Classic neon Tetris on Playard', 'START GAME');
 requestAnimationFrame((t) => {
     lastTime = t;
     requestAnimationFrame(loop);

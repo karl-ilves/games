@@ -89,21 +89,21 @@ export function setupModals() {
             const tier = btn.getAttribute('data-tier') as PlusTier;
             const price = btn.getAttribute('data-price') || '3,99€';
             const profile = getCurrentUserProfile();
-            const username = profile?.username || 'Mängija';
+            const username = profile?.username || 'Player';
             const is2000 = tier === 'plus2000';
             const bonusPbx = is2000 ? 2000 : 500;
             const tagSuffix = is2000 ? '(2P00)' : '(P)';
 
             showYardPurchaseConfirm({
-                title: `Telli Playard Plus ${is2000 ? '2000' : '500'} (${price})?`,
-                itemName: `Playard Plus: ${bonusPbx} PBX + Kuldne ${tagSuffix} märk nime lõppu`,
+                title: `Subscribe to Playard Plus ${is2000 ? '2000' : '500'} (${price})?`,
+                itemName: `Playard Plus: ${bonusPbx} PBX + Gold ${tagSuffix} badge after your name`,
                 yardCost: 0,
-                description: `Saad kohe +${bonusPbx} PBX oma kontole, 3X rohkem tasuta PBX iga päev ning eksklusiivse kuldse ${tagSuffix} märgi nime taha!`,
+                description: `You'll immediately receive +${bonusPbx} PBX on your account, 3X more free PBX every day, and an exclusive gold ${tagSuffix} badge next to your name!`,
                 onConfirm: async () => {
                     // Activate Plus tier
                     setUserPlusTier(username, tier);
                     // Add bonus PBX
-                    yardService.addYards(bonusPbx, `Playard Plus ${is2000 ? '2000' : '500'} tellimus (+${bonusPbx} PBX)`);
+                    yardService.addYards(bonusPbx, `Playard Plus ${is2000 ? '2000' : '500'} subscription (+${bonusPbx} PBX)`);
                     // Update auth display and header
                     if (profile) {
                         updateAuthDisplay(profile);
@@ -115,7 +115,7 @@ export function setupModals() {
                     btnEl.style.background = 'linear-gradient(135deg, #2ecc71, #27ae60)';
                     btnEl.style.borderColor = '#2ecc71';
                     btnEl.style.color = '#0b1118';
-                    btnEl.innerHTML = `✅ Aktiveeritud! (+${bonusPbx} PBX)`;
+                    btnEl.innerHTML = `✅ Activated! (+${bonusPbx} PBX)`;
                     setTimeout(() => {
                         if (prevText) btnEl.innerHTML = prevText;
                         btnEl.style.background = '';
@@ -162,7 +162,7 @@ export function setupModals() {
                 sendStatusEl.style.background = 'rgba(255, 71, 87, 0.2)';
                 sendStatusEl.style.color = '#ff6b81';
                 sendStatusEl.style.border = '1px solid #ff4757';
-                sendStatusEl.textContent = 'Palun sisesta saaja kasutajanimi!';
+                sendStatusEl.textContent = 'Please enter the recipient username!';
             }
             return;
         }
@@ -175,7 +175,7 @@ export function setupModals() {
                 sendStatusEl.style.background = 'rgba(255, 71, 87, 0.2)';
                 sendStatusEl.style.color = '#ff6b81';
                 sendStatusEl.style.border = '1px solid #ff4757';
-                sendStatusEl.textContent = 'Sa ei saa iseendale PlayBuxe saata!';
+                sendStatusEl.textContent = 'You cannot send PlayBux to yourself!';
             }
             return;
         }
@@ -186,7 +186,7 @@ export function setupModals() {
                 sendStatusEl.style.background = 'rgba(255, 71, 87, 0.2)';
                 sendStatusEl.style.color = '#ff6b81';
                 sendStatusEl.style.border = '1px solid #ff4757';
-                sendStatusEl.textContent = 'Palun sisesta korrektne positiivne summa!';
+                sendStatusEl.textContent = 'Please enter a valid positive amount!';
             }
             return;
         }
@@ -199,21 +199,21 @@ export function setupModals() {
                 sendStatusEl.style.background = 'rgba(255, 71, 87, 0.2)';
                 sendStatusEl.style.color = '#ff6b81';
                 sendStatusEl.style.border = '1px solid #ff4757';
-                sendStatusEl.textContent = `Sul pole piisavalt PlayBuxe! Sinu saldo: ${senderYards.toLocaleString()} PBX`;
+                sendStatusEl.textContent = `You don't have enough PlayBux! Your balance: ${senderYards.toLocaleString()} PBX`;
             }
             return;
         }
 
         // Deduct from sender
         if (!isInfinite) {
-            const spent = yardService.spendYards(amount, undefined, `Saadetud mängijale @${recipient}`);
+            const spent = yardService.spendYards(amount, undefined, `Sent to @${recipient}`);
             if (!spent) {
                 if (sendStatusEl) {
                     sendStatusEl.style.display = 'block';
                     sendStatusEl.style.background = 'rgba(255, 71, 87, 0.2)';
                     sendStatusEl.style.color = '#ff6b81';
                     sendStatusEl.style.border = '1px solid #ff4757';
-                    sendStatusEl.textContent = 'Tehing ebaõnnestus. Kontrolli saldot!';
+                    sendStatusEl.textContent = 'Transaction failed. Please check your balance!';
                 }
                 return;
             }
@@ -224,15 +224,15 @@ export function setupModals() {
             sendStatusEl.style.background = 'rgba(46, 204, 113, 0.2)';
             sendStatusEl.style.color = '#2ecc71';
             sendStatusEl.style.border = '1px solid #2ecc71';
-            sendStatusEl.textContent = `✅ Edukalt saadetud +${amount.toLocaleString()} PBX mängijale @${recipient}!`;
+            sendStatusEl.textContent = `✅ Successfully sent +${amount.toLocaleString()} PBX to @${recipient}!`;
         }
 
         if (sendRecipientInput) sendRecipientInput.value = '';
 
         // Credit to recipient
-        const senderName = current?.displayName || current?.username || 'Mängija';
+        const senderName = current?.displayName || current?.username || 'Player';
         const senderEmail = current?.email || '1karl.ilves@gmail.com';
-        yardService.grantYardsByUsername(cleanRecipient, amount, `Saadetud mängijalt ${senderName}`, senderEmail).catch(() => {});
+        yardService.grantYardsByUsername(cleanRecipient, amount, `Sent from ${senderName}`, senderEmail).catch(() => {});
 
         // Update header & widget balance
         window.dispatchEvent(new CustomEvent('playard_yards_updated', {
@@ -345,7 +345,7 @@ export function setupModals() {
     const handleCreateGameClick = () => {
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
         if (isMobile) {
-            const proceed = confirm('💻 Game Creator on optimeeritud arvutile (klaviatuur ja hiir).\n\nKas soovid sellegipoolest avada 3D Game Creator Studio?');
+            const proceed = confirm('💻 Game Creator is optimized for PC (keyboard and mouse).\n\nDo you still want to open 3D Game Creator Studio?');
             if (!proceed) return;
         }
         launchInHubGameContainer('./games/creator/index.html', '🛠️ 3D Game Creator Studio');

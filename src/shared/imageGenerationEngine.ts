@@ -70,7 +70,7 @@ export class PlayardImageGenerationEngine {
         let cleanSubject = prompt
             .replace(/^(?:palun\s+)?(?:loo|genereeri|tee|joonista|kuva|create|generate|draw)\s+(?:mulle\s+)?(?:uus\s+)?(?:pilt|illustratsioon|foto|tekstuur|ikoon|märk|badge|artwork|texture|image)?\s*(?:kellest|millest|kohta)?\s*/i, '')
             .trim();
-        if (!cleanSubject) cleanSubject = 'Playard Fantaasiapilt';
+        if (!cleanSubject) cleanSubject = 'Playard Fantasy Image';
         const title = cleanSubject.charAt(0).toUpperCase() + cleanSubject.slice(1);
 
         // Generate data URL via Canvas or SVG fallback
@@ -85,7 +85,7 @@ export class PlayardImageGenerationEngine {
             width,
             height,
             dataUrl,
-            description: `Kõrglahutusega ${style} stiilis visuaal (${category}): "${title}".`,
+            description: `High-resolution ${style} style visual (${category}): "${title}".`,
             dominantColors,
             createdAt: Date.now()
         };

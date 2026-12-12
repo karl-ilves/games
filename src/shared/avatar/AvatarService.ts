@@ -294,7 +294,7 @@ class AvatarService {
         if (outfit.unbuyable) {
             return {
                 success: false,
-                message: outfit.obtainableNote ? `🔒 ${outfit.obtainableNote}` : 'Seda komplekti ei saa osta! On saada võimalik spetsiaalsest mängust.',
+                message: outfit.obtainableNote ? `🔒 ${outfit.obtainableNote}` : 'This outfit cannot be purchased! It can be obtained from a special game.',
                 cost: 0
             };
         }

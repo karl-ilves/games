@@ -739,7 +739,7 @@ export function updateAuthDisplay(profile: UserProfile | null) {
             if (enableBtn) enableBtn.style.display = 'none';
             if (statusTag) {
                 statusTag.style.display = 'block';
-                statusTag.textContent = `✅ Forgot Password aktiivne (${verifiedEmail.replace(/(.{2})(.*)(@.*)/, '$1***$3')})!`;
+                statusTag.textContent = `✅ Forgot Password active (${verifiedEmail.replace(/(.{2})(.*)(@.*)/, '$1***$3')})!`;
             }
         } else {
             if (enableBtn) enableBtn.style.display = 'flex';

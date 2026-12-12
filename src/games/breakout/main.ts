@@ -51,8 +51,8 @@ export class BreakoutGame {
 
         yardService.recordPlayedGame({
             id: 'breakout',
-            title: '🟢 2D Breakout (Klotsipurustaja)',
-            description: 'Liiguta alust _, põrgata palli tagasi ja purusta kõik rohelised ruudud!',
+            title: '🟢 2D Breakout',
+            description: 'Move the paddle _, bounce the ball back, and break all the green blocks!',
             url: './games/breakout/index.html',
             icon: '🟢',
             badgeText: '🟢 2D Retro Arcade',
@@ -60,7 +60,7 @@ export class BreakoutGame {
         });
 
         // Check if device is phone / mobile
-        enforceDeviceGate({ gameId: 'breakout', mode: 'mobile-only', title: '2D Breakout (Klotsipurustaja)', icon: '🟢', accentColor: '#2ed573' });
+        enforceDeviceGate({ gameId: 'breakout', mode: 'mobile-only', title: '2D Breakout', icon: '🟢', accentColor: '#2ed573' });
 
         this.input = new InputManager(this.canvas);
         this.hud = new BreakoutHud(

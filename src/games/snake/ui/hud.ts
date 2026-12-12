@@ -79,7 +79,7 @@ export class SnakeHud {
                 this.scoreEl.innerText = `🟢 P1: ${stats.score}`;
                 this.scoreEl.style.color = '#2ed573';
             } else {
-                this.scoreEl.innerText = `SKOOR: ${stats.score}`;
+                this.scoreEl.innerText = `SCORE: ${stats.score}`;
                 this.scoreEl.style.color = '#ffd700';
             }
         }
@@ -94,9 +94,9 @@ export class SnakeHud {
                 this.score2El.style.display = 'none';
             }
         }
-        if (this.highScoreEl) this.highScoreEl.innerText = `REKORD: ${stats.highScore}`;
-        if (this.lengthEl) this.lengthEl.innerText = `PIKKUS: ${stats.length}`;
-        if (this.levelEl) this.levelEl.innerText = `TASE ${stats.level}`;
+        if (this.highScoreEl) this.highScoreEl.innerText = `HIGH SCORE: ${stats.highScore}`;
+        if (this.lengthEl) this.lengthEl.innerText = `LENGTH: ${stats.length}`;
+        if (this.levelEl) this.levelEl.innerText = `LEVEL ${stats.level}`;
 
         if (this.serverInfoEl) {
             if (stats.mode !== 'demo' && stats.serverNumber !== undefined) {
@@ -111,7 +111,7 @@ export class SnakeHud {
             if (stats.activePowerUp) {
                 this.powerUpEl.style.display = 'inline-flex';
                 if (stats.activePowerUp === 'freeze') {
-                    this.powerUpEl.innerText = `🫐 AEGLUSTUS: ${stats.powerUpTimeRemaining}s`;
+                    this.powerUpEl.innerText = `🫐 SLOW-MO: ${stats.powerUpTimeRemaining}s`;
                     this.powerUpEl.style.borderColor = '#00d2d3';
                     this.powerUpEl.style.color = '#00d2d3';
                 } else if (stats.activePowerUp === 'magnet') {
@@ -127,7 +127,7 @@ export class SnakeHud {
 
     public updateSoundButton(enabled: boolean) {
         if (this.soundBtn) {
-            this.soundBtn.innerText = enabled ? '🔊 Heli: SEES' : '🔇 Heli: VÄLJAS';
+            this.soundBtn.innerText = enabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
             this.soundBtn.style.color = enabled ? '#2ed573' : '#a4b0be';
         }
     }
@@ -162,7 +162,7 @@ export class SnakeHud {
             this.pauseModal.style.display = visible ? 'flex' : 'none';
         }
         if (this.pauseBtn) {
-            this.pauseBtn.innerText = visible ? '▶️ Jätka' : '⏸️ Paus';
+            this.pauseBtn.innerText = visible ? '▶️ Resume' : '⏸️ Pause';
         }
     }
 

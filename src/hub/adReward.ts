@@ -27,32 +27,32 @@ export function setupAdRewardModal() {
         {
             icon: '🏎️',
             title: '3D City Car & Racing Simulator',
-            subtitle: 'Kihuta tänavatel, tuuni superautosid ja tee trikke!',
-            pill: '🚗 3D Füüsika · ⚡ Nitrokiirendus · 🌃 Öine linn'
+            subtitle: 'Race through the streets, tune supercars, and pull off stunts!',
+            pill: '🚗 3D Physics · ⚡ Nitro Boost · 🌃 Night City'
         },
         {
             icon: '⚔️',
             title: 'MMP1 Multi-Map Battle Arena',
-            subtitle: 'Võitle teiste mängijatega ja ava legendaarsed kastid!',
-            pill: '🛡️ Relvad & Soomused · 👑 Top edetabel · 💥 Reaalajas multiplayer'
+            subtitle: 'Battle other players and unlock legendary crates!',
+            pill: '🛡️ Weapons & Armor · 👑 Top Leaderboard · 💥 Real-time Multiplayer'
         },
         {
             icon: '🚇',
             title: 'Last Metro 3D Survival',
-            subtitle: 'Ela üle hirmutav teekond pimedas metroorongis!',
-            pill: '🔦 Taskulamp & Mõõk · 👁️ Varjatud olendid · 🔊 Ruumiline heli'
+            subtitle: 'Survive a terrifying journey in a dark subway train!',
+            pill: '🔦 Flashlight & Sword · 👁️ Hidden Creatures · 🔊 Spatial Audio'
         },
         {
             icon: '✈️',
             title: '3D Flight Simulator & F-22 Fighter',
-            subtitle: 'Tõuse õhku, lenda läbi trikirõngaste ja maandu lennujaamas!',
-            pill: '🛩️ Aerodünaamika · 🕹️ Autopiloot · ☁️ Suur avatud maailm'
+            subtitle: 'Take off, fly through stunt rings, and land at the airport!',
+            pill: '🛩️ Aerodynamics · 🕹️ Autopilot · ☁️ Huge Open World'
         },
         {
             icon: '💎',
-            title: 'Playard 3D Avatar Shop & Emoted',
-            subtitle: 'Loo kordumatu tegelane, osta esemeid ja tantsi!',
-            pill: '🎩 280+ Eset · 🕺 Liikumisstiilid · 🎁 Päevased boonused'
+            title: 'Playard 3D Avatar Shop & Emotes',
+            subtitle: 'Create a unique character, buy items, and dance!',
+            pill: '🎩 280+ Items · 🕺 Movement Styles · 🎁 Daily Bonuses'
         }
     ];
 
@@ -70,11 +70,11 @@ export function setupAdRewardModal() {
         if (celebrationContainer) celebrationContainer.style.display = 'flex';
 
         if (footerStatus) {
-            footerStatus.innerHTML = '🎉 Auhind välja antud: <strong style="color: #2ecc71;">+15 PBX lisatud!</strong>';
+            footerStatus.innerHTML = '🎉 Reward claimed: <strong style="color: #2ecc71;">+15 PBX added!</strong>';
         }
 
         // Award +15 PBX
-        const newTotal = yardService.addYards(15, '20-sekundiline reklaam: +15 PBX');
+        const newTotal = yardService.addYards(15, '20-second ad reward: +15 PBX');
         window.dispatchEvent(new CustomEvent('playard_yards_updated', { detail: { yards: newTotal } }));
 
         if (btnCloseAd) {
@@ -84,7 +84,7 @@ export function setupAdRewardModal() {
             btnCloseAd.style.borderColor = '#2ecc71';
             btnCloseAd.style.boxShadow = '0 4px 15px rgba(46, 204, 113, 0.4)';
             btnCloseAd.style.cursor = 'pointer';
-            btnCloseAd.innerHTML = '✅ Võta vastu +15 PBX ja Sule';
+            btnCloseAd.innerHTML = '✅ Claim +15 PBX & Close';
         }
     };
 
@@ -112,7 +112,7 @@ export function setupAdRewardModal() {
         if (timerTextEl) timerTextEl.textContent = '20s';
         if (closeCountdownEl) closeCountdownEl.textContent = '20';
         if (footerStatus) {
-            footerStatus.innerHTML = 'Vaata reklaam lõpuni, et saada auhind: <strong style="color: #2ecc71;">+15 PBX</strong>';
+            footerStatus.innerHTML = 'Watch the full ad to earn your reward: <strong style="color: #2ecc71;">+15 PBX</strong>';
         }
 
         if (btnCloseAd) {
@@ -122,7 +122,7 @@ export function setupAdRewardModal() {
             btnCloseAd.style.borderColor = 'rgba(255, 255, 255, 0.15)';
             btnCloseAd.style.boxShadow = 'none';
             btnCloseAd.style.cursor = 'not-allowed';
-            btnCloseAd.innerHTML = '🔒 Reklaami saab sulgeda: <span id="ad-close-countdown">20</span>s';
+            btnCloseAd.innerHTML = '🔒 Ad can be closed in: <span id="ad-close-countdown">20</span>s';
         }
 
         const updateSlideUI = () => {
@@ -135,8 +135,8 @@ export function setupAdRewardModal() {
                     }
                 }
                 if (slideTitle) slideTitle.textContent = activeSponsoredGame.title;
-                if (slideSubtitle) slideSubtitle.textContent = activeSponsoredGame.description || 'Mängi seda uut mängu Playardis!';
-                if (slideFeaturePill) slideFeaturePill.innerHTML = `🔥 <strong>REKLAAMITUD MÄNG</strong> · Looja: @${activeSponsoredGame.creator || 'Creator'}`;
+                if (slideSubtitle) slideSubtitle.textContent = activeSponsoredGame.description || 'Play this new game on Playard!';
+                if (slideFeaturePill) slideFeaturePill.innerHTML = `🔥 <strong>FEATURED GAME</strong> · Creator: @${activeSponsoredGame.creator || 'Creator'}`;
             } else {
                 const slide = AD_SLIDES[slideIndex % AD_SLIDES.length];
                 if (slideIcon) slideIcon.textContent = slide.icon;

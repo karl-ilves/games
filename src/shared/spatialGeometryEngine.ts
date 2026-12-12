@@ -460,7 +460,7 @@ export class PlayardSpatialGeometryEngine {
             return {
                 totalSpaceMeters: Math.round(radius * 2 * 10) / 10,
                 areaMetersSquared: Math.round(area),
-                summary: `Ringi raadius on ${radius.toFixed(1)}m, ümbermõõt ${(2 * Math.PI * radius).toFixed(1)}m, pindala ${Math.round(area)}m².`
+                summary: `Circle radius is ${radius.toFixed(1)}m, circumference ${(2 * Math.PI * radius).toFixed(1)}m, area ${Math.round(area)}m².`
             };
         }
         if (layout === 'grid') {
@@ -471,7 +471,7 @@ export class PlayardSpatialGeometryEngine {
             return {
                 totalSpaceMeters: Math.max(w, d),
                 areaMetersSquared: w * d,
-                summary: `Ruudustik ${cols}x${rows}, laiusega ${w}m ja pikkusega ${d}m (pindala ${w * d}m²).`
+                summary: `Grid ${cols}x${rows}, width ${w}m and depth ${d}m (area ${w * d}m²).`
             };
         }
 
@@ -479,7 +479,7 @@ export class PlayardSpatialGeometryEngine {
         return {
             totalSpaceMeters: totalDist,
             areaMetersSquared: totalDist * 2,
-            summary: `Lineaarne pikkus on kokku ${totalDist}m (${count} objekti, igaühe vahe ${spacing}m).`
+            summary: `Total linear length is ${totalDist}m (${count} objects, ${spacing}m apart).`
         };
     }
 
@@ -525,8 +525,8 @@ export class PlayardSpatialGeometryEngine {
 
         const passed = countOk && materialOk && colorOk;
         const summary = passed
-            ? `Automaatkontroll edukas: stseenis on täpselt ${countActual} vastavat objekti (${matching[0]?.name || 'objekt'}).`
-            : `Hoiatus: oodati ${expected.count ?? 'sobivat'} objekti, kuid leiti ${countActual}.`;
+            ? `Auto-check passed: scene has exactly ${countActual} matching object(s) (${matching[0]?.name || 'object'}).`
+            : `Warning: expected ${expected.count ?? 'matching'} object(s), but found ${countActual}.`;
 
         return { passed, countActual, summary };
     }
@@ -566,31 +566,31 @@ export class PlayardSpatialGeometryEngine {
     } {
         const norm = this.normalizeNoun(noun);
         if (norm.includes('puu') || norm.includes('tree')) {
-            return { name: 'Puu', type: 'cylinder', color: 0x22c55e, scale: [1.2, 4, 1.2], material: 'wood' };
+            return { name: 'Tree', type: 'cylinder', color: 0x22c55e, scale: [1.2, 4, 1.2], material: 'wood' };
         }
         if (norm.includes('lamp') || norm.includes('light')) {
-            return { name: 'Tänavalamp', type: 'cylinder', color: 0xeab308, scale: [0.5, 3.5, 0.5], material: 'neon' };
+            return { name: 'Streetlight', type: 'cylinder', color: 0xeab308, scale: [0.5, 3.5, 0.5], material: 'neon' };
         }
         if (norm.includes('sein') || norm.includes('wall')) {
-            return { name: 'Sein', type: 'box', color: 0x94a3b8, scale: [4, 3, 0.5], material: 'stone' };
+            return { name: 'Wall', type: 'box', color: 0x94a3b8, scale: [4, 3, 0.5], material: 'stone' };
         }
         if (norm.includes('sammas') || norm.includes('pillar') || norm.includes('post')) {
-            return { name: 'Sammas', type: 'cylinder', color: 0xf1f5f9, scale: [0.8, 5, 0.8], material: 'stone' };
+            return { name: 'Pillar', type: 'cylinder', color: 0xf1f5f9, scale: [0.8, 5, 0.8], material: 'stone' };
         }
         if (norm.includes('kast') || norm.includes('box') || norm.includes('kuup')) {
-            return { name: 'Kast', type: 'box', color: 0x854d0e, scale: [1.5, 1.5, 1.5], material: 'wood' };
+            return { name: 'Box', type: 'box', color: 0x854d0e, scale: [1.5, 1.5, 1.5], material: 'wood' };
         }
         if (norm.includes('kera') || norm.includes('sphere') || norm.includes('kuul')) {
-            return { name: 'Kera', type: 'sphere', color: 0x3b82f6, scale: [2, 2, 2], material: 'standard' };
+            return { name: 'Sphere', type: 'sphere', color: 0x3b82f6, scale: [2, 2, 2], material: 'standard' };
         }
         if (norm.includes('kristall') || norm.includes('crystal')) {
-            return { name: 'Kristall', type: 'cone', color: 0x00ffcc, scale: [1, 2.5, 1], material: 'neon' };
+            return { name: 'Crystal', type: 'cone', color: 0x00ffcc, scale: [1, 2.5, 1], material: 'neon' };
         }
         if (norm.includes('münt') || norm.includes('coin')) {
-            return { name: 'Kuldne Münt', type: 'cylinder', color: 0xf59e0b, scale: [1, 0.2, 1], material: 'gold' };
+            return { name: 'Gold Coin', type: 'cylinder', color: 0xf59e0b, scale: [1, 0.2, 1], material: 'gold' };
         }
         if (norm.includes('maja') || norm.includes('hoone') || norm.includes('house')) {
-            return { name: 'Maja', type: 'box', color: 0xb45309, scale: [6, 5, 6], material: 'wood' };
+            return { name: 'House', type: 'box', color: 0xb45309, scale: [6, 5, 6], material: 'wood' };
         }
         return {
             name: norm.charAt(0).toUpperCase() + norm.slice(1),

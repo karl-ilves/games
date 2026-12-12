@@ -139,7 +139,7 @@ export class PasswordRecoveryService {
             }
         }
 
-        return { success: true, message: `Kood saadetud aadressile ${targetEmail}!` };
+        return { success: true, message: `Code sent to ${targetEmail}!` };
     }
 
     private showEmailSentBanner(username: string, gmail: string, code: string) {
@@ -174,8 +174,8 @@ export class PasswordRecoveryService {
                         🔑 Playard · Forgot password
                     </div>
                     <div style="font-size: 0.8rem; color: #cbd5e1; line-height: 1.4;">
-                        Kood saadeti aadressile <strong>${gmail}</strong>.<br>
-                        Sinu 6-kohaline Forgot Password kood:
+                        Code was sent to <strong>${gmail}</strong>.<br>
+                        Your 6-digit Forgot Password code:
                     </div>
                     <div style="margin-top: 6px; display: inline-block; background: rgba(56, 189, 248, 0.15); border: 1px dashed #38bdf8; padding: 4px 12px; border-radius: 8px; font-size: 1.25rem; font-weight: 900; letter-spacing: 3px; color: #38bdf8;">
                         ${code}
@@ -211,19 +211,19 @@ export class PasswordRecoveryService {
         const cleanCode = (enteredCode || '').trim().replace(/\D/g, '');
 
         if (!cleanCode || cleanCode.length !== 6) {
-            return { success: false, message: 'Palun sisesta 6-kohaline numberkood!' };
+            return { success: false, message: 'Please enter a 6-digit numeric code!' };
         }
 
         const pending = this.getPendingCode(cleanUser);
         if (!pending) {
-            return { success: false, message: 'Kood on aegunud või puudub. Palun telli uus kood!' };
+            return { success: false, message: 'Code has expired or is missing. Please request a new code!' };
         }
 
         if (pending.code === cleanCode) {
-            return { success: true, message: '✅ Kood on õige!' };
+            return { success: true, message: '✅ Code is correct!' };
         }
 
-        return { success: false, message: '❌ Vale kood! Kontrolli oma Gmailist saadetud 6-kohalist koodi.' };
+        return { success: false, message: '❌ Incorrect code! Please check the 6-digit code sent to your Gmail.' };
     }
 }
 

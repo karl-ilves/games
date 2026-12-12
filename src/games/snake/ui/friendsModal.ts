@@ -120,7 +120,7 @@ export class FriendsModalUI {
             if (nameEl && nameEl.textContent && (nameEl.textContent.toLowerCase() === sender || nameEl.textContent.toLowerCase().includes(invite.fromUsername.toLowerCase()))) {
                 const btn = row.querySelector('.btn-invite-friend-item') as HTMLButtonElement | null;
                 if (btn) {
-                    btn.textContent = '⚡ Kutsu vastu';
+                    btn.textContent = '⚡ Invite Back';
                     btn.style.background = '#00f2fe';
                     btn.disabled = false;
                 }
@@ -175,7 +175,7 @@ export class FriendsModalUI {
             playersMap.set(p.username.toLowerCase(), {
                 username: p.username,
                 displayName: p.displayName || p.username,
-                status: '🟢 Mängib praegu'
+                status: '🟢 Playing now'
             });
         });
 
@@ -187,7 +187,7 @@ export class FriendsModalUI {
                 playersMap.set(key, {
                     username: f.username,
                     displayName: f.displayName || f.username,
-                    status: f.isOnline ? '🟢 Sõber (Online)' : '⚪ Sõber'
+                    status: f.isOnline ? '🟢 Friend (Online)' : '⚪ Friend'
                 });
             }
         });
@@ -200,7 +200,7 @@ export class FriendsModalUI {
                 playersMap.set(key, {
                     username: p.username,
                     displayName: p.displayName || p.username,
-                    status: p.isFriend ? '🟢 Sõber' : '🟢 Playardis registreeritud'
+                    status: p.isFriend ? '🟢 Friend' : '🟢 Registered on Playard'
                 });
             }
         });
@@ -213,7 +213,7 @@ export class FriendsModalUI {
                 playersMap.set(key, {
                     username: p.username,
                     displayName: p.displayName || p.username,
-                    status: '🟢 Playardis registreeritud'
+                    status: '🟢 Registered on Playard'
                 });
             }
         });
@@ -229,7 +229,7 @@ export class FriendsModalUI {
                     playersMap.set(u.username.toLowerCase(), {
                         username: u.username,
                         displayName: u.displayName,
-                        status: '🟢 Playardis registreeritud'
+                        status: '🟢 Registered on Playard'
                     });
                 }
             });
@@ -242,8 +242,8 @@ export class FriendsModalUI {
             emptyNotice.style.cssText = 'text-align: center; padding: 24px 10px; color: #a4b0be; font-size: 0.9rem;';
             emptyNotice.innerHTML = `
                 <div style="font-size: 2rem; margin-bottom: 8px;">👥</div>
-                <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">Päris mängijaid ei leitud</div>
-                <div style="font-size: 0.8rem; color: #8892b0;">Kutsu sõber Playardi või ava mäng teises aknas!</div>
+                <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">No real players found</div>
+                <div style="font-size: 0.8rem; color: #8892b0;">Invite a friend to Playard or open the game in another window!</div>
             `;
             this.friendsListContainer.appendChild(emptyNotice);
             return;
@@ -278,12 +278,12 @@ export class FriendsModalUI {
             const inviteBtn = document.createElement('button');
             inviteBtn.className = 'btn-invite-friend-item';
             inviteBtn.style.cssText = 'background: #00e676; border: none; color: #050813; font-weight: 800; font-size: 0.8rem; padding: 7px 14px; border-radius: 6px; cursor: pointer; transition: transform 0.15s;';
-            inviteBtn.textContent = '✉️ Kutsu';
+            inviteBtn.textContent = '✉️ Invite';
             inviteBtn.onclick = () => {
-                inviteBtn.textContent = '⏳ Saadetud!';
+                inviteBtn.textContent = '⏳ Sent!';
                 inviteBtn.disabled = true;
                 inviteBtn.style.background = '#ffd700';
-                this.setStatus(`Kutse saadetud kasutajale @${player.username}. Ootan sõbra vastust...`);
+                this.setStatus(`Invite sent to @${player.username}. Waiting for friend's response...`);
                 this.callbacks.onSendInvite(player.username);
             };
 

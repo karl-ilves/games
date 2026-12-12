@@ -5,14 +5,14 @@ import { getCurrentUserProfile, isPlayardOwner } from '../auth';
 export function formatTimeAgo(timestamp: number, isEt: boolean): string {
     const diff = Math.max(0, Date.now() - timestamp);
     const secs = Math.floor(diff / 1000);
-    if (secs < 10) return isEt ? 'Äsja mängitud' : 'Just played';
-    if (secs < 60) return isEt ? `${secs} sek tagasi` : `${secs}s ago`;
+    if (secs < 10) return isEt ? 'Just played' : 'Just played';
+    if (secs < 60) return isEt ? `${secs}s ago` : `${secs}s ago`;
     const mins = Math.floor(secs / 60);
-    if (mins < 60) return isEt ? `${mins} min tagasi` : `${mins}m ago`;
+    if (mins < 60) return isEt ? `${mins}m ago` : `${mins}m ago`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return isEt ? `${hours} h tagasi` : `${hours}h ago`;
+    if (hours < 24) return isEt ? `${hours}h ago` : `${hours}h ago`;
     const days = Math.floor(hours / 24);
-    return isEt ? `${days} p tagasi` : `${days}d ago`;
+    return isEt ? `${days}d ago` : `${days}d ago`;
 }
 
 export function updateRecentlyPlayedTimestamps() {
@@ -41,10 +41,10 @@ export function renderRecentlyPlayed() {
             <div id="recently-played-empty" style="grid-column: 1/-1; padding: 35px 20px; text-align: center; color: #8899a6; background: rgba(30, 39, 46, 0.4); border-radius: 16px; border: 1.5px dashed rgba(255, 255, 255, 0.12);">
                 <div style="font-size: 2.2rem; margin-bottom: 8px;">🕹️</div>
                 <div style="font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 6px;">
-                    ${isEt ? 'Sa pole veel ühtegi mängu mänginud' : "You haven't played any games yet"}
+                    ${isEt ? "You haven't played any games yet" : "You haven't played any games yet"}
                 </div>
                 <div style="font-size: 0.88rem; color: #7f8c8d;">
-                    ${isEt ? 'Vali allpool ametlik simulaator või kogukonnamäng ja sinu viimati mängitud mängud ilmuvad siia!' : 'Pick an official simulator or community game below and your recently played games will appear here!'}
+                    ${isEt ? 'Pick an official simulator or community game below and your recently played games will appear here!' : 'Pick an official simulator or community game below and your recently played games will appear here!'}
                 </div>
             </div>
         `;
@@ -56,8 +56,8 @@ export function renderRecentlyPlayed() {
     container.innerHTML = top3.map((game, index) => {
         const isLatest = index === 0;
         const rankLabel = isLatest
-            ? (isEt ? '👑 #1 VIIMATI MÄNGITUD' : '👑 #1 MOST RECENT')
-            : (index === 1 ? (isEt ? '🥈 #2 EELMINE' : '🥈 #2 PREVIOUS') : (isEt ? '🥉 #3 MÄNGITUD' : '🥉 #3 PLAYED'));
+            ? (isEt ? '👑 #1 MOST RECENT' : '👑 #1 MOST RECENT')
+            : (index === 1 ? (isEt ? '🥈 #2 PREVIOUS' : '🥈 #2 PREVIOUS') : (isEt ? '🥉 #3 PLAYED' : '🥉 #3 PLAYED'));
 
         const rankBadgeStyle = isLatest
             ? 'background: linear-gradient(135deg, #00f2fe, #4facfe); color: #0b1a2d; font-weight: 900; box-shadow: 0 0 12px rgba(0, 242, 254, 0.4);'
@@ -65,7 +65,7 @@ export function renderRecentlyPlayed() {
 
         const timeStr = formatTimeAgo(game.lastPlayed, isEt);
         const badgeColor = game.badgeColor || '#00f2fe';
-        const playAgainText = isEt ? 'Mängi uuesti ▶' : 'Play again ▶';
+        const playAgainText = isEt ? 'Play again ▶' : 'Play again ▶';
 
         let gameTitle = game.title;
         let gameDesc = game.description;
@@ -124,52 +124,52 @@ export function renderRecentlyPlayed() {
         } else {
             if (game.id === 'racing') {
                 gameTitle = '🏎️ Racing Simulator';
-                gameDesc = 'Võistle kiirete sportautode ja mootorratastega põnevatel ringradadel vastaste vastu.';
-                badgeText = 'Ringraja võidusõit';
+                gameDesc = 'Race high-speed sports cars and motorcycles on challenging circuits against opponents.';
+                badgeText = 'Circuit Racing';
             } else if (game.id === 'cooking') {
                 gameTitle = '🍳 3D Master Chef';
-                gameDesc = 'Valmista restorani peakokana burgereid, pitsasid ja pastasid, täida tellimusi ja teeni Yarde!';
-                badgeText = '💎 +20Y kuni +40Y';
+                gameDesc = 'Cook burgers, pizzas, and pasta dishes as master chef, satisfy customer orders, and earn Yards!';
+                badgeText = '💎 +20Y to +40Y';
             } else if (game.id === 'train') {
-                gameTitle = '🚂 Rongimäng';
-                gameDesc = 'Juhi võimsat 3D vedurit mööda raudteevõrku, vaheta pöörmeid ja teeninda jaamu!';
-                badgeText = '💎 Rongiraha';
+                gameTitle = '🚂 3D Train Simulator';
+                gameDesc = 'Drive a powerful 3D locomotive across the railway network, switch tracks, and serve stations!';
+                badgeText = '💎 Train Money';
             } else if (game.id === 'play') {
-                gameTitle = '🎮 Kogukonna 3D mängud';
-                gameDesc = 'Mängi teiste mängijate poolt loodud ja administraatori poolt heaks kiidetud 3D mänge.';
-                badgeText = 'Kogukonnamängud';
+                gameTitle = '🎮 Community 3D Games';
+                gameDesc = 'Play 3D worlds created by players and approved by admins.';
+                badgeText = 'Community Play';
             } else if (game.id === 'obby') {
                 gameTitle = '🏃‍♂️ 3D Parkour Obby';
-                gameDesc = 'Väljakutsuv 10-tasemeline takistusrada ja parkour.';
-                badgeText = '🏆 10-Tasemeline Obby';
+                gameDesc = 'Challenging 10-stage obstacle course and parkour.';
+                badgeText = '🏆 10 Stages Obby';
             } else if (game.id === 'crown') {
                 gameTitle = '👑 24K Crown Obby';
                 gameDesc = "The world's only 👑 24K Royal Crown & Golden Monarch outfit!";
                 badgeText = '👑 Grand Prize (50 Stages)';
             } else if (game.id === 'citycar') {
-                gameTitle = '🚗 3D Linna & Looduse Autosõit';
-                gameDesc = 'Sõida vabalt ringi pilvelõhkujatega linnas, ületa sildu ja avasta künklikku metsa reaalajas teiste mängijatega!';
-                badgeText = '🏙️🌲 3D Linna Sõit';
+                gameTitle = '🚗 3D City & Nature Drive';
+                gameDesc = 'Free-drive through skyscrapers, cross bridges, and explore the hilly forest in real-time with other players!';
+                badgeText = '🏙️🌲 3D City Drive';
             } else if (game.id === 'defender') {
-                gameTitle = '🛡️ 2D Maa Kaitsja';
-                gameDesc = 'Kosmose asteroidide kaitsemissioon Playard Ownerile. Kaitse Maad kosmoses ja lase asteroidid puruks!';
-                badgeText = '👑 Playard Owner Eksklusiiv';
+                gameTitle = '🛡️ 2D Earth Defender';
+                gameDesc = 'Space asteroid planetary defense mission for Playard Owner. Protect Earth in space and blast asteroids!';
+                badgeText = '👑 Playard Owner Exclusive';
             } else if (game.id === 'breakout') {
                 gameTitle = '🟢 2D Breakout';
-                gameDesc = 'Liiguta alust _, põrgata palli ja purusta kõik rohelised ruudud!';
-                badgeText = '📱 AINULT TELEFONIS';
+                gameDesc = 'Move the paddle, bounce the ball and smash all green bricks!';
+                badgeText = '📱 PHONE ONLY';
             } else if (game.id === 'snake') {
-                gameTitle = '🐍 Ussimäng';
-                gameDesc = 'Klassikaline neoon-ussimäng! Korja õunu, püüa boonuseid ja püstita rekord!';
-                badgeText = '📱 AINULT TELEFONIS';
+                gameTitle = '🐍 2D Neon Snake';
+                gameDesc = 'Classic neon snake game! Collect apples, catch bonuses and set high scores!';
+                badgeText = '📱 PHONE ONLY';
             } else if (game.id === 'metro') {
                 gameTitle = '🚇 LAST METRO';
-                gameDesc = 'Astuge metroosse, kus iga läbitud vagun muutub aeglaselt salapärasemaks...';
-                badgeText = '💻 AINULT ARVUTIS';
+                gameDesc = 'Step into the subway where each car you pass through slowly becomes more mysterious...';
+                badgeText = '💻 PC ONLY';
             } else if (game.id === 'gungame') {
-                gameTitle = '🔫 Gun Game (20 Mängijat)';
-                gameDesc = '20 mängijaga 3D relvade võidujooks nii arvutis kui telefonis!';
-                badgeText = '👥 20 MÄNGIJAT';
+                gameTitle = '🔫 Gun Game (20 Players)';
+                gameDesc = '20-player 3D weapon progression race on both PC and mobile!';
+                badgeText = '👥 20 PLAYERS';
             }
         }
 
@@ -264,11 +264,11 @@ export function setupGameCardTracking() {
         },
         './games/train/index.html': {
             id: 'train',
-            title: '🚂 Rongimäng',
-            description: 'Juhi võimsat 3D vedurit mööda maalilist raudteevõrku, vaheta pöörmeid, teeninda jaamu ja teeni Yarde!',
+            title: '🚂 3D Train Simulator',
+            description: 'Drive a powerful 3D locomotive across a scenic railway network, switch tracks, serve stations, and earn Yards!',
             url: './games/train/index.html',
             icon: '🚂',
-            badgeText: '💎 +40Y kuni +100Y',
+            badgeText: '💎 +40Y to +100Y',
             badgeColor: '#00f2fe'
         },
         './games/play/index.html': {
@@ -300,8 +300,8 @@ export function setupGameCardTracking() {
         },
         './games/breakout/index.html': {
             id: 'breakout',
-            title: '🟢 2D Breakout (Klotsipurustaja)',
-            description: 'Liiguta alust _, põrgata palli tagasi ja purusta kõik rohelised ruudud!',
+            title: '🟢 2D Breakout',
+            description: 'Move the paddle, bounce the ball back, and smash all the green bricks!',
             url: './games/breakout/index.html',
             icon: '🟢',
             badgeText: '📱 PHONE ONLY',
@@ -309,8 +309,8 @@ export function setupGameCardTracking() {
         },
         './games/snake/index.html': {
             id: 'snake',
-            title: '🐍 2D Ussimäng (Retro Arcade)',
-            description: 'Klassikaline ja kaasahaarav neoon-ussimäng! Korja õunu, püüa boonuseid ja väldi seinu.',
+            title: '🐍 2D Snake (Retro Arcade)',
+            description: 'Classic and addictive neon snake game! Collect apples, catch bonuses, and avoid the walls.',
             url: './games/snake/index.html',
             icon: '🐍',
             badgeText: '📱 PHONE ONLY',
@@ -318,8 +318,8 @@ export function setupGameCardTracking() {
         },
         './games/metro/index.html': {
             id: 'metro',
-            title: '🚇 LAST METRO (Viimane Metroo)',
-            description: 'Astuge metroosse, kus iga läbitud vagun muutub salapärasemaks...',
+            title: '🚇 LAST METRO',
+            description: 'Step onto the subway where every car you pass through grows more mysterious...',
             url: './games/metro/index.html',
             icon: '🚇',
             badgeText: '💻 PC ONLY',
@@ -327,11 +327,11 @@ export function setupGameCardTracking() {
         },
         './games/gungame/index.html': {
             id: 'gungame',
-            title: '🔫 Gun Game (20 Mängijat)',
-            description: '20 mängijaga 3D relvade võidujooks nii arvutis kui telefonis!',
+            title: '🔫 Gun Game (20 Players)',
+            description: '20-player 3D weapon progression race on both PC and mobile!',
             url: './games/gungame/index.html',
             icon: '🔫',
-            badgeText: '👥 20 MÄNGIJAT',
+            badgeText: '👥 20 PLAYERS',
             badgeColor: '#facc15'
         }
     };

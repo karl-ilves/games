@@ -22,8 +22,8 @@ export const PLAYARD_AI_MODELS: Record<string, PlayardAiModelConfig> = {
     playard_game_ai_1_1: {
         id: 'playard_game_ai_1_1',
         name: 'Playard game ai 1.1',
-        subtitle: '⚡ Välkkiire Playard Game AI 1.1 + Reaalajas Vikipeedia & Netiotsing',
-        description: 'Optimeeritud arhitektuuril põhinev Playard 3D mängulooja, mis otsib automaatselt internetist ja Vikipeediast fakte ning pilte täpsete mudelite ehitamiseks.',
+        subtitle: '⚡ Lightning-Fast Playard Game AI 1.1 + Real-Time Wikipedia & Web Search',
+        description: 'Optimized Playard 3D game creator that automatically searches the internet and Wikipedia for facts and images to build accurate models.',
         icon: '🤖',
         badge: 'Playard Game AI 1.1',
         vipOnly: false,
@@ -54,7 +54,7 @@ export interface AiTierConfig {
     icon: string;
     pricePbx: number; // PBX per month
     dailyLimit: number; // questions/requests per day (legacy compatibility)
-    questionLevel: string; // "Vähe küsimusi", "Rohkem küsimusi", "Palju küsimusi", "Väga palju küsimusi"
+    questionLevel: string; // "Few questions", "More questions", "Many questions", "Very many questions"
     pct5hPerQuery: number; // % reduction in 5-hour limit per query (e.g. 5, 2, 1, 0.5)
     pct5dPerQuery: number; // % reduction in 5-day limit per query (e.g. 1, 0.5, 0.2, 0.1)
     accentColor: string;
@@ -72,18 +72,18 @@ export const AI_TIER_CONFIGS: Record<PlayardAiTier, AiTierConfig> = {
         icon: '🆓',
         pricePbx: 0,
         dailyLimit: 5,
-        questionLevel: '5 küsimust päevas',
+        questionLevel: '5 questions per day',
         pct5hPerQuery: 20, // 5h limiit väheneb 20% iga küsimuse korral (5 küsimust / 5h)
         pct5dPerQuery: 4, // 5 päeva limiit väheneb 4% iga küsimuse korral (25 küsimust / 5p)
         accentColor: '#38bdf8',
         bgGradient: 'linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(14, 165, 233, 0.1))',
-        description: 'Algtase kõigile tasuta katsetamiseks ja lihtsate asjade ehitamiseks.',
+        description: 'Entry tier for everyone to try for free and build simple things.',
         features: [
-            '5 küsimust päevas',
-            'Tavaline AI vestlus & üldistele küsimustele vastamine',
-            'Lihtne Playardi abi & mänguideede loomine',
-            'Lihtsate objektide & piiratud mängude loomine',
-            'Piiratud koodi loomine'
+            '5 questions per day',
+            'Standard AI chat & answering general questions',
+            'Simple Playard help & game idea generation',
+            'Creating simple objects & limited games',
+            'Limited code generation'
         ],
         capabilities: {
             maxObjectsPerGen: 15,
@@ -107,19 +107,19 @@ export const AI_TIER_CONFIGS: Record<PlayardAiTier, AiTierConfig> = {
         icon: '⚡',
         pricePbx: 100,
         dailyLimit: 10,
-        questionLevel: '10 küsimust päevas',
+        questionLevel: '10 questions per day',
         pct5hPerQuery: 10, // 5h limiit väheneb 10% iga küsimuse kohta (10 küsimust / 5h)
         pct5dPerQuery: 2, // 5 päeva limiit väheneb 2% iga küsimuse kohta (50 küsimust / 5p)
         accentColor: '#a855f7',
         bgGradient: 'linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(147, 51, 234, 0.15))',
-        description: 'Tõsisele mänguloojale – 10 küsimust päevas, suuremad kaardid ja kiirem AI.',
+        description: 'For serious game creators – 10 questions per day, larger maps, and faster AI.',
         features: [
-            '10 küsimust päevas (2x rohkem kui Free)',
-            'Kõik Free taseme võimalused',
-            'Suuremate mängude loomine & rohkem objekte ja NPC-sid',
-            'Rohkem skripte & parem projektimälu',
-            'Keerukamate mängusüsteemide loomine',
-            'Koodi automaatne parandamine'
+            '10 questions per day (2x more than Free)',
+            'All Free tier features',
+            'Creating larger games & more objects and NPCs',
+            'More scripts & better project memory',
+            'Creating more complex game systems',
+            'Automatic code fixing'
         ],
         capabilities: {
             maxObjectsPerGen: 50,
@@ -143,19 +143,19 @@ export const AI_TIER_CONFIGS: Record<PlayardAiTier, AiTierConfig> = {
         icon: '🌟',
         pricePbx: 300,
         dailyLimit: 20,
-        questionLevel: '20 küsimust päevas',
+        questionLevel: '20 questions per day',
         pct5hPerQuery: 5, // 5h limiit 5% iga küsimuse kohta (20 küsimust / 5h)
         pct5dPerQuery: 1, // 5 päeva 1% (100 küsimust / 5p)
         accentColor: '#eab308',
         bgGradient: 'linear-gradient(135deg, rgba(234, 179, 8, 0.25), rgba(202, 138, 4, 0.15))',
-        description: 'Professionaalne tase – 20 küsimust päevas, automaatne testimine ja vigade parandus.',
+        description: 'Professional tier – 20 questions per day, automatic testing, and bug fixing.',
         features: [
-            '20 küsimust päevas (4x rohkem kui Free)',
-            'Kõik Pro taseme võimalused',
-            'Suurte mängude loomine & väga suured kaardid',
-            'Automaatne mängu testimine & vigade leidmine',
-            'Automaatne vigade parandamine',
-            'Täiustatud 3D objektide ja NPC-de loomine'
+            '20 questions per day (4x more than Free)',
+            'All Pro tier features',
+            'Creating big games & very large maps',
+            'Automatic game testing & bug finding',
+            'Automatic bug fixing',
+            'Creating advanced 3D objects and NPCs'
         ],
         capabilities: {
             maxObjectsPerGen: 150,
@@ -179,20 +179,20 @@ export const AI_TIER_CONFIGS: Record<PlayardAiTier, AiTierConfig> = {
         icon: '👑',
         pricePbx: 750,
         dailyLimit: 30,
-        questionLevel: '30 küsimust päevas',
+        questionLevel: '30 questions per day',
         pct5hPerQuery: 3.33, // 5h 3.33% (30 küsimust / 5h)
         pct5dPerQuery: 0.67, // 5 päeva 0.67% (150 küsimust / 5p)
         accentColor: '#f43f5e',
         bgGradient: 'linear-gradient(135deg, rgba(244, 63, 94, 0.3), rgba(225, 29, 72, 0.2))',
-        description: 'Kõrgeim tase – 30 küsimust päevas, massiivsed projektid ja terve mängu ehitamine üheainsa käsuga!',
+        description: 'Highest tier – 30 questions per day, massive projects, and building a full game with a single command!',
         features: [
-            '30 küsimust päevas (kõrgeim VIP limiit)',
-            'Kõik Plus taseme võimalused',
-            'Kõige suuremad projektid & maksimaalne projektimälu',
-            'Kõige kiirem AI & kõige keerukamate mängude loomine',
-            'Täiustatud Game Creator & hiiglaslikud kaardid',
-            'Keerukad mängumehaanikad & täiustatud animatsioonid',
-            'Võimalus ehitada suur osa mängust ühe käsu põhjal'
+            '30 questions per day (highest VIP limit)',
+            'All Plus tier features',
+            'Largest projects & maximum project memory',
+            'Fastest AI & creating the most complex games',
+            'Advanced Game Creator & giant maps',
+            'Complex game mechanics & advanced animations',
+            'Ability to build a large part of a game from a single prompt'
         ],
         capabilities: {
             maxObjectsPerGen: 600,
@@ -594,7 +594,7 @@ export class AiTierService {
                 const modelName = selectedModel === 'play_ai_2_2' ? 'PlayAi 2.2' : 'PlayAi 2.1';
                 return {
                     allowed: false,
-                    message: `Sa oled ${modelName} 5 päeva limiidi ära kasutanud (0% alles). Uus limiit vabaneb ${hours} tunni pärast.`,
+                    message: `You have used up your 5-day limit for ${modelName} (0% remaining). A new limit will be available in ${hours} hours.`,
                     tier,
                     usedToday: usage.usedToday,
                     dailyLimit: usage.dailyLimit,
@@ -617,18 +617,18 @@ export class AiTierService {
 
 
         if (!limits.canRequest || usage.usedToday >= usage.dailyLimit) {
-            let detail = 'Sa oled AI limiidi ära kasutanud.';
+            let detail = 'You have used up your AI limit.';
             if (limits.blockedReason === '5h') {
                 const mins = Math.ceil(limits.fiveHourResetsInMs / (60 * 1000));
-                detail = `Sa oled 5 tunni AI limiidi ära kasutanud (0% alles). Uus limiit vabaneb ${mins} minuti pärast.`;
+                detail = `You have used up your 5-hour AI limit (0% remaining). A new limit will be available in ${mins} minutes.`;
             } else if (limits.blockedReason === '5p') {
                 const hours = Math.ceil(limits.fiveDayResetsInMs / (3600 * 1000));
-                detail = `Sa oled 5 päeva AI limiidi ära kasutanud (0% alles). Uus limiit vabaneb ${hours} tunni pärast.`;
+                detail = `You have used up your 5-day AI limit (0% remaining). A new limit will be available in ${hours} hours.`;
             }
 
             return {
                 allowed: false,
-                message: `Sa oled tänase AI limiidi ära kasutanud. ${detail} Proovi uuesti pärast limiidi lähtestamist või vali kõrgem AI tase.`,
+                message: `You have used up today's AI limit. ${detail} Try again after the limit resets or choose a higher AI tier.`,
                 tier,
                 usedToday: usage.usedToday,
                 dailyLimit: usage.dailyLimit,
@@ -774,7 +774,7 @@ export class AiTierService {
         if (targetTier === currentTier) {
             return {
                 success: false,
-                message: `Sul on juba aktiivne ${targetTier} tase!`,
+                message: `You already have the ${targetTier} tier active!`,
                 newTier: currentTier
             };
         }
@@ -787,16 +787,16 @@ export class AiTierService {
             if (userPbx < costPbx) {
                 return {
                     success: false,
-                    message: `Sul ei ole piisavalt PlayBuxe (PBX)! Vaja on ${costPbx} PBX, sul on ${userPbx} PBX.`,
+                    message: `You do not have enough PlayBux (PBX)! ${costPbx} PBX required, you have ${userPbx} PBX.`,
                     newTier: currentTier
                 };
             }
 
-            const spendOk = yardService.spendPlaybux(costPbx, `ai_tier_${targetTier.toLowerCase()}`, `Playard AI ${targetTier} kuutellimus`);
+            const spendOk = yardService.spendPlaybux(costPbx, `ai_tier_${targetTier.toLowerCase()}`, `Playard AI ${targetTier} monthly subscription`);
             if (!spendOk) {
                 return {
                     success: false,
-                    message: 'Tehingu tegemine PlayBuxidega ebaõnnestus.',
+                    message: 'PlayBux transaction failed.',
                     newTier: currentTier
                 };
             }
@@ -808,7 +808,7 @@ export class AiTierService {
 
         return {
             success: true,
-            message: `🎉 Palju õnne! Oled nüüd Playard AI ${targetConfig.name} (${targetConfig.badge}) kasutaja! ${targetConfig.questionLevel}: 5h limiit -${targetConfig.pct5hPerQuery}%, 5 päeva limiit -${targetConfig.pct5dPerQuery}% küsimuse kohta.`,
+            message: `🎉 Congratulations! You are now a Playard AI ${targetConfig.name} (${targetConfig.badge}) user! ${targetConfig.questionLevel}: 5h limit -${targetConfig.pct5hPerQuery}%, 5-day limit -${targetConfig.pct5dPerQuery}% per question.`,
             newTier: targetTier
         };
     }
