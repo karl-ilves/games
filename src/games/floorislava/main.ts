@@ -80,21 +80,34 @@ function initFloorIsLava(): void {
     window.addEventListener('resize', onResize);
 
     let lastTime = performance.now();
+    let roundStartMs = Date.now() - Math.max(0, ((Date.now() / 1000) % CYCLE_SEC) - INTERMISSION_SEC) * 1000;
+    let intermissionUntilMs = ((Date.now() / 1000) % CYCLE_SEC) < INTERMISSION_SEC
+        ? Date.now() + (INTERMISSION_SEC - ((Date.now() / 1000) % CYCLE_SEC)) * 1000
+        : 0;
+
     const animate = () => {
         requestAnimationFrame(animate);
         const now = performance.now();
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
 
-        const cycleIndex = Math.floor(Date.now() / 1000 / CYCLE_SEC);
-        const secInCycle = (Date.now() / 1000) % CYCLE_SEC;
+        const nowMs = Date.now();
         const prevPhase = state.phase;
 
-        if (secInCycle < INTERMISSION_SEC) {
+        if (nowMs < intermissionUntilMs) {
             state.phase = 'intermission';
-            state.phaseTimeRemainingSec = INTERMISSION_SEC - secInCycle;
+            state.phaseTimeRemainingSec = (intermissionUntilMs - nowMs) / 1000;
             state.lavaHeight = -0.6;
-            if (prevPhase === 'round_active') {
+        } else {
+            if (prevPhase === 'intermission') {
+                roundStartMs = nowMs;
+            }
+            state.phase = 'round_active';
+            const elapsed = (nowMs - roundStartMs) / 1000;
+            state.phaseTimeRemainingSec = Math.max(0, ROUND_DURATION_SEC - elapsed);
+            state.lavaHeight = -0.6 + (elapsed / ROUND_DURATION_SEC) * MAX_LAVA_HEIGHT;
+
+            if (elapsed >= ROUND_DURATION_SEC || (elapsed > 2 && state.alivePlayerCount === 0)) {
                 if (state.alive) {
                     state.wins += 1;
                     state.coins += 50;
@@ -103,18 +116,13 @@ function initFloorIsLava(): void {
                 state.alive = true;
                 state.playerPos.copy(arena.spawnPoint);
                 phys.velocityY = 0;
-                const nextMap = MAP_CATALOG[cycleIndex % MAP_CATALOG.length].id;
-                if (nextMap !== state.selectedMapId) {
-                    state.selectedMapId = nextMap;
-                    scene.remove(arena.group);
-                    arena = buildLavaArena(scene, state.selectedMapId);
-                }
+                state.lavaHeight = -0.6;
+                intermissionUntilMs = nowMs + INTERMISSION_SEC * 1000;
+                const nextMap = MAP_CATALOG[(MAP_CATALOG.findIndex((m) => m.id === state.selectedMapId) + 1) % MAP_CATALOG.length].id;
+                state.selectedMapId = nextMap;
+                scene.remove(arena.group);
+                arena = buildLavaArena(scene, state.selectedMapId);
             }
-        } else {
-            state.phase = 'round_active';
-            const elapsed = secInCycle - INTERMISSION_SEC;
-            state.phaseTimeRemainingSec = ROUND_DURATION_SEC - elapsed;
-            state.lavaHeight = -0.6 + (elapsed / ROUND_DURATION_SEC) * MAX_LAVA_HEIGHT;
         }
 
         arena.lavaMesh.position.y = state.lavaHeight;
