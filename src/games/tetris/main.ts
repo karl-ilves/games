@@ -1,4 +1,6 @@
+import { friendService } from '../../shared/friends/friendService';
 import { BOARD_COLS, BOARD_ROWS, getDropIntervalMs } from './catalog';
+friendService.autoTrackCurrentGame();
 import {
     createInitialState,
     hardDrop,

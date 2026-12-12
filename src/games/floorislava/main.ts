@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
 import { AvatarConfig } from '../../shared/avatar/types';
+import { friendService } from '../../shared/friends/friendService';
 import { CYCLE_SEC, INTERMISSION_SEC, MAP_CATALOG, MAX_LAVA_HEIGHT, ROUND_DURATION_SEC } from './catalog';
+friendService.autoTrackCurrentGame();
 import { createInitialGameState, saveProgress } from './state/gameState';
 import { LavaInput } from './systems/input';
 import { LavaMultiplayer } from './systems/multiplayer';

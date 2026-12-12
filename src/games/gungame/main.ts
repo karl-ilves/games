@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AvatarRig } from '../../shared/avatar/AvatarRig';
 import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
 import { AvatarConfig } from '../../shared/avatar/types';
+import { friendService } from '../../shared/friends/friendService';
 import { MATCH_DURATION_SEC, UTILITY_CATALOG, WEAPON_CATALOG } from './catalog';
 import { CombatEffects } from './effects/combatEffects';
 import { buildViewUtility, buildViewWeapon } from './models/weaponModels';
@@ -16,6 +17,8 @@ import { WeaponsCrateModal } from './ui/crateModal';
 import { GunGameHUD } from './ui/hud';
 import { buildArena } from './world/arena';
 import { buildGunHub } from './world/gunHub';
+
+friendService.autoTrackCurrentGame();
 
 function readLocalPlayerInfo(): { name: string; isOwner: boolean; avatarConfig: AvatarConfig } {
     let name = 'Player';

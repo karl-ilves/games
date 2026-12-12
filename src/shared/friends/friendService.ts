@@ -608,6 +608,12 @@ export class FriendService {
             gameInfo = { id: 'breakout', title: '🟢 2D Breakout', url: '/games/breakout/index.html' };
         } else if (path.includes('/games/snake/')) {
             gameInfo = { id: 'snake', title: '🐍 2D Snake', url: '/games/snake/index.html' };
+        } else if (path.includes('/games/tetris/')) {
+            gameInfo = { id: 'tetris', title: '🧱 2D Tetris', url: '/games/tetris/index.html' };
+        } else if (path.includes('/games/gungame/')) {
+            gameInfo = { id: 'gungame', title: '🔫 3D Gun Game Arena', url: '/games/gungame/index.html' };
+        } else if (path.includes('/games/floorislava/')) {
+            gameInfo = { id: 'floorislava', title: '🌋 3D The Floor Is Lava', url: '/games/floorislava/index.html' };
         } else if (path.includes('/games/play/')) {
             const titleEl = document.querySelector('title')?.textContent || 'Community Game';
             gameInfo = { id: 'play', title: `🎮 ${titleEl}`, url: window.location.pathname + window.location.search };
