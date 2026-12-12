@@ -86,8 +86,8 @@ export class GunGameMultiplayer {
                 if (!payload || payload.targetId !== this.localId) return;
                 this.onLocalDamaged(
                     payload.damage ?? 25,
-                    payload.attackerName ?? 'Mängija',
-                    payload.weaponName ?? 'Relv',
+                    payload.attackerName ?? 'Player',
+                    payload.weaponName ?? 'Weapon',
                     payload.ax,
                     payload.az,
                 );
@@ -176,7 +176,7 @@ export class GunGameMultiplayer {
             rig.rootGroup.scale.setScalar(0.68);
             rig.rootGroup.position.set(data.x, data.y, data.z);
             rig.rootGroup.rotation.y = data.yaw;
-            const nameSprite = createNameSprite(data.name || 'Mängija');
+            const nameSprite = createNameSprite(data.name || 'Player');
             nameSprite.position.set(0, 2.35, 0);
             rig.rootGroup.add(nameSprite);
 

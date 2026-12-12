@@ -58,7 +58,7 @@ export class WeaponsCrateModal {
         const leftWrap = document.createElement('div');
         leftWrap.style.cssText = 'flex:1 1 420px;';
         const weaponsTitle = document.createElement('div');
-        weaponsTitle.textContent = 'KÕIK 20 RELVA (Vajuta relvale statistika jaoks)';
+        weaponsTitle.textContent = 'ALL 20 WEAPONS (Click a weapon for stats)';
         weaponsTitle.style.cssText = 'font-size:12px;font-weight:800;color:#94a3b8;margin-bottom:8px;';
         this.weaponsGrid = document.createElement('div');
         this.weaponsGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px;';

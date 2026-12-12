@@ -162,7 +162,7 @@ export class GunGameHUD {
         for (const m of MAP_CATALOG) {
             const btn = document.createElement('button');
             btn.style.cssText = `padding:10px 14px;border-radius:10px;border:2px solid ${m.color};background:#1e293b;color:#f8fafc;cursor:pointer;text-align:left;min-width:140px;touch-action:manipulation;`;
-            btn.innerHTML = `<div style="font-weight:900;font-size:13px;color:${m.color};">${m.name}</div><div style="font-size:11px;color:#cbd5e1;">Hääli: <span class="gg-vote-cnt">0</span></div>`;
+            btn.innerHTML = `<div style="font-weight:900;font-size:13px;color:${m.color};">${m.name}</div><div style="font-size:11px;color:#cbd5e1;">Votes: <span class="gg-vote-cnt">0</span></div>`;
             btn.addEventListener('click', () => this.onVoteMap(m.id));
             this.mapVoteBox.appendChild(btn);
             this.mapVoteButtons.push({ id: m.id, btn, countEl: btn.querySelector('.gg-vote-cnt')! });
@@ -173,7 +173,7 @@ export class GunGameHUD {
         for (const m of GAME_MODE_CATALOG) {
             const btn = document.createElement('button');
             btn.style.cssText = `padding:10px 14px;border-radius:10px;border:2px solid ${m.color};background:#1e293b;color:#f8fafc;cursor:pointer;text-align:left;min-width:140px;touch-action:manipulation;`;
-            btn.innerHTML = `<div style="font-weight:900;font-size:13px;color:${m.color};">${m.name}</div><div style="font-size:11px;color:#cbd5e1;">Hääli: <span class="gg-mode-cnt">0</span></div>`;
+            btn.innerHTML = `<div style="font-weight:900;font-size:13px;color:${m.color};">${m.name}</div><div style="font-size:11px;color:#cbd5e1;">Votes: <span class="gg-mode-cnt">0</span></div>`;
             btn.addEventListener('click', () => this.onVoteMode(m.id));
             this.modeVoteBox.appendChild(btn);
             this.modeVoteButtons.push({ id: m.id, btn, countEl: btn.querySelector('.gg-mode-cnt')! });
@@ -193,7 +193,7 @@ export class GunGameHUD {
         this.weaponsBtn.addEventListener('click', onOpenWeapons);
 
         this.playBtn = document.createElement('button');
-        this.playBtn.textContent = '▶ PLAY (Teleporteeru areenile)';
+        this.playBtn.textContent = '▶ PLAY (Deploy to Arena)';
         this.playBtn.style.cssText = 'display:none;pointer-events:auto;touch-action:manipulation;padding:13px 30px;font-size:16px;font-weight:900;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,0.4);';
         this.playBtn.addEventListener('click', onTeleportPlay);
 
@@ -207,7 +207,7 @@ export class GunGameHUD {
         this.winSub = document.createElement('p');
         this.winSub.style.cssText = 'color:#cbd5e1;margin:0 0 18px;';
         const backBtn = document.createElement('button');
-        backBtn.textContent = '🏠 Tagasi GunHubi';
+        backBtn.textContent = '🏠 Back to GunHub';
         backBtn.style.cssText = 'padding:12px 24px;font-size:15px;font-weight:800;border-radius:10px;border:none;background:#38bdf8;color:#0f172a;cursor:pointer;';
         backBtn.addEventListener('click', onReturnHub);
         this.winOverlay.append(this.winTitle, this.winSub, backBtn);
@@ -322,7 +322,7 @@ export class GunGameHUD {
                 item.btn.style.background = picked ? '#14532d' : '#1e293b';
             }
         } else {
-            this.hubPhaseEl.textContent = `🔥 MÄNG KÄIB: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            this.hubPhaseEl.textContent = `🔥 MATCH ACTIVE: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
             this.mapVoteBox.style.display = 'none';
             this.modeVoteBox.style.display = 'none';
             this.playBtn.style.display = 'block';
@@ -369,8 +369,8 @@ export class GunGameHUD {
 
         if (state.gameOver) {
             this.winOverlay.style.display = 'flex';
-            this.winTitle.textContent = `🏆 AEG LÄBI! VÕITJA: ${state.winnerName ?? 'Sina'}!`;
-            this.winSub.textContent = `Sinu tabamused: ${state.playerKills}`;
+            this.winTitle.textContent = `🏆 TIME'S UP! WINNER: ${state.winnerName ?? 'You'}!`;
+            this.winSub.textContent = `Your kills: ${state.playerKills}`;
         } else {
             this.winOverlay.style.display = 'none';
         }

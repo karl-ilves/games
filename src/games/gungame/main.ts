@@ -17,7 +17,7 @@ import { buildArena } from './world/arena';
 import { buildGunHub } from './world/gunHub';
 
 function readLocalPlayerInfo(): { name: string; avatarConfig: AvatarConfig } {
-    let name = 'Mängija';
+    let name = 'Player';
     let avatarConfig: AvatarConfig = { ...DEFAULT_AVATAR_CONFIG };
     try {
         const rawUser = localStorage.getItem('playard_current_user') || localStorage.getItem('playard_username');
@@ -118,7 +118,7 @@ export function startGunGame(): () => void {
                 state.playerDeaths += 1;
                 const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
                 playerPos.set(sp.x, 0, sp.z);
-                pushKillFeed(state, `${attackerName} [${weaponName}] -> Sina`);
+                pushKillFeed(state, `${attackerName} [${weaponName}] -> You`);
             }
         },
         (remoteEndsAt) => {
@@ -391,7 +391,7 @@ export function startGunGame(): () => void {
                         bot.state.kills += 1;
                         const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
                         playerPos.set(sp.x, 0, sp.z);
-                        pushKillFeed(state, `${bot.state.name} -> Sina`);
+                        pushKillFeed(state, `${bot.state.name} -> You`);
                     }
                 }
             });
@@ -416,7 +416,7 @@ export function startGunGame(): () => void {
                     state.money += isHeadshot ? 100 : 50;
                     saveWeaponProgress(state);
                     killStreak += 1;
-                    pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
+                    pushKillFeed(state, `You [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
                     hud.showKillPopup(isHeadshot, killStreak);
                 }
             },
@@ -434,7 +434,7 @@ export function startGunGame(): () => void {
                     state.money += isHeadshot ? 100 : 50;
                     saveWeaponProgress(state);
                     killStreak += 1;
-                    pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
+                    pushKillFeed(state, `You [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
                     hud.showKillPopup(isHeadshot, killStreak);
                 }
             },
