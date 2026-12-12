@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { getCurrentUserProfile } from '../../auth';
 import { AvatarRig } from '../../shared/avatar/AvatarRig';
-import { avatarService } from '../../shared/avatar/AvatarService';
+import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
+import { AvatarConfig } from '../../shared/avatar/types';
 import { MATCH_DURATION_SEC, WEAPON_CATALOG } from './catalog';
 import { CombatEffects } from './effects/combatEffects';
 import { buildViewWeapon } from './models/weaponModels';
@@ -15,6 +15,32 @@ import { WeaponsCrateModal } from './ui/crateModal';
 import { GunGameHUD } from './ui/hud';
 import { buildArena } from './world/arena';
 import { buildGunHub } from './world/gunHub';
+
+function readLocalPlayerInfo(): { name: string; avatarConfig: AvatarConfig } {
+    let name = 'Mängija';
+    let avatarConfig: AvatarConfig = { ...DEFAULT_AVATAR_CONFIG };
+    try {
+        const rawUser = localStorage.getItem('playard_current_user') || localStorage.getItem('playard_username');
+        if (rawUser) {
+            if (rawUser.startsWith('{')) {
+                const parsed = JSON.parse(rawUser);
+                if (parsed?.username) name = String(parsed.username);
+            } else {
+                name = rawUser;
+            }
+        }
+        const avatarKey = Object.keys(localStorage).find((k) => k.startsWith('playard_avatar_'));
+        if (avatarKey) {
+            const parsedAv = JSON.parse(localStorage.getItem(avatarKey) || '{}');
+            if (parsedAv && typeof parsedAv === 'object') {
+                avatarConfig = { ...DEFAULT_AVATAR_CONFIG, ...parsedAv };
+            }
+        }
+    } catch {
+        // Kasuta vaikeväärtusi
+    }
+    return { name, avatarConfig };
+}
 
 export function startGunGame(): () => void {
     const scene = new THREE.Scene();
@@ -41,9 +67,7 @@ export function startGunGame(): () => void {
     const bots: BotEntity[] = spawnBots(scene, arena.spawnPoints);
     syncNpcCount(bots, state.npcCount);
 
-    const prof = getCurrentUserProfile();
-    const localName = prof?.username || 'Mängija';
-    const localAvatarCfg = avatarService.getConfig();
+    const { name: localName, avatarConfig: localAvatarCfg } = readLocalPlayerInfo();
     const localRig = new AvatarRig(localAvatarCfg);
     scene.add(localRig.rootGroup);
 
