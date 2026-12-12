@@ -63,6 +63,7 @@ export class WeaponsCrateModal {
     }
 
     public open(): void {
+        this.renderCrates();
         this.renderWeapons();
         this.overlay.style.display = 'flex';
     }
@@ -75,10 +76,14 @@ export class WeaponsCrateModal {
     private renderCrates(): void {
         this.cratesRow.innerHTML = '';
         for (const crate of CRATE_CATALOG) {
+            const canAfford = this.state.money >= crate.price;
             const btn = document.createElement('button');
-            btn.style.cssText = `background:linear-gradient(135deg,#1e293b,#0f172a);border:1.5px solid ${crate.color};border-radius:12px;padding:11px;color:#f8fafc;cursor:pointer;text-align:left;`;
+            btn.style.cssText = `background:linear-gradient(135deg,#1e293b,#0f172a);border:1.5px solid ${canAfford ? crate.color : '#334155'};border-radius:12px;padding:11px;color:#f8fafc;cursor:${canAfford ? 'pointer' : 'not-allowed'};text-align:left;opacity:${canAfford ? '1' : '0.6'};`;
             btn.innerHTML = `
-                <div style="font-weight:900;font-size:13px;color:${crate.color};">${crate.name}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <span style="font-weight:900;font-size:13px;color:${crate.color};">${crate.name}</span>
+                    <span style="font-weight:900;font-size:12px;color:${canAfford ? '#4ade80' : '#ef4444'};">${crate.price}€</span>
+                </div>
                 <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">🔒 ${crate.lockLabel}</div>
             `;
             btn.addEventListener('click', () => this.openCrate(crate));
@@ -104,6 +109,14 @@ export class WeaponsCrateModal {
 
     private openCrate(crate: CrateDef): void {
         if (this.isSpinning) return;
+        if (this.state.money < crate.price) {
+            this.resultLabel.innerHTML = `<span style="color:#ef4444;">Pole piisavalt raha! Vaja ${crate.price}€ (Sul on ${this.state.money}€).</span>`;
+            this.resultLabel.style.display = 'block';
+            return;
+        }
+        this.state.money -= crate.price;
+        this.renderCrates();
+        this.onWeaponUnlockedOrSelected();
         this.isSpinning = true;
         this.resultLabel.style.display = 'none';
         this.spinnerBox.style.display = 'block';

@@ -46,6 +46,7 @@ export const CRATE_CATALOG: CrateDef[] = [
     {
         id: 'common_crate',
         name: '📦 Tavaline Crate',
+        price: 150,
         color: '#94a3b8',
         lockLabel: 'Lihtne lukk (Tavaline / Haruldane)',
         rarityWeights: { common: 45, uncommon: 38, rare: 14, epic: 3, legendary: 0, mythic: 0 },
@@ -53,6 +54,7 @@ export const CRATE_CATALOG: CrateDef[] = [
     {
         id: 'tactical_crate',
         name: '🔷 Taktikaline Crate',
+        price: 350,
         color: '#38bdf8',
         lockLabel: 'Keskmine lukk (Haruldane / Eepiline)',
         rarityWeights: { common: 10, uncommon: 30, rare: 38, epic: 18, legendary: 4, mythic: 0 },
@@ -60,6 +62,7 @@ export const CRATE_CATALOG: CrateDef[] = [
     {
         id: 'epic_crate',
         name: '🔮 Eepiline Crate',
+        price: 700,
         color: '#a855f7',
         lockLabel: 'Tugev lukk (Eepiline / Legendaarne)',
         rarityWeights: { common: 0, uncommon: 10, rare: 30, epic: 40, legendary: 17, mythic: 3 },
@@ -67,6 +70,7 @@ export const CRATE_CATALOG: CrateDef[] = [
     {
         id: 'mythic_crate',
         name: '👑 Müütiline Crate',
+        price: 1500,
         color: '#ef4444',
         lockLabel: 'Kõrgeim lukk (Legendaarne / Müütiline)',
         rarityWeights: { common: 0, uncommon: 0, rare: 12, epic: 33, legendary: 38, mythic: 17 },

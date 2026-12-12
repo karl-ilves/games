@@ -155,6 +155,7 @@ export class GunGameMultiplayer {
         let entity = this.remotePlayers.get(data.id);
         if (!entity) {
             const rig = new AvatarRig(data.avatarConfig);
+            rig.rootGroup.scale.setScalar(0.68);
             rig.rootGroup.position.set(data.x, data.y, data.z);
             rig.rootGroup.rotation.y = data.yaw;
             const nameSprite = createNameSprite(data.name || 'Mängija');

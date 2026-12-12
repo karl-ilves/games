@@ -195,12 +195,13 @@ export class GunGameHUD {
     }
 
     public showKillPopup(isHeadshot: boolean, streak: number): void {
+        const reward = isHeadshot ? 100 : 50;
         const title = isHeadshot
             ? '<div style="font-size:18px;font-weight:900;color:#ef4444;">HEADSHOT</div>'
             : '<div style="font-size:18px;font-weight:900;color:#facc15;">KILL</div>';
         this.killPopupEl.innerHTML = `
             ${title}
-            <div style="font-size:14px;font-weight:800;color:#4ade80;">0€</div>
+            <div style="font-size:14px;font-weight:800;color:#4ade80;">+${reward}€</div>
             <div style="font-size:13px;font-weight:800;color:#fb923c;">streak ${streak} 🔥</div>
         `;
         this.killPopupTimer = 1.6;
@@ -255,7 +256,7 @@ export class GunGameHUD {
         this.timerEl.textContent = `⏱️ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         this.timerEl.style.color = secLeft <= 30 ? '#ef4444' : '#facc15';
 
-        const serverText = `${state.realPlayerCount}/${state.maxPlayers} · ${state.npcCount} NPC`;
+        const serverText = `${state.realPlayerCount}/${state.maxPlayers} · ${state.npcCount} NPC · 💰 ${state.money}€`;
         this.playersEl.textContent = serverText;
         this.hubPlayersEl.textContent = serverText;
 

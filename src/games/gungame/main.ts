@@ -69,6 +69,7 @@ export function startGunGame(): () => void {
 
     const { name: localName, avatarConfig: localAvatarCfg } = readLocalPlayerInfo();
     const localRig = new AvatarRig(localAvatarCfg);
+    localRig.rootGroup.scale.setScalar(0.68);
     scene.add(localRig.rootGroup);
 
     let viewWeapon = buildViewWeapon(WEAPON_CATALOG[0]);
@@ -299,6 +300,8 @@ export function startGunGame(): () => void {
                     effects.playKillSound(isHeadshot);
                     effects.playStreakSound(killStreak + 1);
                     state.playerKills += 1;
+                    state.money += isHeadshot ? 100 : 50;
+                    saveWeaponProgress(state);
                     killStreak += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
                     hud.showKillPopup(isHeadshot, killStreak);
@@ -315,6 +318,8 @@ export function startGunGame(): () => void {
                     effects.playKillSound(isHeadshot);
                     effects.playStreakSound(killStreak + 1);
                     state.playerKills += 1;
+                    state.money += isHeadshot ? 100 : 50;
+                    saveWeaponProgress(state);
                     killStreak += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
                     hud.showKillPopup(isHeadshot, killStreak);

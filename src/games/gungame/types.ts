@@ -25,6 +25,7 @@ export interface WeaponDef {
 export interface CrateDef {
     id: string;
     name: string;
+    price: number;
     color: string;
     lockLabel: string;
     rarityWeights: Record<WeaponRarity, number>;
@@ -87,6 +88,7 @@ export interface GameState {
     reloadProgress: number;
     playerKills: number;
     playerDeaths: number;
+    money: number;
     maxPlayers: number;
     realPlayerCount: number;
     npcCount: number;

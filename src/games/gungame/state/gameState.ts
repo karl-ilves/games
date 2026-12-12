@@ -3,6 +3,7 @@ import { GameState } from '../types';
 
 const STORAGE_UNLOCKED_KEY = 'playard_gungame_unlocked_weapons';
 const STORAGE_SELECTED_KEY = 'playard_gungame_selected_weapon';
+const STORAGE_MONEY_KEY = 'playard_gungame_money';
 
 export function computeNpcCount(realPlayers: number): number {
     if (realPlayers >= 5) return 0;
@@ -13,12 +14,13 @@ export function saveWeaponProgress(state: GameState): void {
     try {
         localStorage.setItem(STORAGE_UNLOCKED_KEY, JSON.stringify(state.unlockedWeaponIds));
         localStorage.setItem(STORAGE_SELECTED_KEY, String(state.selectedStartWeaponIndex));
+        localStorage.setItem(STORAGE_MONEY_KEY, String(state.money));
     } catch {
         // Ignore storage errors
     }
 }
 
-function loadWeaponProgress(): { unlocked: string[]; selectedIdx: number } {
+function loadWeaponProgress(): { unlocked: string[]; selectedIdx: number; money: number } {
     try {
         const raw = localStorage.getItem(STORAGE_UNLOCKED_KEY);
         const parsed = raw ? JSON.parse(raw) : null;
@@ -27,14 +29,17 @@ function loadWeaponProgress(): { unlocked: string[]; selectedIdx: number } {
 
         const rawIdx = Number(localStorage.getItem(STORAGE_SELECTED_KEY) ?? '0');
         const selectedIdx = Number.isFinite(rawIdx) && rawIdx >= 0 && rawIdx < WEAPON_CATALOG.length ? rawIdx : 0;
-        return { unlocked, selectedIdx };
+
+        const rawMoney = Number(localStorage.getItem(STORAGE_MONEY_KEY) ?? '0');
+        const money = Number.isFinite(rawMoney) && rawMoney >= 0 ? rawMoney : 0;
+        return { unlocked, selectedIdx, money };
     } catch {
-        return { unlocked: ['glock'], selectedIdx: 0 };
+        return { unlocked: ['glock'], selectedIdx: 0, money: 0 };
     }
 }
 
 export function createInitialGameState(): GameState {
-    const { unlocked, selectedIdx } = loadWeaponProgress();
+    const { unlocked, selectedIdx, money } = loadWeaponProgress();
     return {
         mode: 'gunhub',
         started: true,
@@ -50,6 +55,7 @@ export function createInitialGameState(): GameState {
         reloadProgress: 0,
         playerKills: 0,
         playerDeaths: 0,
+        money,
         maxPlayers: MAX_SERVER_PLAYERS,
         realPlayerCount: 1,
         npcCount: computeNpcCount(1),
