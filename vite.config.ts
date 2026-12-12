@@ -14,8 +14,8 @@ export default defineConfig({
         gungame: resolve(__dirname, 'games/gungame/index.html')
       },
       output: {
-        entryFileNames: 'assets/[name]-v4-[hash].js',
-        chunkFileNames: 'assets/[name]-v4-[hash].js'
+        entryFileNames: 'assets/[name]-v5-[hash].js',
+        chunkFileNames: 'assets/[name]-v5-[hash].js'
       }
     }
   }
