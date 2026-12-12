@@ -163,6 +163,29 @@ export class CombatEffects {
         osc.stop(ctx.currentTime + 0.18);
     }
 
+    public playStreakSound(streak: number): void {
+        const ctx = this.getAudio();
+        if (!ctx) return;
+        const clamped = Math.max(1, Math.min(10, streak));
+        const baseFreq = 330 + (clamped - 1) * 45;
+        const noteCount = clamped >= 8 ? 4 : clamped >= 5 ? 3 : clamped >= 2 ? 2 : 1;
+        const intervals = [1, 1.25, 1.5, 2];
+
+        for (let i = 0; i < noteCount; i++) {
+            const start = ctx.currentTime + i * 0.065;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = clamped >= 5 ? 'sawtooth' : 'triangle';
+            osc.frequency.setValueAtTime(baseFreq * intervals[i], start);
+            gain.gain.setValueAtTime(0.11, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.23);
+        }
+    }
+
     public update(dt: number): void {
         for (let i = this.sparks.length - 1; i >= 0; i--) {
             const s = this.sparks[i];

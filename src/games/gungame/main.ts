@@ -297,6 +297,7 @@ export function startGunGame(): () => void {
                 if (bot.state.hp <= 0) {
                     killBot(bot);
                     effects.playKillSound(isHeadshot);
+                    effects.playStreakSound(killStreak + 1);
                     state.playerKills += 1;
                     killStreak += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
@@ -312,6 +313,7 @@ export function startGunGame(): () => void {
                 rp.state.hp -= dmg;
                 if (rp.state.hp <= 0) {
                     effects.playKillSound(isHeadshot);
+                    effects.playStreakSound(killStreak + 1);
                     state.playerKills += 1;
                     killStreak += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
