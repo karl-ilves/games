@@ -57,21 +57,54 @@ export function bindTetrisInput(actions: InputActions): () => void {
 
     window.addEventListener('keydown', onKeyDown);
 
-    const bindBtn = (id: string, fn: () => void) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener('pointerdown', (ev) => {
-            ev.preventDefault();
-            fn();
-        });
-    };
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let lastStepX = 0;
+    let lastStepY = 0;
+    let moved = false;
 
-    bindBtn('btn-left', actions.onLeft);
-    bindBtn('btn-right', actions.onRight);
-    bindBtn('btn-down', actions.onDown);
-    bindBtn('btn-rotate', actions.onRotate);
-    bindBtn('btn-drop', actions.onHardDrop);
-    bindBtn('btn-hold', actions.onHold);
+    const boardEl = document.getElementById('tetris-board') || document.body;
+    boardEl.addEventListener('touchstart', (e: Event) => {
+        const te = e as TouchEvent;
+        if (te.touches.length === 0) return;
+        const t = te.touches[0];
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        lastStepX = t.clientX;
+        lastStepY = t.clientY;
+        moved = false;
+    }, { passive: true });
+
+    boardEl.addEventListener('touchmove', (e: Event) => {
+        const te = e as TouchEvent;
+        if (te.touches.length === 0) return;
+        te.preventDefault();
+        const t = te.touches[0];
+        const dx = t.clientX - lastStepX;
+        const dy = t.clientY - lastStepY;
+
+        if (Math.abs(dx) >= 26) {
+            if (dx > 0) actions.onRight();
+            else actions.onLeft();
+            lastStepX = t.clientX;
+            moved = true;
+        }
+        if (dy >= 24) {
+            actions.onDown();
+            lastStepY = t.clientY;
+            moved = true;
+        }
+    }, { passive: false });
+
+    boardEl.addEventListener('touchend', (e: Event) => {
+        const te = e as TouchEvent;
+        if (!moved && te.changedTouches.length > 0) {
+            const t = te.changedTouches[0];
+            if (Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY) < 12) {
+                actions.onRotate();
+            }
+        }
+    }, { passive: true });
 
     return () => {
         window.removeEventListener('keydown', onKeyDown);
