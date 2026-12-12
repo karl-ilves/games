@@ -418,22 +418,7 @@ export function startGunGame(): () => void {
             }
 
             updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
-                bullets.spawnBullet(origin, dir, 70, 0xef4444, bot.state.id, false, 10, 'NPC');
-                if (state.activeGameMode === 'team' && bot.state.team === state.localTeam) return;
-                if (state.mode === 'arena' && origin.distanceTo(playerPos) < 30 && Math.random() < 0.25) {
-                    state.playerHp -= 10;
-                    hud.triggerDamageFlash();
-                    hud.triggerDamageDirection(bot.state.position.x, bot.state.position.z, playerPos.x, playerPos.z, yaw);
-                    if (state.playerHp <= 0) {
-                        state.playerHp = state.playerMaxHp;
-                        state.playerDeaths += 1;
-                        killStreak = 0;
-                        bot.state.kills += 1;
-                        const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
-                        playerPos.set(sp.x, 0, sp.z);
-                        addKillFeed(`${bot.state.name} -> You`);
-                    }
-                }
+                bullets.spawnBullet(origin, dir, 48, 0xff3b30, bot.state.id, false, 10, 'NPC');
             }, state.activeGameMode, state.localTeam);
         }
 
@@ -480,6 +465,26 @@ export function startGunGame(): () => void {
                 effects.spawnHitSparks(bullet.position, isHeadshot ? 0xef4444 : 0x38bdf8, isHeadshot ? 12 : 8);
                 const dmg = isHeadshot ? bullet.damage * 2 : bullet.damage;
                 multiplayer.broadcastHit(rp.state.id, dmg, bullet.weaponName, playerPos.x, playerPos.z, isHeadshot);
+            },
+            state.mode === 'arena' ? playerPos : undefined,
+            (bullet) => {
+                if (state.mode !== 'arena' || state.gameOver) return;
+                const shooter = bots.find((b) => b.state.id === bullet.ownerId);
+                if (state.activeGameMode === 'team' && shooter?.state.team === state.localTeam) return;
+                state.playerHp -= bullet.damage;
+                hud.triggerDamageFlash();
+                if (shooter) {
+                    hud.triggerDamageDirection(shooter.state.position.x, shooter.state.position.z, playerPos.x, playerPos.z, yaw);
+                }
+                if (state.playerHp <= 0) {
+                    state.playerHp = state.playerMaxHp;
+                    state.playerDeaths += 1;
+                    killStreak = 0;
+                    if (shooter) shooter.state.kills += 1;
+                    const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
+                    playerPos.set(sp.x, 0, sp.z);
+                    addKillFeed(`${shooter?.state.name ?? 'NPC'} -> You`);
+                }
             },
         );
 

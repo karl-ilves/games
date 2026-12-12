@@ -32,10 +32,10 @@ export class BulletSystem {
         damage: number,
         weaponName: string,
     ): void {
-        const mat = new THREE.MeshBasicMaterial({ color });
+        const mat = new THREE.MeshBasicMaterial({ color, fog: false });
         const mesh = new THREE.Mesh(this.bulletGeo, mat);
         mesh.position.copy(origin);
-        mesh.scale.set(isLocal ? 1 : 1.7, isLocal ? 1 : 1.7, isLocal ? 2.6 : 7.5);
+        mesh.scale.set(isLocal ? 1 : 2.2, isLocal ? 1 : 2.2, isLocal ? 2.6 : 12.0);
         mesh.lookAt(origin.clone().add(dir));
         this.scene.add(mesh);
 
@@ -47,7 +47,7 @@ export class BulletSystem {
             isLocal,
             damage,
             weaponName,
-            life: 1.8,
+            life: 2.2,
         });
     }
 
@@ -64,6 +64,8 @@ export class BulletSystem {
         remotePlayers: RemotePlayerEntity[],
         onHitBot: (bot: BotEntity, bullet: ActiveBullet, isHeadshot: boolean) => void,
         onHitRemotePlayer: (player: RemotePlayerEntity, bullet: ActiveBullet, isHeadshot: boolean) => void,
+        localPlayerPos?: THREE.Vector3,
+        onHitLocalPlayer?: (bullet: ActiveBullet) => void,
     ): void {
         for (let i = this.bullets.length - 1; i >= 0; i--) {
             const b = this.bullets[i];
@@ -88,6 +90,15 @@ export class BulletSystem {
             if (hitObstacle || b.position.y <= 0.05) {
                 this.removeAt(i);
                 continue;
+            }
+
+            if (!b.isLocal && b.ownerId.startsWith('bot_') && localPlayerPos && onHitLocalPlayer) {
+                const playerCenter = new THREE.Vector3(localPlayerPos.x, localPlayerPos.y + 1.1, localPlayerPos.z);
+                if (this.segmentHitsTarget(prevPos, b.position, playerCenter, 0.72)) {
+                    onHitLocalPlayer(b);
+                    this.removeAt(i);
+                    continue;
+                }
             }
 
             if (!b.isLocal && !b.ownerId.startsWith('bot_')) continue;
