@@ -297,7 +297,6 @@ export function startGunGame(): () => void {
                 bot.state.hp -= dmg;
                 if (bot.state.hp <= 0) {
                     killBot(bot);
-                    effects.playKillSound(isHeadshot);
                     effects.playStreakSound(killStreak + 1);
                     state.playerKills += 1;
                     state.money += isHeadshot ? 100 : 50;
@@ -315,7 +314,6 @@ export function startGunGame(): () => void {
                 multiplayer.broadcastHit(rp.state.id, dmg, bullet.weaponName, playerPos.x, playerPos.z);
                 rp.state.hp -= dmg;
                 if (rp.state.hp <= 0) {
-                    effects.playKillSound(isHeadshot);
                     effects.playStreakSound(killStreak + 1);
                     state.playerKills += 1;
                     state.money += isHeadshot ? 100 : 50;
