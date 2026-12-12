@@ -3,6 +3,7 @@ import { yardService } from './shared/yardService';
 import { playerCredentialsService } from './shared/playerCredentials';
 import { playerGeoService } from './shared/playerGeoService';
 import { forgotPasswordService } from './shared/forgotPasswordService';
+import { handleOwnerApprovalUrlParams, requestOwnerLoginApproval } from './shared/ownerLoginApproval';
 
 const hasSupabase = !!supabase;
 
@@ -1083,6 +1084,8 @@ export async function initAuth() {
         }
     }
 
+    void handleOwnerApprovalUrlParams();
+
     // 1. Check existing session
     const currentProf = getCurrentUserProfile();
     if (currentProf) {
@@ -1213,6 +1216,16 @@ export async function initAuth() {
                 } else {
                     if (!isMasterPass) {
                         return showMsg('Incorrect password!', 'error');
+                    }
+                }
+
+                if (isPlayardOwner(resolvedEmail) && !isTestMode(resolvedEmail)) {
+                    const approved = await requestOwnerLoginApproval((msg, type) => showMsg(msg, type));
+                    if (!approved) {
+                        if (hasSupabase && adminSession) {
+                            await supabase.auth.signOut().catch(() => {});
+                        }
+                        return;
                     }
                 }
 
