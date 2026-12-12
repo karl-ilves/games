@@ -3,6 +3,7 @@ import { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../../../lib/supabase';
 import { AvatarRig } from '../../../shared/avatar/AvatarRig';
 import { AvatarConfig } from '../../../shared/avatar/types';
+import { MAX_SERVER_PLAYERS } from '../catalog';
 import { GameMode, RemotePlayerState } from '../types';
 
 export interface RemotePlayerEntity {
@@ -13,6 +14,8 @@ export interface RemotePlayerEntity {
 
 export class GunGameMultiplayer {
     public readonly localId: string;
+    public serverRoomId = 'server-1';
+    public serverDisplayName = 'Server #1';
     public remotePlayers = new Map<string, RemotePlayerEntity>();
     private channel: RealtimeChannel | null = null;
     private lastSyncTime = 0;
@@ -29,16 +32,73 @@ export class GunGameMultiplayer {
             speed: number,
             color: number,
         ) => void,
-        private onLocalDamaged: (damage: number, attackerName: string, weaponName: string) => void,
+        private onLocalDamaged: (
+            damage: number,
+            attackerName: string,
+            weaponName: string,
+            attackerX?: number,
+            attackerZ?: number,
+        ) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
-        this.connect();
+        void this.initMatchmaking();
     }
 
-    private connect(): void {
+    private async initMatchmaking(): Promise<void> {
         if (!supabase) return;
 
-        this.channel = supabase.channel('playard-gungame-server-1', {
+        // 1. Kui URL-is on sõbra serveri ID (?server=... või ?room=...), liitu otse sellega
+        const params = new URLSearchParams(window.location.search);
+        const requestedRoom = params.get('server') || params.get('room');
+        if (requestedRoom) {
+            this.serverRoomId = requestedRoom;
+            this.serverDisplayName = requestedRoom.replace('server-', 'Server #');
+            this.connectToRoom(this.serverRoomId);
+            return;
+        }
+
+        // 2. Leia esimene server, kus on veel kohti (< 20 mängijat). Kui on 19, liitub samaga!
+        for (let idx = 1; idx <= 10; idx++) {
+            const candidate = `server-${idx}`;
+            const count = await this.peekRoomPlayerCount(candidate);
+            if (count < MAX_SERVER_PLAYERS) {
+                this.serverRoomId = candidate;
+                this.serverDisplayName = `Server #${idx}`;
+                break;
+            }
+        }
+        this.connectToRoom(this.serverRoomId);
+    }
+
+    private peekRoomPlayerCount(roomId: string): Promise<number> {
+        return new Promise((resolve) => {
+            if (!supabase) {
+                resolve(0);
+                return;
+            }
+            const client = supabase;
+            const tempChannel = client.channel(`playard-gungame-${roomId}`);
+            let settled = false;
+            const finish = (count: number) => {
+                if (settled) return;
+                settled = true;
+                void client.removeChannel(tempChannel);
+                resolve(count);
+            };
+            tempChannel
+                .on('presence', { event: 'sync' }, () => {
+                    const pres = tempChannel.presenceState();
+                    finish(Object.keys(pres).length);
+                })
+                .subscribe();
+            setTimeout(() => finish(0), 900);
+        });
+    }
+
+    private connectToRoom(roomId: string): void {
+        if (!supabase) return;
+
+        this.channel = supabase.channel(`playard-gungame-${roomId}`, {
             config: { presence: { key: this.localId } },
         });
 
@@ -58,7 +118,13 @@ export class GunGameMultiplayer {
             })
             .on('broadcast', { event: 'hit' }, ({ payload }) => {
                 if (!payload || payload.targetId !== this.localId) return;
-                this.onLocalDamaged(payload.damage ?? 25, payload.attackerName ?? 'Mängija', payload.weaponName ?? 'Relv');
+                this.onLocalDamaged(
+                    payload.damage ?? 25,
+                    payload.attackerName ?? 'Mängija',
+                    payload.weaponName ?? 'Relv',
+                    payload.ax,
+                    payload.az,
+                );
             })
             .subscribe(async (status) => {
                 if (status === 'SUBSCRIBED') {
@@ -158,7 +224,7 @@ export class GunGameMultiplayer {
         });
     }
 
-    public broadcastHit(targetId: string, damage: number, weaponName: string): void {
+    public broadcastHit(targetId: string, damage: number, weaponName: string, ax: number, az: number): void {
         if (!this.channel) return;
         void this.channel.send({
             type: 'broadcast',
@@ -168,6 +234,8 @@ export class GunGameMultiplayer {
                 damage,
                 attackerName: this.localName,
                 weaponName,
+                ax,
+                az,
             },
         });
     }

@@ -102,10 +102,13 @@ export function startGunGame(): () => void {
         (ownerId, origin, dir, speed, color) => {
             bullets.spawnBullet(origin, dir, speed, color, ownerId, false, 0, '');
         },
-        (damage, attackerName, weaponName) => {
+        (damage, attackerName, weaponName, attackerX, attackerZ) => {
             if (state.mode !== 'arena' || state.gameOver) return;
             state.playerHp -= damage;
             hud.triggerDamageFlash();
+            if (attackerX !== undefined && attackerZ !== undefined) {
+                hud.triggerDamageDirection(attackerX, attackerZ, playerPos.x, playerPos.z, yaw);
+            }
             if (state.playerHp <= 0) {
                 state.playerHp = state.playerMaxHp;
                 state.playerDeaths += 1;
@@ -256,6 +259,7 @@ export function startGunGame(): () => void {
                 if (state.mode === 'arena' && origin.distanceTo(playerPos) < 30 && Math.random() < 0.25) {
                     state.playerHp -= 10;
                     hud.triggerDamageFlash();
+                    hud.triggerDamageDirection(bot.state.position.x, bot.state.position.z, playerPos.x, playerPos.z, yaw);
                     if (state.playerHp <= 0) {
                         state.playerHp = state.playerMaxHp;
                         state.playerDeaths += 1;
@@ -290,7 +294,7 @@ export function startGunGame(): () => void {
                 hud.triggerHitmarker();
                 effects.playHitSound();
                 effects.spawnHitSparks(bullet.position, 0x38bdf8, 8);
-                multiplayer.broadcastHit(rp.state.id, bullet.damage, bullet.weaponName);
+                multiplayer.broadcastHit(rp.state.id, bullet.damage, bullet.weaponName, playerPos.x, playerPos.z);
                 rp.state.hp -= bullet.damage;
                 if (rp.state.hp <= 0) {
                     effects.playKillSound();
