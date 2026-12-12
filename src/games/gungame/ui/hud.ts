@@ -17,6 +17,7 @@ export class GunGameHUD {
     private hubPanel: HTMLDivElement;
     private hubPhaseEl: HTMLDivElement;
     private mapVoteBox: HTMLDivElement;
+    private mapVoteButtons: { id: MapId; btn: HTMLButtonElement; countEl: HTMLSpanElement }[] = [];
     private playBtn: HTMLButtonElement;
     private weaponsBtn: HTMLButtonElement;
     private hpEl: HTMLSpanElement;
@@ -153,6 +154,14 @@ export class GunGameHUD {
 
         this.mapVoteBox = document.createElement('div');
         this.mapVoteBox.style.cssText = 'display:none;pointer-events:auto;background:rgba(15,23,42,0.9);padding:12px 16px;border-radius:14px;border:1.5px solid #38bdf8;gap:10px;flex-wrap:wrap;justify-content:center;max-width:92vw;';
+        for (const m of MAP_CATALOG) {
+            const btn = document.createElement('button');
+            btn.style.cssText = `padding:10px 14px;border-radius:10px;border:2px solid ${m.color};background:#1e293b;color:#f8fafc;cursor:pointer;text-align:left;min-width:140px;touch-action:manipulation;`;
+            btn.innerHTML = `<div style="font-weight:900;font-size:13px;color:${m.color};">${m.name}</div><div style="font-size:11px;color:#cbd5e1;">Hääli: <span class="gg-vote-cnt">0</span></div>`;
+            btn.addEventListener('click', () => this.onVoteMap(m.id));
+            this.mapVoteBox.appendChild(btn);
+            this.mapVoteButtons.push({ id: m.id, btn, countEl: btn.querySelector('.gg-vote-cnt')! });
+        }
 
         this.weaponsBtn = document.createElement('button');
         this.weaponsBtn.style.cssText = 'position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:auto;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 14px;border-radius:14px;border:2px solid #facc15;background:rgba(15,23,42,0.88);color:#facc15;font-weight:900;font-size:12px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
@@ -274,15 +283,12 @@ export class GunGameHUD {
             this.hubPhaseEl.textContent = `🗳️ MAP VOTE: 00:${String(pSec).padStart(2, '0')}`;
             this.mapVoteBox.style.display = 'flex';
             this.playBtn.style.display = 'none';
-            this.mapVoteBox.innerHTML = '';
-            for (const m of MAP_CATALOG) {
-                const votes = state.mapVotes[m.id] ?? 0;
-                const picked = state.myVotedMap === m.id;
-                const btn = document.createElement('button');
-                btn.style.cssText = `padding:10px 14px;border-radius:10px;border:2px solid ${picked ? '#22c55e' : m.color};background:${picked ? '#14532d' : '#1e293b'};color:#f8fafc;cursor:pointer;text-align:left;min-width:140px;touch-action:manipulation;`;
-                btn.innerHTML = `<div style="font-weight:900;font-size:13px;color:${m.color};">${m.name}</div><div style="font-size:11px;color:#cbd5e1;">Hääli: ${votes}</div>`;
-                btn.addEventListener('click', () => this.onVoteMap(m.id));
-                this.mapVoteBox.appendChild(btn);
+            for (const item of this.mapVoteButtons) {
+                const m = MAP_CATALOG.find((x) => x.id === item.id)!;
+                const picked = state.myVotedMap === item.id;
+                item.countEl.textContent = String(state.mapVotes[item.id] ?? 0);
+                item.btn.style.borderColor = picked ? '#22c55e' : m.color;
+                item.btn.style.background = picked ? '#14532d' : '#1e293b';
             }
         } else if (state.lobbyPhase === 'pre_match') {
             const chosen = MAP_CATALOG.find((m) => m.id === state.selectedMapId)?.name ?? 'Areen';
