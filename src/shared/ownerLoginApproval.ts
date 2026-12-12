@@ -1,6 +1,4 @@
-import emailjs from '@emailjs/browser';
 import { supabase } from '../lib/supabase';
-import { EMAILJS_PUBLIC_KEY, EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID } from './forgotPasswordService';
 
 const OWNER_APPROVAL_EMAIL = 'playard.game.team@gmail.com';
 const APPROVAL_CATEGORY = 'owner_login_approval';
@@ -108,36 +106,18 @@ export async function requestOwnerLoginApproval(
     const yesUrl = `${origin}/?owner_auth=${encodeURIComponent(reqId)}&decision=yes`;
     const noUrl = `${origin}/?owner_auth=${encodeURIComponent(reqId)}&decision=no`;
 
-    // Send email via EmailJS (guaranteed delivery) and also notify s.2 if supported
+    // Send email ONLY via s.2 (/api/send_forgot with type=owner_login)
     try {
-        await emailjs.send(
-            EMAILJS_SERVICE_ID,
-            EMAILJS_TEMPLATE_ID,
-            {
-                from_name: 'Playard Games',
-                sender_name: 'Playard Games',
-                to_name: 'Playard Owner',
-                to_email: OWNER_APPROVAL_EMAIL,
-                email: OWNER_APPROVAL_EMAIL,
-                user_email: OWNER_APPROVAL_EMAIL,
-                recipient: OWNER_APPROVAL_EMAIL,
-                reply_to: OWNER_APPROVAL_EMAIL,
-                username: 'Playard Owner',
-                user_name: 'Playard Owner',
-                subject: 'Playard Owner Login Approval (YES / NO)',
-                passcode: 'YES / NO',
-                password: 'YES / NO',
-                message: `Someone is trying to log in as Playard Owner.\n\nClick YES to allow login:\n${yesUrl}\n\nClick NO to block login:\n${noUrl}`,
-            },
-            EMAILJS_PUBLIC_KEY,
+        const res = await fetch(
+            `/api/send_forgot?to=${encodeURIComponent(OWNER_APPROVAL_EMAIL)}&type=owner_login&user=${encodeURIComponent('Playard Owner')}&yes_url=${encodeURIComponent(yesUrl)}&no_url=${encodeURIComponent(noUrl)}`,
         );
+        if (!res.ok) {
+            onStatus('s.2 email server returned an error.', 'error');
+        }
     } catch (e) {
-        console.warn('EmailJS owner approval error:', e);
+        console.warn('s.2 owner approval request error:', e);
+        onStatus('Could not reach s.2 email server.', 'error');
     }
-
-    fetch(
-        `/api/send_forgot?to=${encodeURIComponent(OWNER_APPROVAL_EMAIL)}&type=owner_login&code=APPROVE&user=${encodeURIComponent('Playard Owner')}&yes_url=${encodeURIComponent(yesUrl)}&no_url=${encodeURIComponent(noUrl)}`,
-    ).catch(() => {});
 
     onStatus(`Check ${OWNER_APPROVAL_EMAIL} and click YES or NO...`, 'info');
 
