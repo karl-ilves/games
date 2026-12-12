@@ -40,12 +40,15 @@ export class GunGameMultiplayer {
             weaponName: string,
             attackerX?: number,
             attackerZ?: number,
+            attackerId?: string,
+            isHeadshot?: boolean,
         ) => void,
         private onTimerSync?: (matchEndsAt: number) => void,
         private onPhaseSync?: (lobbyPhase: string, phaseEndsAt: number, selectedMapId: string) => void,
         private onMapVote?: (mapId: string, prevMapId: string | null) => void,
         private onModeVote?: (modeId: string, prevModeId: string | null) => void,
         private onKillFeed?: (text: string) => void,
+        private onKillCredit?: (victimName: string, weaponName: string, isHeadshot: boolean) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
         const params = new URLSearchParams(window.location.search);
@@ -91,6 +94,16 @@ export class GunGameMultiplayer {
                     payload.weaponName ?? 'Weapon',
                     payload.ax,
                     payload.az,
+                    payload.attackerId,
+                    !!payload.isHeadshot,
+                );
+            })
+            .on('broadcast', { event: 'kill_credit' }, ({ payload }) => {
+                if (!payload || payload.attackerId !== this.localId || !this.onKillCredit) return;
+                this.onKillCredit(
+                    String(payload.victimName ?? 'Player'),
+                    String(payload.weaponName ?? 'Weapon'),
+                    !!payload.isHeadshot,
                 );
             })
             .on('broadcast', { event: 'timer_sync' }, ({ payload }) => {
@@ -266,7 +279,7 @@ export class GunGameMultiplayer {
         });
     }
 
-    public broadcastHit(targetId: string, damage: number, weaponName: string, ax: number, az: number): void {
+    public broadcastHit(targetId: string, damage: number, weaponName: string, ax: number, az: number, isHeadshot = false): void {
         if (!this.channel || !this.isSubscribed) return;
         void this.channel.send({
             type: 'broadcast',
@@ -274,10 +287,26 @@ export class GunGameMultiplayer {
             payload: {
                 targetId,
                 damage,
+                attackerId: this.localId,
                 attackerName: this.localName,
                 weaponName,
                 ax,
                 az,
+                isHeadshot,
+            },
+        });
+    }
+
+    public broadcastKillCredit(attackerId: string, weaponName: string, isHeadshot: boolean): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'kill_credit',
+            payload: {
+                attackerId,
+                victimName: this.localName,
+                weaponName,
+                isHeadshot,
             },
         });
     }

@@ -111,7 +111,7 @@ export function startGunGame(): () => void {
         (ownerId, origin, dir, speed, color) => {
             bullets.spawnBullet(origin, dir, speed, color, ownerId, false, 0, '');
         },
-        (damage, attackerName, weaponName, attackerX, attackerZ) => {
+        (damage, attackerName, weaponName, attackerX, attackerZ, attackerId, isHeadshot) => {
             if (state.mode !== 'arena' || state.gameOver) return;
             state.playerHp -= damage;
             hud.triggerDamageFlash();
@@ -121,6 +121,10 @@ export function startGunGame(): () => void {
             if (state.playerHp <= 0) {
                 state.playerHp = state.playerMaxHp;
                 state.playerDeaths += 1;
+                killStreak = 0;
+                if (attackerId) {
+                    multiplayer.broadcastKillCredit(attackerId, weaponName, !!isHeadshot);
+                }
                 const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
                 playerPos.set(sp.x, 0, sp.z);
                 addKillFeed(`${attackerName} [${weaponName}] -> You`);
@@ -160,6 +164,15 @@ export function startGunGame(): () => void {
         },
         (text) => {
             pushKillFeed(state, text);
+        },
+        (victimName, weaponName, isHeadshot) => {
+            effects.playStreakSound(killStreak + 1);
+            state.playerKills += 1;
+            state.money += isHeadshot ? 100 : 50;
+            saveWeaponProgress(state);
+            killStreak += 1;
+            addKillFeed(`You [${weaponName}${isHeadshot ? ' HS' : ''}] -> ${victimName}`);
+            hud.showKillPopup(isHeadshot, killStreak);
         },
     );
 
@@ -458,17 +471,7 @@ export function startGunGame(): () => void {
                 effects.playHitSound();
                 effects.spawnHitSparks(bullet.position, isHeadshot ? 0xef4444 : 0x38bdf8, isHeadshot ? 12 : 8);
                 const dmg = isHeadshot ? bullet.damage * 2 : bullet.damage;
-                multiplayer.broadcastHit(rp.state.id, dmg, bullet.weaponName, playerPos.x, playerPos.z);
-                rp.state.hp -= dmg;
-                if (rp.state.hp <= 0) {
-                    effects.playStreakSound(killStreak + 1);
-                    state.playerKills += 1;
-                    state.money += isHeadshot ? 100 : 50;
-                    saveWeaponProgress(state);
-                    killStreak += 1;
-                    addKillFeed(`You [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
-                    hud.showKillPopup(isHeadshot, killStreak);
-                }
+                multiplayer.broadcastHit(rp.state.id, dmg, bullet.weaponName, playerPos.x, playerPos.z, isHeadshot);
             },
         );
 
