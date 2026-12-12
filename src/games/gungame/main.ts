@@ -422,6 +422,19 @@ export function startGunGame(): () => void {
             bots,
             multiplayer.getRemoteList(),
             (bot, bullet, isHeadshot) => {
+                if (bullet.ownerId === bot.state.id) return;
+                if (!bullet.isPlayer) {
+                    const shooter = bots.find((b) => b.state.id === bullet.ownerId);
+                    if (state.activeGameMode === 'team' && shooter?.state.team === bot.state.team) return;
+                    bot.state.hp -= bullet.damage;
+                    effects.spawnHitSparks(bullet.position, 0xfacc15, 6);
+                    if (bot.state.hp <= 0) {
+                        killBot(bot);
+                        if (shooter) shooter.state.kills += 1;
+                        addKillFeed(`${shooter?.state.name ?? 'NPC'} -> ${bot.state.name}`);
+                    }
+                    return;
+                }
                 if (state.activeGameMode === 'team' && bot.state.team === state.localTeam) return;
                 hud.triggerHitmarker();
                 effects.playHitSound();
