@@ -87,9 +87,9 @@ export class GunGameInput {
         overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:15;user-select:none;';
 
         const joyBase = document.createElement('div');
-        joyBase.style.cssText = 'position:absolute;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;background:rgba(15,23,42,0.45);border:2px solid rgba(148,163,184,0.5);pointer-events:auto;touch-action:none;';
+        joyBase.style.cssText = 'position:absolute;left:14px;bottom:16px;width:90px;height:90px;border-radius:50%;background:rgba(15,23,42,0.38);border:2px solid rgba(148,163,184,0.45);pointer-events:auto;touch-action:none;';
         const joyKnob = document.createElement('div');
-        joyKnob.style.cssText = 'position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(56,189,248,0.85);pointer-events:none;';
+        joyKnob.style.cssText = 'position:absolute;left:28px;top:28px;width:32px;height:32px;border-radius:50%;background:rgba(56,189,248,0.8);pointer-events:none;';
         joyBase.appendChild(joyKnob);
 
         let joyTouchId: number | null = null;
@@ -108,7 +108,7 @@ export class GunGameInput {
                 const cy = rect.top + rect.height / 2;
                 const dx = t.clientX - cx;
                 const dy = t.clientY - cy;
-                const maxR = 40;
+                const maxR = 32;
                 const dist = Math.min(maxR, Math.hypot(dx, dy));
                 const angle = Math.atan2(dy, dx);
                 const nx = Math.cos(angle) * dist;
@@ -129,7 +129,7 @@ export class GunGameInput {
         joyBase.addEventListener('touchcancel', resetJoy);
 
         const lookArea = document.createElement('div');
-        lookArea.style.cssText = 'position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto;touch-action:none;';
+        lookArea.style.cssText = 'position:absolute;right:0;top:80px;width:55%;height:calc(100% - 80px);pointer-events:auto;touch-action:none;';
         lookArea.addEventListener('touchstart', (e) => {
             const t = e.changedTouches[0];
             if (this.lookTouchId === null) {
@@ -162,7 +162,7 @@ export class GunGameInput {
 
         const fireBtn = document.createElement('button');
         fireBtn.textContent = 'TULI';
-        fireBtn.style.cssText = 'display:none;position:absolute;right:24px;bottom:86px;width:76px;height:76px;border-radius:50%;background:rgba(239,68,68,0.85);color:#fff;font-weight:800;border:2px solid #fca5a5;pointer-events:auto;touch-action:none;';
+        fireBtn.style.cssText = 'display:none;position:absolute;right:16px;bottom:68px;width:64px;height:64px;border-radius:50%;background:rgba(239,68,68,0.75);color:#fff;font-weight:800;font-size:12px;border:2px solid rgba(252,165,165,0.8);pointer-events:auto;touch-action:none;';
         fireBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -174,7 +174,7 @@ export class GunGameInput {
 
         const reloadBtn = document.createElement('button');
         reloadBtn.textContent = 'LAE';
-        reloadBtn.style.cssText = 'display:none;position:absolute;right:112px;bottom:108px;width:54px;height:54px;border-radius:50%;background:rgba(245,158,11,0.85);color:#fff;font-weight:800;font-size:11px;border:2px solid #fde68a;pointer-events:auto;touch-action:none;';
+        reloadBtn.style.cssText = 'display:none;position:absolute;right:90px;bottom:76px;width:46px;height:46px;border-radius:50%;background:rgba(245,158,11,0.75);color:#fff;font-weight:800;font-size:10px;border:2px solid rgba(253,230,138,0.8);pointer-events:auto;touch-action:none;';
         reloadBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -184,7 +184,7 @@ export class GunGameInput {
 
         const jumpBtn = document.createElement('button');
         jumpBtn.textContent = 'HÜPE';
-        jumpBtn.style.cssText = 'position:absolute;right:112px;bottom:34px;width:58px;height:58px;border-radius:50%;background:rgba(59,130,246,0.8);color:#fff;font-weight:700;font-size:11px;border:2px solid #93c5fd;pointer-events:auto;touch-action:none;';
+        jumpBtn.style.cssText = 'position:absolute;right:90px;bottom:20px;width:46px;height:46px;border-radius:50%;background:rgba(59,130,246,0.75);color:#fff;font-weight:700;font-size:10px;border:2px solid rgba(147,197,253,0.8);pointer-events:auto;touch-action:none;';
         jumpBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -193,7 +193,7 @@ export class GunGameInput {
 
         const autoBtn = document.createElement('button');
         autoBtn.textContent = 'AUTO: OFF';
-        autoBtn.style.cssText = 'display:none;position:absolute;right:24px;bottom:172px;padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.85);color:#94a3b8;font-weight:800;font-size:11px;border:1.5px solid #475569;pointer-events:auto;touch-action:manipulation;';
+        autoBtn.style.cssText = 'display:none;position:absolute;right:16px;bottom:140px;padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.78);color:#94a3b8;font-weight:800;font-size:10px;border:1.5px solid #475569;pointer-events:auto;touch-action:manipulation;';
         autoBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             e.stopPropagation();

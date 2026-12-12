@@ -84,60 +84,62 @@ export class GunGameHUD {
         this.bannerEl = document.createElement('div');
         this.bannerEl.style.cssText = 'position:absolute;top:62px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,rgba(250,204,21,0.95),rgba(239,68,68,0.95));color:#020617;padding:6px 18px;border-radius:999px;font-weight:900;font-size:14px;opacity:0;transition:opacity 0.2s;';
 
+        const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
         // Areeni ülemine riba
         this.arenaTopBar = document.createElement('div');
-        this.arenaTopBar.style.cssText = 'display:none;position:absolute;top:12px;left:12px;right:12px;justify-content:space-between;align-items:flex-start;gap:8px;';
+        this.arenaTopBar.style.cssText = 'display:none;position:absolute;top:8px;left:8px;right:8px;justify-content:space-between;align-items:flex-start;gap:6px;';
 
         const leftCol = document.createElement('div');
-        leftCol.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+        leftCol.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
         const statsBox = document.createElement('div');
-        statsBox.style.cssText = 'background:rgba(15,23,42,0.78);padding:8px 14px;border-radius:10px;border:1px solid rgba(148,163,184,0.25);font-size:13px;line-height:1.45;';
+        statsBox.style.cssText = `background:rgba(15,23,42,0.72);padding:${isMobile ? '5px 8px' : '8px 14px'};border-radius:10px;border:1px solid rgba(148,163,184,0.25);font-size:${isMobile ? '11px' : '13px'};line-height:1.35;`;
         statsBox.innerHTML = `
             <div>Server: <span id="gg-players" style="color:#38bdf8;font-weight:700;">1/20 · 4 NPC</span></div>
             <div>Tapamused: <span id="gg-kills" style="color:#facc15;font-weight:700;">0</span></div>
         `;
         this.leaderEl = document.createElement('div');
-        this.leaderEl.style.cssText = 'background:rgba(15,23,42,0.75);padding:6px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);font-size:11px;line-height:1.4;';
+        this.leaderEl.style.cssText = `display:${isMobile ? 'none' : 'block'};background:rgba(15,23,42,0.75);padding:6px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);font-size:11px;line-height:1.4;`;
         leftCol.append(statsBox, this.leaderEl);
 
         // Paremal ülanurgas: Elude näitaja + relv + GunHub nupp
         const rightBox = document.createElement('div');
-        rightBox.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:6px;';
+        rightBox.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:4px;';
 
         const hpBox = document.createElement('div');
-        hpBox.style.cssText = 'background:rgba(15,23,42,0.85);padding:8px 14px;border-radius:10px;border:1.5px solid rgba(74,222,128,0.45);min-width:155px;text-align:right;';
+        hpBox.style.cssText = `background:rgba(15,23,42,0.8);padding:${isMobile ? '5px 9px' : '8px 14px'};border-radius:10px;border:1.5px solid rgba(74,222,128,0.45);min-width:${isMobile ? '110px' : '155px'};text-align:right;`;
         hpBox.innerHTML = `
-            <div style="font-size:13px;font-weight:800;">❤️ Elud: <span id="gg-hp" style="color:#4ade80;font-size:16px;">100</span></div>
-            <div style="width:100%;height:7px;background:#1e293b;border-radius:999px;margin-top:4px;overflow:hidden;">
+            <div style="font-size:${isMobile ? '11px' : '13px'};font-weight:800;">❤️ <span id="gg-hp" style="color:#4ade80;font-size:${isMobile ? '13px' : '16px'};">100</span></div>
+            <div style="width:100%;height:5px;background:#1e293b;border-radius:999px;margin-top:3px;overflow:hidden;">
                 <div id="gg-hp-fill" style="width:100%;height:100%;background:#4ade80;transition:width 0.15s;"></div>
             </div>
         `;
 
         const weaponBox = document.createElement('div');
-        weaponBox.style.cssText = 'background:rgba(15,23,42,0.78);padding:8px 14px;border-radius:10px;border:1px solid rgba(148,163,184,0.25);text-align:right;font-size:13px;line-height:1.45;';
+        weaponBox.style.cssText = `background:rgba(15,23,42,0.72);padding:${isMobile ? '4px 8px' : '8px 14px'};border-radius:10px;border:1px solid rgba(148,163,184,0.25);text-align:right;font-size:${isMobile ? '11px' : '13px'};line-height:1.35;`;
         weaponBox.innerHTML = `
-            <div>Relv: <span id="gg-weapon" style="color:#facc15;font-weight:800;">Glock-18</span></div>
+            <div><span id="gg-weapon" style="color:#facc15;font-weight:800;">Glock-18</span></div>
             <div style="display:none;"><span id="gg-next"></span></div>
         `;
         const hubBtn = document.createElement('button');
         hubBtn.textContent = '🏠 GunHub';
-        hubBtn.style.cssText = 'pointer-events:auto;padding:5px 10px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid rgba(56,189,248,0.5);background:rgba(15,23,42,0.85);color:#38bdf8;cursor:pointer;';
+        hubBtn.style.cssText = 'pointer-events:auto;touch-action:manipulation;padding:4px 8px;font-size:11px;font-weight:700;border-radius:8px;border:1px solid rgba(56,189,248,0.5);background:rgba(15,23,42,0.85);color:#38bdf8;cursor:pointer;';
         hubBtn.addEventListener('click', onReturnHub);
         rightBox.append(hpBox, weaponBox, hubBtn);
         this.arenaTopBar.append(leftCol, rightBox);
 
-        // Vasakul all (joysticki kohal): Kuulid — et ei jääks telefonis TULI/LAE/HÜPE nuppude alla
+        // Vasakul all (joysticki kohal): Kuulid
         this.ammoBox = document.createElement('div');
-        this.ammoBox.style.cssText = 'display:none;position:absolute;left:16px;bottom:152px;background:rgba(15,23,42,0.84);padding:8px 14px;border-radius:12px;border:1px solid rgba(250,204,21,0.45);text-align:left;';
+        this.ammoBox.style.cssText = `display:none;position:absolute;left:12px;bottom:${isMobile ? '116px' : '24px'};background:rgba(15,23,42,0.78);padding:${isMobile ? '5px 10px' : '8px 14px'};border-radius:10px;border:1px solid rgba(250,204,21,0.45);text-align:left;`;
         this.ammoCountEl = document.createElement('div');
-        this.ammoCountEl.style.cssText = 'font-size:24px;font-weight:900;color:#facc15;line-height:1.1;';
+        this.ammoCountEl.style.cssText = `font-size:${isMobile ? '16px' : '22px'};font-weight:900;color:#facc15;line-height:1.1;`;
         this.ammoSubEl = document.createElement('div');
-        this.ammoSubEl.style.cssText = 'font-size:11px;color:#cbd5e1;margin-top:2px;';
+        this.ammoSubEl.style.cssText = 'font-size:10px;color:#cbd5e1;margin-top:2px;';
         this.ammoBox.append(this.ammoCountEl, this.ammoSubEl);
 
-        // Kill feed
+        // Kill feed (peidetud mobiilis, et ei segaks vaadet)
         this.feedEl = document.createElement('div');
-        this.feedEl.style.cssText = 'position:absolute;top:118px;right:12px;display:flex;flex-direction:column;gap:4px;font-size:12px;text-align:right;';
+        this.feedEl.style.cssText = `position:absolute;top:118px;right:12px;display:${isMobile ? 'none' : 'flex'};flex-direction:column;gap:4px;font-size:12px;text-align:right;`;
 
         // GunHub paneel
         this.hubPanel = document.createElement('div');
