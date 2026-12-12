@@ -1,4 +1,4 @@
-import { GAME_MODE_CATALOG, MAP_CATALOG, RARITY_META, WEAPON_CATALOG } from '../catalog';
+import { GAME_MODE_CATALOG, MAP_CATALOG, RARITY_META, UTILITY_CATALOG, WEAPON_CATALOG } from '../catalog';
 import { GameModeType, GameState, MapId } from '../types';
 
 export class GunGameHUD {
@@ -12,6 +12,7 @@ export class GunGameHUD {
     private timerEl: HTMLDivElement;
     private arenaTopBar: HTMLDivElement;
     private ammoBox: HTMLDivElement;
+    private utilityEl: HTMLDivElement;
     private ammoCountEl: HTMLDivElement;
     private ammoSubEl: HTMLDivElement;
     private hubPanel: HTMLDivElement;
@@ -133,12 +134,14 @@ export class GunGameHUD {
 
         // Vasakul all (joysticki kohal): Kuulid
         this.ammoBox = document.createElement('div');
-        this.ammoBox.style.cssText = `display:none;position:absolute;left:12px;bottom:${isMobile ? '116px' : '24px'};background:rgba(15,23,42,0.78);padding:${isMobile ? '5px 10px' : '8px 14px'};border-radius:10px;border:1px solid rgba(250,204,21,0.45);text-align:left;`;
+        this.ammoBox.style.cssText = `display:none;position:absolute;left:12px;bottom:${isMobile ? '116px' : '24px'};background:rgba(15,23,42,0.82);padding:${isMobile ? '6px 10px' : '8px 14px'};border-radius:10px;border:1px solid rgba(250,204,21,0.45);text-align:left;`;
+        this.utilityEl = document.createElement('div');
+        this.utilityEl.style.cssText = 'font-size:11px;font-weight:800;color:#d8b4fe;padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid rgba(148,163,184,0.25);';
         this.ammoCountEl = document.createElement('div');
         this.ammoCountEl.style.cssText = `font-size:${isMobile ? '16px' : '22px'};font-weight:900;color:#facc15;line-height:1.1;`;
         this.ammoSubEl = document.createElement('div');
         this.ammoSubEl.style.cssText = 'font-size:10px;color:#cbd5e1;margin-top:2px;';
-        this.ammoBox.append(this.ammoCountEl, this.ammoSubEl);
+        this.ammoBox.append(this.utilityEl, this.ammoCountEl, this.ammoSubEl);
 
         // Kill feed (peidetud mobiilis, et ei segaks vaadet)
         this.feedEl = document.createElement('div');
@@ -340,7 +343,7 @@ export class GunGameHUD {
         this.hpBarFill.style.background = hpColor;
         this.killsEl.textContent = `${state.playerKills}`;
 
-        this.leaderEl.innerHTML = `<div style="color:#94a3b8;font-weight:800;margin-bottom:2px;">🏆 EDETABEL</div>` +
+        this.leaderEl.innerHTML = `<div style="color:#94a3b8;font-weight:800;margin-bottom:2px;">🏆 LEADERBOARD</div>` +
             state.leaderboard.slice(0, 3).map((e, i) =>
                 `<div style="color:${e.isLocal ? '#facc15' : '#e2e8f0'};font-weight:${e.isLocal ? '800' : '600'};">${i + 1}. ${e.name}: ${e.kills}</div>`,
             ).join('');
@@ -350,17 +353,27 @@ export class GunGameHUD {
         const rMeta = RARITY_META[current.rarity];
         this.weaponEl.textContent = `${current.name} (${state.playerWeaponIndex + 1}/${WEAPON_CATALOG.length})`;
         this.weaponEl.style.color = rMeta.color;
-        this.nextWeaponEl.textContent = next ? `${next.name}` : 'MAX TASE!';
+        this.nextWeaponEl.textContent = next ? `${next.name}` : 'MAX LEVEL!';
+
+        const utilDef = UTILITY_CATALOG.find((u) => u.id === state.equippedUtilityId) ?? UTILITY_CATALOG[0];
+        if (state.utilityCooldownSec > 0) {
+            this.utilityEl.textContent = `${utilDef.icon} ${utilDef.name}: ⏳ ${Math.ceil(state.utilityCooldownSec)}s`;
+            this.utilityEl.style.color = '#94a3b8';
+        } else {
+            const slotHint = state.activeSlot === 2 ? 'SELECTED · FIRE' : 'READY [G / 2]';
+            this.utilityEl.textContent = `${utilDef.icon} ${utilDef.name}: ${slotHint}`;
+            this.utilityEl.style.color = state.activeSlot === 2 ? '#facc15' : '#4ade80';
+        }
 
         if (state.isReloading) {
             const pct = Math.round(state.reloadProgress * 100);
-            this.ammoCountEl.textContent = `LAEN... ${pct}%`;
+            this.ammoCountEl.textContent = `RELOADING... ${pct}%`;
             this.ammoCountEl.style.color = '#38bdf8';
-            this.ammoSubEl.textContent = 'Salve vahetus';
+            this.ammoSubEl.textContent = 'Changing Magazine';
         } else {
             this.ammoCountEl.textContent = `${state.ammoInMag} / ${current.magSize}`;
             this.ammoCountEl.style.color = state.ammoInMag <= 3 ? '#ef4444' : '#facc15';
-            this.ammoSubEl.textContent = 'Kuulid (R = Lae)';
+            this.ammoSubEl.textContent = 'Ammo (R = Reload · 1 = Weapon)';
         }
 
         this.feedEl.innerHTML = state.lastKillFeed

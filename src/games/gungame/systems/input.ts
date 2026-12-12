@@ -10,6 +10,8 @@ export interface InputState {
     aiming: boolean;
     jump: boolean;
     reload: boolean;
+    useUtility: boolean;
+    slotSelect: 1 | 2 | null;
     isMobile: boolean;
 }
 
@@ -21,6 +23,8 @@ export class GunGameInput {
     private autoFireEnabled = false;
     private jumpPressed = false;
     private reloadPressed = false;
+    private useUtilityPressed = false;
+    private pendingSlot: 1 | 2 | null = null;
     private yawDelta = 0;
     private pitchDelta = 0;
     private touchMoveX = 0;
@@ -34,6 +38,7 @@ export class GunGameInput {
     private fireBtn: HTMLButtonElement | null = null;
     private reloadBtn: HTMLButtonElement | null = null;
     private autoBtn: HTMLButtonElement | null = null;
+    private utilBtn: HTMLButtonElement | null = null;
 
     constructor(private canvas: HTMLCanvasElement) {
         this.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -55,6 +60,7 @@ export class GunGameInput {
         if (this.fireBtn) this.fireBtn.style.display = mode === 'arena' ? 'block' : 'none';
         if (this.reloadBtn) this.reloadBtn.style.display = mode === 'arena' ? 'block' : 'none';
         if (this.autoBtn) this.autoBtn.style.display = mode === 'arena' ? 'block' : 'none';
+        if (this.utilBtn) this.utilBtn.style.display = mode === 'arena' ? 'block' : 'none';
     }
 
     private bindDesktop(): void {
@@ -62,6 +68,9 @@ export class GunGameInput {
             this.keys.add(e.code);
             if (e.code === 'Space') this.jumpPressed = true;
             if (e.code === 'KeyR') this.reloadPressed = true;
+            if (e.code === 'KeyG') this.useUtilityPressed = true;
+            if (e.code === 'Digit1') this.pendingSlot = 1;
+            if (e.code === 'Digit2') this.pendingSlot = 2;
         });
         window.addEventListener('keyup', (e) => {
             this.keys.delete(e.code);
@@ -211,7 +220,16 @@ export class GunGameInput {
         }, { passive: false });
         this.autoBtn = autoBtn;
 
-        overlay.append(lookArea, joyBase, fireBtn, reloadBtn, jumpBtn, autoBtn);
+        const utilBtn = document.createElement('button');
+        utilBtn.textContent = 'UTIL';
+        utilBtn.style.cssText = 'display:none;position:absolute;right:90px;bottom:132px;width:46px;height:46px;border-radius:50%;background:rgba(168,85,247,0.85);color:#fff;font-weight:800;font-size:10px;border:2px solid #d8b4fe;pointer-events:auto;touch-action:manipulation;';
+        utilBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            this.useUtilityPressed = true;
+        }, { passive: false });
+        this.utilBtn = utilBtn;
+
+        overlay.append(lookArea, joyBase, fireBtn, reloadBtn, jumpBtn, autoBtn, utilBtn);
         document.body.appendChild(overlay);
         this.mobileOverlay = overlay;
     }
@@ -235,6 +253,8 @@ export class GunGameInput {
             aiming: this.aimingMouse || this.keys.has('KeyQ'),
             jump: this.jumpPressed,
             reload: this.reloadPressed,
+            useUtility: this.useUtilityPressed,
+            slotSelect: this.pendingSlot,
             isMobile: this.isMobile,
         };
 
@@ -242,6 +262,8 @@ export class GunGameInput {
         this.pitchDelta = 0;
         this.jumpPressed = false;
         this.reloadPressed = false;
+        this.useUtilityPressed = false;
+        this.pendingSlot = null;
         return state;
     }
 

@@ -98,3 +98,11 @@ export const BOT_COLORS: number[] = [
     0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6,
     0xec4899, 0x06b6d4, 0x84cc16, 0xf97316, 0x6366f1,
 ];
+
+export const UTILITY_CATALOG: { id: 'grenade' | 'medkit' | 'smoke' | 'molotov' | 'flashbang'; name: string; icon: string; cooldownSec: number; color: string; description: string }[] = [
+    { id: 'grenade', name: 'Grenade', icon: '💣', cooldownSec: 30, color: '#ef4444', description: 'Explodes for heavy area damage (30s CD)' },
+    { id: 'medkit', name: 'Medkit', icon: '🩹', cooldownSec: 60, color: '#22c55e', description: 'Restores +60 HP instantly (60s CD)' },
+    { id: 'smoke', name: 'Smoke Grenade', icon: '💨', cooldownSec: 30, color: '#94a3b8', description: 'Creates a thick smoke screen for 8s (30s CD)' },
+    { id: 'molotov', name: 'Molotov', icon: '🔥', cooldownSec: 30, color: '#f97316', description: 'Burns enemies in fire zone for 6s (30s CD)' },
+    { id: 'flashbang', name: 'Flashbang', icon: '⚡', cooldownSec: 30, color: '#facc15', description: 'Blinds & stuns nearby enemies (30s CD)' },
+];

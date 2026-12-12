@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AvatarRig } from '../../shared/avatar/AvatarRig';
 import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
 import { AvatarConfig } from '../../shared/avatar/types';
-import { MATCH_DURATION_SEC, WEAPON_CATALOG } from './catalog';
+import { MATCH_DURATION_SEC, UTILITY_CATALOG, WEAPON_CATALOG } from './catalog';
 import { CombatEffects } from './effects/combatEffects';
 import { buildViewWeapon } from './models/weaponModels';
 import { advancePlayerWeapon, computeNpcCount, createInitialGameState, pushKillFeed, saveWeaponProgress } from './state/gameState';
@@ -11,6 +11,7 @@ import { CombatSystem } from './systems/combatSystem';
 import { assignBotTeams, BotEntity, collidesWithObstacles, killBot, spawnBots, syncBotTeamVisuals, syncNpcCount, updateBots } from './systems/enemyAI';
 import { GunGameInput } from './systems/input';
 import { GunGameMultiplayer } from './systems/multiplayer';
+import { UtilitySystem } from './systems/utilitySystem';
 import { WeaponsCrateModal } from './ui/crateModal';
 import { GunGameHUD } from './ui/hud';
 import { buildArena } from './world/arena';
@@ -96,6 +97,7 @@ export function startGunGame(): () => void {
     const hub = buildGunHub(scene);
     const effects = new CombatEffects(scene);
     const bullets = new BulletSystem(scene);
+    const utilities = new UtilitySystem(scene);
     const combat = new CombatSystem(effects, bullets);
     const input = new GunGameInput(renderer.domElement);
     const bots: BotEntity[] = spawnBots(scene, arena.spawnPoints);
@@ -108,6 +110,7 @@ export function startGunGame(): () => void {
     const { name: localName, isOwner, avatarConfig: localAvatarCfg } = readLocalPlayerInfo();
     if (isOwner || localName.trim().toLowerCase() === 'playard owner') {
         state.unlockedWeaponIds = WEAPON_CATALOG.map((w) => w.id);
+        state.unlockedUtilityIds = UTILITY_CATALOG.map((u) => u.id);
     }
     const localRig = new AvatarRig(localAvatarCfg);
     localRig.rootGroup.scale.setScalar(0.68);
@@ -481,7 +484,16 @@ export function startGunGame(): () => void {
                         shouldFire = true;
                     }
                 }
-                if (shouldFire) combat.tryPlayerFire(camera, state, multiplayer);
+                if (inp.slotSelect) {
+                    state.activeSlot = inp.slotSelect;
+                }
+                if (inp.useUtility || (state.activeSlot === 2 && inp.firing)) {
+                    if (utilities.tryUseUtility(camera, state)) {
+                        state.activeSlot = 1;
+                    }
+                } else if (state.activeSlot === 1 && shouldFire) {
+                    combat.tryPlayerFire(camera, state, multiplayer);
+                }
                 combat.update(dt, state, viewWeapon, inp.aiming);
                 const targetFov = inp.aiming && !state.isReloading ? 50 : 75;
                 if (Math.abs(camera.fov - targetFov) > 0.05) {
@@ -492,6 +504,16 @@ export function startGunGame(): () => void {
                 camera.fov = 75;
                 camera.updateProjectionMatrix();
             }
+
+            utilities.update(dt, state, playerPos, bots, multiplayer, (bot, weaponLabel) => {
+                effects.playStreakSound(killStreak + 1);
+                state.playerKills += 1;
+                state.money += 50;
+                saveWeaponProgress(state);
+                killStreak += 1;
+                addKillFeed(`You [${weaponLabel}] -> ${bot.state.name}`);
+                hud.showKillPopup(false, killStreak);
+            });
 
             updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
                 bullets.spawnBullet(origin, dir, 48, 0xff3b30, bot.state.id, false, 10, 'NPC');

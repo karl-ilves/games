@@ -86,6 +86,17 @@ export interface LeaderboardEntry {
     isLocal: boolean;
 }
 
+export type UtilityId = 'grenade' | 'medkit' | 'smoke' | 'molotov' | 'flashbang';
+
+export interface UtilityDefinition {
+    id: UtilityId;
+    name: string;
+    icon: string;
+    cooldownSec: number;
+    color: string;
+    description: string;
+}
+
 export interface GameState {
     mode: GameMode;
     started: boolean;
@@ -96,6 +107,10 @@ export interface GameState {
     selectedStartWeaponIndex: number;
     playerWeaponIndex: number;
     unlockedWeaponIds: string[];
+    unlockedUtilityIds: UtilityId[];
+    equippedUtilityId: UtilityId;
+    utilityCooldownSec: number;
+    activeSlot: 1 | 2;
     ammoInMag: number;
     isReloading: boolean;
     reloadProgress: number;
