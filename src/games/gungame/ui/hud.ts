@@ -115,9 +115,9 @@ export class GunGameHUD {
         rightBox.append(hpBox, weaponBox, hubBtn);
         this.arenaTopBar.append(leftCol, rightBox);
 
-        // Paremal all nurgas: Kuulid
+        // Vasakul all (joysticki kohal): Kuulid — et ei jääks telefonis TULI/LAE/HÜPE nuppude alla
         this.ammoBox = document.createElement('div');
-        this.ammoBox.style.cssText = 'display:none;position:absolute;right:16px;bottom:16px;background:rgba(15,23,42,0.84);padding:10px 16px;border-radius:12px;border:1px solid rgba(250,204,21,0.45);text-align:right;';
+        this.ammoBox.style.cssText = 'display:none;position:absolute;left:16px;bottom:152px;background:rgba(15,23,42,0.84);padding:8px 14px;border-radius:12px;border:1px solid rgba(250,204,21,0.45);text-align:left;';
         this.ammoCountEl = document.createElement('div');
         this.ammoCountEl.style.cssText = 'font-size:24px;font-weight:900;color:#facc15;line-height:1.1;';
         this.ammoSubEl = document.createElement('div');

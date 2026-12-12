@@ -90,6 +90,8 @@ export function startGunGame(): () => void {
     let grounded = true;
     let walkPhase = 0;
 
+    let matchEndsAt = Date.now() + MATCH_DURATION_SEC * 1000;
+
     const multiplayer = new GunGameMultiplayer(
         scene,
         localName,
@@ -115,6 +117,11 @@ export function startGunGame(): () => void {
                 const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
                 playerPos.set(sp.x, 0, sp.z);
                 pushKillFeed(state, `${attackerName} [${weaponName}] -> Sina`);
+            }
+        },
+        (remoteEndsAt) => {
+            if (remoteEndsAt > Date.now()) {
+                matchEndsAt = remoteEndsAt;
             }
         },
     );
@@ -189,7 +196,7 @@ export function startGunGame(): () => void {
                 yaw += inp.yawDelta;
                 pitch = Math.max(-1.2, Math.min(1.2, pitch + inp.pitchDelta));
 
-                state.matchTimeRemainingSec = Math.max(0, state.matchTimeRemainingSec - dt);
+                state.matchTimeRemainingSec = Math.max(0, (matchEndsAt - Date.now()) / 1000);
                 if (state.matchTimeRemainingSec <= 0) {
                     state.gameOver = true;
                     state.winnerName = state.leaderboard[0]?.name || localName;

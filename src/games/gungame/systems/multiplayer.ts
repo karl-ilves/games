@@ -41,6 +41,7 @@ export class GunGameMultiplayer {
             attackerX?: number,
             attackerZ?: number,
         ) => void,
+        private onTimerSync?: (matchEndsAt: number) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
         const params = new URLSearchParams(window.location.search);
@@ -87,6 +88,11 @@ export class GunGameMultiplayer {
                     payload.ax,
                     payload.az,
                 );
+            })
+            .on('broadcast', { event: 'timer_sync' }, ({ payload }) => {
+                if (payload?.matchEndsAt && this.onTimerSync) {
+                    this.onTimerSync(Number(payload.matchEndsAt));
+                }
             })
             .subscribe(async (status) => {
                 if (status === 'SUBSCRIBED') {
@@ -227,6 +233,15 @@ export class GunGameMultiplayer {
                 ax,
                 az,
             },
+        });
+    }
+
+    public broadcastTimer(matchEndsAt: number): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'timer_sync',
+            payload: { matchEndsAt },
         });
     }
 
