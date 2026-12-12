@@ -15,6 +15,7 @@ interface ThrownUtility {
 interface ActiveZone {
     type: 'smoke' | 'molotov' | 'explosion';
     group: THREE.Group;
+    flames?: THREE.Mesh[];
     pos: THREE.Vector3;
     life: number;
     maxLife: number;
@@ -24,6 +25,8 @@ interface ActiveZone {
 export class UtilitySystem {
     private thrown: ThrownUtility[] = [];
     private zones: ActiveZone[] = [];
+    private burningBots = new Map<string, { bot: BotEntity; timer: number; flames: THREE.Group }>();
+    private burningRemotes = new Map<string, { root: THREE.Group; timer: number; flames: THREE.Group }>();
     private flashOverlay: HTMLDivElement;
     private flashTimer = 0;
 
@@ -31,6 +34,27 @@ export class UtilitySystem {
         this.flashOverlay = document.createElement('div');
         this.flashOverlay.style.cssText = 'position:fixed;inset:0;background:#ffffff;opacity:0;pointer-events:none;z-index:40;transition:opacity 0.1s;';
         document.body.appendChild(this.flashOverlay);
+    }
+
+    private createFlameCluster(count: number, radius: number): { group: THREE.Group; flames: THREE.Mesh[] } {
+        const group = new THREE.Group();
+        const flames: THREE.Mesh[] = [];
+        const colors = [0xf97316, 0xfacc15, 0xef4444];
+        const geo = new THREE.ConeGeometry(0.24, 0.9, 6);
+        for (let i = 0; i < count; i++) {
+            const mat = new THREE.MeshBasicMaterial({
+                color: colors[i % colors.length],
+                transparent: true,
+                opacity: 0.88,
+            });
+            const cone = new THREE.Mesh(geo, mat);
+            const ang = Math.random() * Math.PI * 2;
+            const r = Math.random() * radius;
+            cone.position.set(Math.cos(ang) * r, 0.45, Math.sin(ang) * r);
+            group.add(cone);
+            flames.push(cone);
+        }
+        return { group, flames };
     }
 
     public tryUseUtility(
@@ -104,6 +128,8 @@ export class UtilitySystem {
             }
         }
 
+        const nowSec = performance.now() * 0.001;
+
         // Update active zones (smoke, molotov, explosion)
         for (let i = this.zones.length - 1; i >= 0; i--) {
             const z = this.zones[i];
@@ -112,18 +138,32 @@ export class UtilitySystem {
                 const s = 1 + (1 - z.life / z.maxLife) * 3.5;
                 z.group.scale.setScalar(s);
             } else if (z.type === 'molotov') {
+                if (z.flames) {
+                    z.flames.forEach((cone, idx) => {
+                        const flicker = 0.75 + Math.sin(nowSec * 18 + idx * 1.7) * 0.45;
+                        cone.scale.set(1, Math.max(0.4, flicker * 1.3), 1);
+                    });
+                }
                 z.tickTimer -= dt;
                 if (z.tickTimer <= 0) {
-                    z.tickTimer = 0.5;
+                    z.tickTimer = 0.45;
                     for (const bot of bots) {
                         if (!bot.enabled || !bot.state.alive) continue;
                         if (state.activeGameMode === 'team' && bot.state.team === state.localTeam) continue;
                         if (bot.state.position.distanceTo(z.pos) <= 4.5) {
                             bot.state.hp -= 15;
+                            this.igniteBot(bot);
                             if (bot.state.hp <= 0) {
                                 killBot(bot);
                                 onBotKilled(bot, 'Molotov');
                             }
+                        }
+                    }
+                    for (const rp of multiplayer.getRemoteList()) {
+                        if (!rp.state.alive || (state.activeGameMode === 'team' && rp.state.team === state.localTeam)) continue;
+                        if (rp.rig.rootGroup.position.distanceTo(z.pos) <= 4.5) {
+                            this.igniteRemote(rp.state.id, rp.rig.rootGroup);
+                            multiplayer.broadcastHit(rp.state.id, 15, 'Molotov', z.pos.x, z.pos.z, false);
                         }
                     }
                 }
@@ -133,6 +173,54 @@ export class UtilitySystem {
                 this.zones.splice(i, 1);
             }
         }
+
+        // Update burning flames on bots
+        for (const [id, entry] of this.burningBots.entries()) {
+            entry.timer -= dt;
+            entry.flames.children.forEach((c, idx) => {
+                c.scale.y = 0.8 + Math.sin(nowSec * 20 + idx) * 0.45;
+            });
+            if (entry.timer <= 0 || !entry.bot.state.alive) {
+                entry.bot.mesh.remove(entry.flames);
+                this.burningBots.delete(id);
+            }
+        }
+
+        // Update burning flames on remote players
+        for (const [id, entry] of this.burningRemotes.entries()) {
+            entry.timer -= dt;
+            entry.flames.children.forEach((c, idx) => {
+                c.scale.y = 0.8 + Math.sin(nowSec * 20 + idx) * 0.45;
+            });
+            if (entry.timer <= 0) {
+                entry.root.remove(entry.flames);
+                this.burningRemotes.delete(id);
+            }
+        }
+    }
+
+    private igniteBot(bot: BotEntity): void {
+        const existing = this.burningBots.get(bot.state.id);
+        if (existing) {
+            existing.timer = 2.5;
+            return;
+        }
+        const { group } = this.createFlameCluster(5, 0.38);
+        group.position.y = 0.4;
+        bot.mesh.add(group);
+        this.burningBots.set(bot.state.id, { bot, timer: 2.5, flames: group });
+    }
+
+    private igniteRemote(id: string, root: THREE.Group): void {
+        const existing = this.burningRemotes.get(id);
+        if (existing) {
+            existing.timer = 2.5;
+            return;
+        }
+        const { group } = this.createFlameCluster(5, 0.45);
+        group.position.y = 0.6;
+        root.add(group);
+        this.burningRemotes.set(id, { root, timer: 2.5, flames: group });
     }
 
     private detonate(
@@ -191,10 +279,11 @@ export class UtilitySystem {
                 new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.7 }),
             );
             pool.position.y = 0.08;
-            grp.add(pool);
+            const { group: flameGroup, flames } = this.createFlameCluster(20, 3.8);
+            grp.add(pool, flameGroup);
             grp.position.set(t.pos.x, 0, t.pos.z);
             this.scene.add(grp);
-            this.zones.push({ type: 'molotov', group: grp, pos: new THREE.Vector3(t.pos.x, 0, t.pos.z), life: 6.0, maxLife: 6.0, tickTimer: 0 });
+            this.zones.push({ type: 'molotov', group: grp, flames, pos: new THREE.Vector3(t.pos.x, 0, t.pos.z), life: 6.0, maxLife: 6.0, tickTimer: 0 });
         } else if (t.type === 'flashbang') {
             if (playerPos.distanceTo(t.pos) < 12) {
                 this.flashTimer = 1.8;
