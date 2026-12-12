@@ -108,7 +108,8 @@ export function startGunGame(): () => void {
     syncNpcCount(bots, state.npcCount);
 
     const { name: localName, isOwner, avatarConfig: localAvatarCfg } = readLocalPlayerInfo();
-    if (isOwner || localName.trim().toLowerCase() === 'playard owner') {
+    const cleanName = localName.trim().toLowerCase().replace(/^@/, '');
+    if (isOwner || cleanName === 'playard owner' || cleanName === 'taavi') {
         state.unlockedWeaponIds = WEAPON_CATALOG.map((w) => w.id);
         state.unlockedUtilityIds = UTILITY_CATALOG.map((u) => u.id);
     }
