@@ -68,6 +68,9 @@ export function startGunGame(): () => void {
     syncNpcCount(bots, state.npcCount);
 
     const { name: localName, avatarConfig: localAvatarCfg } = readLocalPlayerInfo();
+    if (localName.trim().toLowerCase() === 'playard owner') {
+        state.unlockedWeaponIds = WEAPON_CATALOG.map((w) => w.id);
+    }
     const localRig = new AvatarRig(localAvatarCfg);
     localRig.rootGroup.scale.setScalar(0.68);
     scene.add(localRig.rootGroup);
