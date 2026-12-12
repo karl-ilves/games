@@ -13,7 +13,10 @@ function readLocalPlayerInfo(): { name: string; avatarConfig: AvatarConfig } {
     let name = 'Player';
     let avatarConfig: AvatarConfig = { ...DEFAULT_AVATAR_CONFIG };
     try {
-        const rawUser = localStorage.getItem('playard_current_user') || localStorage.getItem('playard_username');
+        const rawUser =
+            localStorage.getItem('playard_current_user_profile') ||
+            localStorage.getItem('playard_current_user') ||
+            localStorage.getItem('playard_username');
         if (rawUser) {
             name = rawUser.startsWith('{') ? String(JSON.parse(rawUser)?.username || 'Player') : rawUser;
         }

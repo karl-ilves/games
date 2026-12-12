@@ -32,3 +32,10 @@
     1. Lae kohe ülesse
     2. Stop
     3. Vaata uuesti ja jätka"
+
+## 5. English-Only UI & Content Rule (Mandatory)
+- Every game, UI label, button, modal, popup, and message you create or update MUST be written in **English**.
+
+## 6. Logged-In Profile Sync Across All Games (Mandatory)
+- Every game MUST read the logged-in user profile from `localStorage.getItem('playard_current_user_profile')` (with fallback to `playard_current_user` / `playard_username`) so that username, avatar, and `role === 'owner'` / `Playard Owner` perks work identically on both PC and mobile.
+
