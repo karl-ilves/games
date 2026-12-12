@@ -380,6 +380,7 @@ export function startGunGame(): () => void {
 
             updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
                 bullets.spawnBullet(origin, dir, 70, 0xef4444, bot.state.id, false, 10, 'NPC');
+                if (state.activeGameMode === 'team' && bot.state.team === state.localTeam) return;
                 if (state.mode === 'arena' && origin.distanceTo(playerPos) < 30 && Math.random() < 0.25) {
                     state.playerHp -= 10;
                     hud.triggerDamageFlash();
@@ -394,7 +395,7 @@ export function startGunGame(): () => void {
                         pushKillFeed(state, `${bot.state.name} -> You`);
                     }
                 }
-            });
+            }, state.activeGameMode, state.localTeam);
         }
 
         bullets.update(

@@ -177,14 +177,14 @@ export class GunGameMultiplayer {
             rig.rootGroup.position.set(data.x, data.y, data.z);
             rig.rootGroup.rotation.y = data.yaw;
             const nameSprite = createNameSprite(data.name || 'Player');
-            nameSprite.position.set(0, 2.35, 0);
+            nameSprite.position.set(0, 3.2, 0);
             rig.rootGroup.add(nameSprite);
 
             const teamSquare = new THREE.Mesh(
                 new THREE.BoxGeometry(0.45, 0.45, 0.45),
                 new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
             );
-            teamSquare.position.set(0, 2.95, 0);
+            teamSquare.position.set(0, 3.75, 0);
             teamSquare.visible = false;
             rig.rootGroup.add(teamSquare);
             rig.rootGroup.userData.teamSquare = teamSquare;

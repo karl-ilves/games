@@ -100,6 +100,8 @@ export function updateBots(
     bounds: number,
     dt: number,
     onBotShoot: (bot: BotEntity, origin: THREE.Vector3, dir: THREE.Vector3) => void,
+    activeGameMode: GameModeType = 'ffa',
+    localTeam: TeamId = 'blue',
 ): void {
     for (const bot of bots) {
         if (!bot.enabled) continue;
@@ -128,7 +130,23 @@ export function updateBots(
 
         if (!s.alive) continue;
 
-        const targetPos = playerInArena ? playerPos : new THREE.Vector3(0, 0, 0);
+        const isTeammate = activeGameMode === 'team' && s.team === localTeam;
+        let targetPos = playerInArena && !isTeammate ? playerPos : new THREE.Vector3(0, 0, 0);
+        let hasShootTarget = playerInArena && !isTeammate;
+
+        if (isTeammate) {
+            let bestDist = Infinity;
+            for (const other of bots) {
+                if (!other.enabled || !other.state.alive || other.state.team === s.team) continue;
+                const d = s.position.distanceToSquared(other.state.position);
+                if (d < bestDist) {
+                    bestDist = d;
+                    targetPos = other.state.position;
+                    hasShootTarget = true;
+                }
+            }
+        }
+
         const toTarget = new THREE.Vector3().subVectors(targetPos, s.position);
         toTarget.y = 0;
         const dist = toTarget.length();
@@ -171,11 +189,11 @@ export function updateBots(
         bot.mesh.position.copy(s.position);
 
         s.fireCooldown -= dt;
-        if (playerInArena && s.fireCooldown <= 0 && dist < 38) {
+        if (hasShootTarget && s.fireCooldown <= 0 && dist < 38) {
             s.fireCooldown = 1.0 + Math.random() * 1.0;
             const origin = s.position.clone().add(new THREE.Vector3(0, 1.45, 0));
             const dir = new THREE.Vector3().subVectors(
-                playerPos.clone().add(new THREE.Vector3(0, 1.3, 0)),
+                targetPos.clone().add(new THREE.Vector3(0, 1.3, 0)),
                 origin,
             ).normalize();
             dir.x += (Math.random() - 0.5) * 0.08;
