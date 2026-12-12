@@ -1,18 +1,26 @@
 import { MAX_SERVER_PLAYERS, WEAPON_CATALOG } from '../catalog';
 import { GameState } from '../types';
 
+export function computeNpcCount(realPlayers: number): number {
+    if (realPlayers >= 5) return 0;
+    return Math.max(0, 5 - realPlayers);
+}
+
 export function createInitialGameState(): GameState {
     return {
-        started: false,
+        mode: 'gunhub',
+        started: true,
         gameOver: false,
         winnerName: null,
         playerHp: 100,
         playerMaxHp: 100,
+        selectedStartWeaponIndex: 0,
         playerWeaponIndex: 0,
         playerKills: 0,
         playerDeaths: 0,
         maxPlayers: MAX_SERVER_PLAYERS,
-        activePlayers: MAX_SERVER_PLAYERS,
+        realPlayerCount: 1,
+        npcCount: computeNpcCount(1),
         matchTimeSec: 0,
         lastKillFeed: [],
     };

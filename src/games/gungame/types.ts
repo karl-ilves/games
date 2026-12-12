@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { AvatarConfig } from '../../shared/avatar/types';
 
 export type WeaponCategory = 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'sniper' | 'golden';
+export type GameMode = 'gunhub' | 'arena';
 
 export interface WeaponDef {
     id: string;
@@ -11,6 +13,7 @@ export interface WeaponDef {
     spread: number;
     pellets: number;
     range: number;
+    bulletSpeed: number;
     color: number;
     accentColor: number;
 }
@@ -35,17 +38,34 @@ export interface EnemyState {
     color: number;
 }
 
+export interface RemotePlayerState {
+    id: string;
+    name: string;
+    mode: GameMode;
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    weaponIndex: number;
+    hp: number;
+    alive: boolean;
+    avatarConfig?: AvatarConfig;
+}
+
 export interface GameState {
+    mode: GameMode;
     started: boolean;
     gameOver: boolean;
     winnerName: string | null;
     playerHp: number;
     playerMaxHp: number;
+    selectedStartWeaponIndex: number;
     playerWeaponIndex: number;
     playerKills: number;
     playerDeaths: number;
     maxPlayers: number;
-    activePlayers: number;
+    realPlayerCount: number;
+    npcCount: number;
     matchTimeSec: number;
     lastKillFeed: string[];
 }

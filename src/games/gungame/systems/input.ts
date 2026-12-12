@@ -1,3 +1,5 @@
+import { GameMode } from '../types';
+
 export interface InputState {
     moveX: number;
     moveZ: number;
@@ -20,14 +22,30 @@ export class GunGameInput {
     private lookTouchId: number | null = null;
     private lastLookX = 0;
     private lastLookY = 0;
+    private mode: GameMode = 'gunhub';
     public readonly isMobile: boolean;
     private mobileOverlay: HTMLDivElement | null = null;
+    private fireBtn: HTMLButtonElement | null = null;
 
     constructor(private canvas: HTMLCanvasElement) {
         this.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
         this.bindDesktop();
         if (this.isMobile) {
             this.createMobileControls();
+        }
+    }
+
+    public setMode(mode: GameMode): void {
+        this.mode = mode;
+        if (mode === 'gunhub') {
+            this.firingMouse = false;
+            this.firingTouch = false;
+            if (document.pointerLockElement === this.canvas) {
+                document.exitPointerLock?.();
+            }
+        }
+        if (this.fireBtn) {
+            this.fireBtn.style.display = mode === 'arena' ? 'block' : 'none';
         }
     }
 
@@ -40,12 +58,13 @@ export class GunGameInput {
             this.keys.delete(e.code);
         });
         window.addEventListener('mousemove', (e) => {
-            if (document.pointerLockElement === this.canvas) {
+            if (this.mode === 'arena' && document.pointerLockElement === this.canvas) {
                 this.yawDelta -= e.movementX * 0.0022;
                 this.pitchDelta -= e.movementY * 0.0022;
             }
         });
         window.addEventListener('mousedown', (e) => {
+            if (this.mode !== 'arena') return;
             if (e.button === 0 && document.pointerLockElement === this.canvas) {
                 this.firingMouse = true;
             }
@@ -60,18 +79,16 @@ export class GunGameInput {
         overlay.id = 'gg-mobile-controls';
         overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:25;user-select:none;';
 
-        // Vasak virtuaalne joystick liikumiseks
         const joyBase = document.createElement('div');
-        joyBase.style.cssText = 'position:absolute;left:24px;bottom:28px;width:116px;height:116px;border-radius:50%;background:rgba(15,23,42,0.45);border:2px solid rgba(148,163,184,0.5);pointer-events:auto;touch-action:none;';
+        joyBase.style.cssText = 'position:absolute;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;background:rgba(15,23,42,0.45);border:2px solid rgba(148,163,184,0.5);pointer-events:auto;touch-action:none;';
         const joyKnob = document.createElement('div');
-        joyKnob.style.cssText = 'position:absolute;left:38px;top:38px;width:40px;height:40px;border-radius:50%;background:rgba(56,189,248,0.85);pointer-events:none;';
+        joyKnob.style.cssText = 'position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(56,189,248,0.85);pointer-events:none;';
         joyBase.appendChild(joyKnob);
 
         let joyTouchId: number | null = null;
         joyBase.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            const t = e.changedTouches[0];
-            joyTouchId = t.identifier;
+            joyTouchId = e.changedTouches[0].identifier;
         }, { passive: false });
 
         joyBase.addEventListener('touchmove', (e) => {
@@ -84,7 +101,7 @@ export class GunGameInput {
                 const cy = rect.top + rect.height / 2;
                 const dx = t.clientX - cx;
                 const dy = t.clientY - cy;
-                const maxR = 42;
+                const maxR = 40;
                 const dist = Math.min(maxR, Math.hypot(dx, dy));
                 const angle = Math.atan2(dy, dx);
                 const nx = Math.cos(angle) * dist;
@@ -104,7 +121,6 @@ export class GunGameInput {
         joyBase.addEventListener('touchend', resetJoy);
         joyBase.addEventListener('touchcancel', resetJoy);
 
-        // Parem ala kaamera pööramiseks
         const lookArea = document.createElement('div');
         lookArea.style.cssText = 'position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto;touch-action:none;';
         lookArea.addEventListener('touchstart', (e) => {
@@ -137,10 +153,9 @@ export class GunGameInput {
         lookArea.addEventListener('touchend', endLook);
         lookArea.addEventListener('touchcancel', endLook);
 
-        // Tulistamisnupp
         const fireBtn = document.createElement('button');
         fireBtn.textContent = 'TULI';
-        fireBtn.style.cssText = 'position:absolute;right:26px;bottom:34px;width:82px;height:82px;border-radius:50%;background:rgba(239,68,68,0.85);color:#fff;font-weight:800;border:2px solid #fca5a5;pointer-events:auto;touch-action:none;';
+        fireBtn.style.cssText = 'display:none;position:absolute;right:24px;bottom:30px;width:80px;height:80px;border-radius:50%;background:rgba(239,68,68,0.85);color:#fff;font-weight:800;border:2px solid #fca5a5;pointer-events:auto;touch-action:none;';
         fireBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -148,11 +163,11 @@ export class GunGameInput {
         }, { passive: false });
         fireBtn.addEventListener('touchend', () => { this.firingTouch = false; });
         fireBtn.addEventListener('touchcancel', () => { this.firingTouch = false; });
+        this.fireBtn = fireBtn;
 
-        // Hüppenupp
         const jumpBtn = document.createElement('button');
         jumpBtn.textContent = 'HÜPE';
-        jumpBtn.style.cssText = 'position:absolute;right:122px;bottom:42px;width:62px;height:62px;border-radius:50%;background:rgba(59,130,246,0.8);color:#fff;font-weight:700;font-size:12px;border:2px solid #93c5fd;pointer-events:auto;touch-action:none;';
+        jumpBtn.style.cssText = 'position:absolute;right:116px;bottom:38px;width:60px;height:60px;border-radius:50%;background:rgba(59,130,246,0.8);color:#fff;font-weight:700;font-size:12px;border:2px solid #93c5fd;pointer-events:auto;touch-action:none;';
         jumpBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             e.stopPropagation();

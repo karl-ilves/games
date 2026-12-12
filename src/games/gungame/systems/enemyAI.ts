@@ -1,18 +1,20 @@
 import * as THREE from 'three';
-import { BOT_COLORS, BOT_NAMES, MAX_SERVER_PLAYERS } from '../catalog';
+import { BOT_COLORS, BOT_NAMES } from '../catalog';
 import { buildBotMesh } from '../models/targetModels';
 import { ArenaObstacle, EnemyState } from '../types';
 
 export interface BotEntity {
     state: EnemyState;
     mesh: THREE.Group;
+    enabled: boolean;
 }
+
+const MAX_NPCS = 4;
 
 export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): BotEntity[] {
     const bots: BotEntity[] = [];
-    const botCount = MAX_SERVER_PLAYERS - 1; // 19 botti + 1 mängija = 20 mängijat serveris
 
-    for (let i = 0; i < botCount; i++) {
+    for (let i = 0; i < MAX_NPCS; i++) {
         const color = BOT_COLORS[i % BOT_COLORS.length];
         const mesh = buildBotMesh(color);
         const sp = spawnPoints[(i + 1) % spawnPoints.length];
@@ -21,7 +23,7 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
 
         const state: EnemyState = {
             id: `bot_${i}`,
-            name: BOT_NAMES[i % BOT_NAMES.length],
+            name: `${BOT_NAMES[i % BOT_NAMES.length]} (NPC)`,
             isBot: true,
             weaponIndex: 0,
             hp: 100,
@@ -33,28 +35,38 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
             position: new THREE.Vector3(sp.x, 0, sp.z),
             velocity: new THREE.Vector3(),
             yaw: Math.random() * Math.PI * 2,
-            fireCooldown: 0.8 + Math.random() * 1.2,
+            fireCooldown: 0.9 + Math.random() * 1.2,
             strafeDir: Math.random() > 0.5 ? 1 : -1,
             strafeTimer: 1 + Math.random() * 2,
             color,
         };
 
-        bots.push({ state, mesh });
+        bots.push({ state, mesh, enabled: true });
     }
 
     return bots;
 }
 
+export function syncNpcCount(bots: BotEntity[], targetCount: number): void {
+    for (let i = 0; i < bots.length; i++) {
+        const shouldEnable = i < targetCount;
+        bots[i].enabled = shouldEnable;
+        bots[i].mesh.visible = shouldEnable && bots[i].state.alive;
+    }
+}
+
 export function updateBots(
     bots: BotEntity[],
     playerPos: THREE.Vector3,
+    playerInArena: boolean,
     obstacles: ArenaObstacle[],
     spawnPoints: THREE.Vector3[],
     bounds: number,
     dt: number,
-    onBotShootPlayer: (bot: BotEntity, distance: number) => void,
+    onBotShoot: (bot: BotEntity, origin: THREE.Vector3, dir: THREE.Vector3) => void,
 ): void {
     for (const bot of bots) {
+        if (!bot.enabled) continue;
         const s = bot.state;
         if (!s.alive) {
             s.respawnTimer -= dt;
@@ -69,12 +81,13 @@ export function updateBots(
             continue;
         }
 
-        const toPlayer = new THREE.Vector3().subVectors(playerPos, s.position);
-        toPlayer.y = 0;
-        const dist = toPlayer.length();
+        const targetPos = playerInArena ? playerPos : new THREE.Vector3(0, 0, 0);
+        const toTarget = new THREE.Vector3().subVectors(targetPos, s.position);
+        toTarget.y = 0;
+        const dist = toTarget.length();
 
         if (dist > 0.01) {
-            s.yaw = Math.atan2(toPlayer.x, toPlayer.z);
+            s.yaw = Math.atan2(toTarget.x, toTarget.z);
             bot.mesh.rotation.y = s.yaw;
         }
 
@@ -84,7 +97,7 @@ export function updateBots(
             s.strafeTimer = 1.2 + Math.random() * 2.0;
         }
 
-        const forward = toPlayer.clone().normalize();
+        const forward = dist > 0.01 ? toTarget.clone().normalize() : new THREE.Vector3(0, 0, 1);
         const right = new THREE.Vector3(-forward.z, 0, forward.x);
         const move = new THREE.Vector3();
 
@@ -96,7 +109,7 @@ export function updateBots(
         move.addScaledVector(right, s.strafeDir * 0.65);
 
         if (move.lengthSq() > 0) {
-            move.normalize().multiplyScalar(5.2 * dt);
+            move.normalize().multiplyScalar(5.0 * dt);
             const nextPos = s.position.clone().add(move);
             nextPos.x = Math.max(-bounds, Math.min(bounds, nextPos.x));
             nextPos.z = Math.max(-bounds, Math.min(bounds, nextPos.z));
@@ -111,9 +124,18 @@ export function updateBots(
         bot.mesh.position.copy(s.position);
 
         s.fireCooldown -= dt;
-        if (s.fireCooldown <= 0 && dist < 38) {
-            s.fireCooldown = 0.9 + Math.random() * 0.9;
-            onBotShootPlayer(bot, dist);
+        if (playerInArena && s.fireCooldown <= 0 && dist < 38) {
+            s.fireCooldown = 1.0 + Math.random() * 1.0;
+            const origin = s.position.clone().add(new THREE.Vector3(0, 1.45, 0));
+            const dir = new THREE.Vector3().subVectors(
+                playerPos.clone().add(new THREE.Vector3(0, 1.3, 0)),
+                origin,
+            ).normalize();
+            dir.x += (Math.random() - 0.5) * 0.08;
+            dir.y += (Math.random() - 0.5) * 0.05;
+            dir.z += (Math.random() - 0.5) * 0.08;
+            dir.normalize();
+            onBotShoot(bot, origin, dir);
         }
     }
 }
