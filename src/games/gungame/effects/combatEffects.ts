@@ -139,15 +139,23 @@ export class CombatEffects {
         osc.stop(ctx.currentTime + 0.06);
     }
 
-    public playKillSound(): void {
+    public playKillSound(isHeadshot = false): void {
+        try {
+            const src = isHeadshot ? '/audio/gungame/headshot.mp3' : '/audio/gungame/kill.mp3';
+            const audio = new Audio(src);
+            audio.volume = 0.7;
+            void audio.play().catch(() => {});
+        } catch {
+            // Fallback
+        }
         const ctx = this.getAudio();
         if (!ctx) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(520, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1040, ctx.currentTime + 0.16);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        osc.frequency.setValueAtTime(isHeadshot ? 660 : 520, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(isHeadshot ? 1320 : 1040, ctx.currentTime + 0.16);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
         osc.connect(gain);
         gain.connect(ctx.destination);

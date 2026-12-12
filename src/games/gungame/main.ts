@@ -296,7 +296,7 @@ export function startGunGame(): () => void {
                 bot.state.hp -= dmg;
                 if (bot.state.hp <= 0) {
                     killBot(bot);
-                    effects.playKillSound();
+                    effects.playKillSound(isHeadshot);
                     state.playerKills += 1;
                     killStreak += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
@@ -311,7 +311,7 @@ export function startGunGame(): () => void {
                 multiplayer.broadcastHit(rp.state.id, dmg, bullet.weaponName, playerPos.x, playerPos.z);
                 rp.state.hp -= dmg;
                 if (rp.state.hp <= 0) {
-                    effects.playKillSound();
+                    effects.playKillSound(isHeadshot);
                     state.playerKills += 1;
                     killStreak += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
