@@ -1,4 +1,4 @@
-import { MAX_SERVER_PLAYERS, WEAPON_CATALOG } from '../catalog';
+import { MATCH_DURATION_SEC, MAX_SERVER_PLAYERS, WEAPON_CATALOG } from '../catalog';
 import { GameState } from '../types';
 
 export function computeNpcCount(realPlayers: number): number {
@@ -16,7 +16,7 @@ export function createInitialGameState(): GameState {
         playerMaxHp: 100,
         selectedStartWeaponIndex: 0,
         playerWeaponIndex: 0,
-        unlockedWeaponIds: ['glock'], // Ainult Glock-18 on alguses avatud
+        unlockedWeaponIds: ['glock'],
         ammoInMag: WEAPON_CATALOG[0].magSize,
         isReloading: false,
         reloadProgress: 0,
@@ -25,8 +25,9 @@ export function createInitialGameState(): GameState {
         maxPlayers: MAX_SERVER_PLAYERS,
         realPlayerCount: 1,
         npcCount: computeNpcCount(1),
-        matchTimeSec: 0,
+        matchTimeRemainingSec: MATCH_DURATION_SEC,
         lastKillFeed: [],
+        leaderboard: [],
     };
 }
 
@@ -37,15 +38,12 @@ export function pushKillFeed(state: GameState, entry: string): void {
     }
 }
 
-export function advancePlayerWeapon(state: GameState): boolean {
-    if (state.playerWeaponIndex + 1 >= WEAPON_CATALOG.length) {
-        state.gameOver = true;
-        state.winnerName = 'Sina';
-        return true;
+export function advancePlayerWeapon(state: GameState): void {
+    // Ei lõpeta mängu 1 tapmisega — relv areneb edasi kuni viimaseni ja mäng kestab 5-minutilise taimeri lõpuni
+    if (state.playerWeaponIndex + 1 < WEAPON_CATALOG.length) {
+        state.playerWeaponIndex += 1;
+        state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
+        state.isReloading = false;
+        state.reloadProgress = 0;
     }
-    state.playerWeaponIndex += 1;
-    state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
-    state.isReloading = false;
-    state.reloadProgress = 0;
-    return false;
 }

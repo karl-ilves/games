@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { getCurrentUserProfile } from '../../auth';
 import { AvatarRig } from '../../shared/avatar/AvatarRig';
 import { avatarService } from '../../shared/avatar/AvatarService';
-import { WEAPON_CATALOG } from './catalog';
+import { MATCH_DURATION_SEC, WEAPON_CATALOG } from './catalog';
 import { CombatEffects } from './effects/combatEffects';
 import { buildViewWeapon } from './models/weaponModels';
 import { advancePlayerWeapon, computeNpcCount, createInitialGameState, pushKillFeed } from './state/gameState';
@@ -18,8 +18,8 @@ import { buildGunHub } from './world/gunHub';
 
 export function startGunGame(): () => void {
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a);
-    scene.fog = new THREE.Fog(0x0f172a, 35, 110);
+    scene.background = new THREE.Color(0x020617);
+    scene.fog = new THREE.Fog(0x020617, 35, 115);
 
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
     scene.add(camera);
@@ -81,6 +81,7 @@ export function startGunGame(): () => void {
         (damage, attackerName, weaponName) => {
             if (state.mode !== 'arena' || state.gameOver) return;
             state.playerHp -= damage;
+            hud.triggerDamageFlash();
             if (state.playerHp <= 0) {
                 state.playerHp = state.playerMaxHp;
                 state.playerDeaths += 1;
@@ -102,6 +103,8 @@ export function startGunGame(): () => void {
         state.gameOver = false;
         state.winnerName = null;
         state.playerHp = state.playerMaxHp;
+        state.playerKills = 0;
+        state.matchTimeRemainingSec = MATCH_DURATION_SEC;
         state.playerWeaponIndex = state.selectedStartWeaponIndex;
         state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
         state.isReloading = false;
@@ -133,11 +136,7 @@ export function startGunGame(): () => void {
         }
     });
 
-    const hud = new GunGameHUD(
-        () => crateModal.open(),
-        enterArena,
-        returnToHub,
-    );
+    const hud = new GunGameHUD(() => crateModal.open(), enterArena, returnToHub);
 
     const onResize = () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -161,19 +160,23 @@ export function startGunGame(): () => void {
             if (state.mode === 'arena') {
                 yaw += inp.yawDelta;
                 pitch = Math.max(-1.2, Math.min(1.2, pitch + inp.pitchDelta));
+
+                state.matchTimeRemainingSec = Math.max(0, state.matchTimeRemainingSec - dt);
+                if (state.matchTimeRemainingSec <= 0) {
+                    state.gameOver = true;
+                    state.winnerName = state.leaderboard[0]?.name || localName;
+                    input.setMode('gunhub');
+                }
             }
 
             const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
             const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-            const move = new THREE.Vector3()
-                .addScaledVector(forward, -inp.moveZ)
-                .addScaledVector(right, inp.moveX);
+            const move = new THREE.Vector3().addScaledVector(forward, -inp.moveZ).addScaledVector(right, inp.moveX);
 
             const isMoving = move.lengthSq() > 0.001;
             if (isMoving) {
                 move.normalize();
                 if (state.mode === 'gunhub') {
-                    // Crate Game stiilis liikumine: avatar pöörab sujuvalt liikumissuunda
                     const targetYaw = Math.atan2(move.x, move.z);
                     let diff = targetYaw - hubAvatarYaw;
                     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -198,7 +201,6 @@ export function startGunGame(): () => void {
                 }
             }
 
-            // Kõndimise animatsioon GunHubis
             const swing = isMoving ? Math.sin(walkPhase) * 0.55 : 0;
             localRig.bones.leftLeg.rotation.x = swing;
             localRig.bones.rightLeg.rotation.x = -swing;
@@ -223,16 +225,18 @@ export function startGunGame(): () => void {
                 combat.update(dt, state, viewWeapon);
             }
 
-            updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (_bot, origin, dir) => {
-                bullets.spawnBullet(origin, dir, 70, 0xef4444, _bot.state.id, false, 10, 'NPC');
+            updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
+                bullets.spawnBullet(origin, dir, 70, 0xef4444, bot.state.id, false, 10, 'NPC');
                 if (state.mode === 'arena' && origin.distanceTo(playerPos) < 30 && Math.random() < 0.25) {
                     state.playerHp -= 10;
+                    hud.triggerDamageFlash();
                     if (state.playerHp <= 0) {
                         state.playerHp = state.playerMaxHp;
                         state.playerDeaths += 1;
+                        bot.state.kills += 1;
                         const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
                         playerPos.set(sp.x, 0, sp.z);
-                        pushKillFeed(state, `${_bot.state.name} -> Sina`);
+                        pushKillFeed(state, `${bot.state.name} -> Sina`);
                     }
                 }
             });
@@ -244,24 +248,47 @@ export function startGunGame(): () => void {
             bots,
             multiplayer.getRemoteList(),
             (bot, bullet) => {
+                hud.triggerHitmarker();
+                effects.playHitSound();
+                effects.spawnHitSparks(bullet.position, 0xfacc15, 8);
                 bot.state.hp -= bullet.damage;
                 if (bot.state.hp <= 0) {
-                    killBot(bot); // Kukub visuaalselt maha!
+                    killBot(bot);
+                    effects.playKillSound();
                     state.playerKills += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}] -> ${bot.state.name}`);
-                    if (!advancePlayerWeapon(state)) refreshWeaponModel();
+                    const prevIdx = state.playerWeaponIndex;
+                    advancePlayerWeapon(state);
+                    if (state.playerWeaponIndex !== prevIdx) {
+                        refreshWeaponModel();
+                        hud.showBanner(`⚡ UUS RELV: ${WEAPON_CATALOG[state.playerWeaponIndex].name}!`);
+                    }
                 }
             },
             (rp, bullet) => {
+                hud.triggerHitmarker();
+                effects.playHitSound();
+                effects.spawnHitSparks(bullet.position, 0x38bdf8, 8);
                 multiplayer.broadcastHit(rp.state.id, bullet.damage, bullet.weaponName);
                 rp.state.hp -= bullet.damage;
                 if (rp.state.hp <= 0) {
+                    effects.playKillSound();
                     state.playerKills += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}] -> ${rp.state.name}`);
-                    if (!advancePlayerWeapon(state)) refreshWeaponModel();
+                    const prevIdx = state.playerWeaponIndex;
+                    advancePlayerWeapon(state);
+                    if (state.playerWeaponIndex !== prevIdx) {
+                        refreshWeaponModel();
+                        hud.showBanner(`⚡ UUS RELV: ${WEAPON_CATALOG[state.playerWeaponIndex].name}!`);
+                    }
                 }
             },
         );
+
+        state.leaderboard = [
+            { name: localName, kills: state.playerKills, isLocal: true },
+            ...bots.filter((b) => b.enabled).map((b) => ({ name: b.state.name, kills: b.state.kills, isLocal: false })),
+        ].sort((a, b) => b.kills - a.kills);
 
         localRig.rootGroup.position.copy(playerPos);
         localRig.rootGroup.rotation.y = state.mode === 'gunhub' ? hubAvatarYaw : yaw + Math.PI;
@@ -279,7 +306,7 @@ export function startGunGame(): () => void {
         void multiplayer.trackLocal(state.mode, playerPos, localRig.rootGroup.rotation.y, state.playerWeaponIndex, state.playerHp, true);
 
         effects.update(dt);
-        hud.update(state);
+        hud.update(state, dt);
         renderer.render(scene, camera);
     };
 

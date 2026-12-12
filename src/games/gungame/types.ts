@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { AvatarConfig } from '../../shared/avatar/types';
 
 export type WeaponCategory = 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'sniper' | 'golden';
+export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
 export type GameMode = 'gunhub' | 'arena';
 
 export interface WeaponDef {
     id: string;
     name: string;
     category: WeaponCategory;
+    rarity: WeaponRarity;
     damage: number;
     fireRateMs: number;
     spread: number;
@@ -24,7 +26,8 @@ export interface CrateDef {
     id: string;
     name: string;
     color: string;
-    weaponIds: string[];
+    lockLabel: string;
+    rarityWeights: Record<WeaponRarity, number>;
 }
 
 export interface EnemyState {
@@ -63,6 +66,12 @@ export interface RemotePlayerState {
     avatarConfig?: AvatarConfig;
 }
 
+export interface LeaderboardEntry {
+    name: string;
+    kills: number;
+    isLocal: boolean;
+}
+
 export interface GameState {
     mode: GameMode;
     started: boolean;
@@ -81,8 +90,9 @@ export interface GameState {
     maxPlayers: number;
     realPlayerCount: number;
     npcCount: number;
-    matchTimeSec: number;
+    matchTimeRemainingSec: number;
     lastKillFeed: string[];
+    leaderboard: LeaderboardEntry[];
 }
 
 export interface ArenaObstacle {
