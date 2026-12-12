@@ -106,7 +106,7 @@ export class BulletSystem {
             // Pidev lõigu-tabamuse kontroll NPC-dele
             let hitTarget = false;
             for (const bot of bots) {
-                if (!bot.enabled || !bot.state.alive || bot.state.dying) continue;
+                if (!bot.enabled || !bot.state.alive || bot.state.dying || bot.state.id === b.ownerId) continue;
                 const headCenter = new THREE.Vector3(bot.state.position.x, 1.75, bot.state.position.z);
                 const bodyCenter = new THREE.Vector3(bot.state.position.x, 1.05, bot.state.position.z);
                 if (this.segmentHitsTarget(prevPos, b.position, headCenter, 0.42)) {
