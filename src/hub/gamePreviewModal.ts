@@ -1083,8 +1083,8 @@ export function setupGamePreviewModal() {
             refreshGamePreviewStatsUI(game.id);
             closeGamePreviewModal();
 
-            // Zero URL navigation - launch directly inside Hub container!
-            launchInHubGameContainer(game.url, game.title);
+            // Ava mäng eraldi lehel (otsingumootoritele peidetud noindex meta-sildiga)
+            window.location.href = game.url;
         });
     }
 
