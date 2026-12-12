@@ -33,9 +33,6 @@ export class AvatarWidget {
                             <span id="widget-yard-icon"></span>
                             <strong id="widget-yard-val">0</strong> PLAYBUX
                         </span>
-                        <button class="btn-open-avatar-shop" id="btn-widget-open-owner-panel" style="display: none; background: linear-gradient(135deg, #ff416c, #ff4b2b); border: 1px solid #ffd32a; color: #fff; font-weight: 800;">
-                            👑 Owner Paneel
-                        </button>
                         <button class="btn-open-avatar-shop" id="btn-widget-open-shop">
                             🛍️ Avatar Shop
                         </button>

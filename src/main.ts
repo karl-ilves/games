@@ -11,7 +11,6 @@ import { updateStreakTimerLive, renderStreakCards, updateYardDisplay } from './h
 import { renderRecentlyPlayed, setupGameCardTracking, updateRecentlyPlayedTimestamps } from './hub/recentlyPlayed';
 import { renderCommunityGames, renderDatabaseGamesList } from './hub/communityGames';
 import { updateAdminControlsVisibility, setupAdminPanel } from './hub/adminPanel';
-import { setupOwnerPanel } from './hub/ownerPanel';
 import { setupModals } from './hub/modals';
 import { initSettingsModal } from './hub/settingsModal';
 import { setupIcons } from './hub/icons';
@@ -43,7 +42,6 @@ setupModals();
 initSettingsModal();
 setupAdRewardModal();
 setupAdminPanel();
-setupOwnerPanel();
 setupGamePreviewModal();
 initFriendsUI();
 renderRecentlyPlayed();
