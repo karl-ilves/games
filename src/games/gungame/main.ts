@@ -16,17 +16,25 @@ import { GunGameHUD } from './ui/hud';
 import { buildArena } from './world/arena';
 import { buildGunHub } from './world/gunHub';
 
-function readLocalPlayerInfo(): { name: string; avatarConfig: AvatarConfig } {
+function readLocalPlayerInfo(): { name: string; isOwner: boolean; avatarConfig: AvatarConfig } {
     let name = 'Player';
+    let isOwner = false;
     let avatarConfig: AvatarConfig = { ...DEFAULT_AVATAR_CONFIG };
     try {
-        const rawUser = localStorage.getItem('playard_current_user') || localStorage.getItem('playard_username');
+        const rawUser =
+            localStorage.getItem('playard_current_user_profile') ||
+            localStorage.getItem('playard_current_user') ||
+            localStorage.getItem('playard_username');
         if (rawUser) {
             if (rawUser.startsWith('{')) {
                 const parsed = JSON.parse(rawUser);
                 if (parsed?.username) name = String(parsed.username);
+                if (parsed?.role === 'owner' || name.trim().toLowerCase() === 'playard owner') {
+                    isOwner = true;
+                }
             } else {
                 name = rawUser;
+                if (name.trim().toLowerCase() === 'playard owner') isOwner = true;
             }
         }
         const avatarKey = Object.keys(localStorage).find((k) => k.startsWith('playard_avatar_'));
@@ -39,7 +47,7 @@ function readLocalPlayerInfo(): { name: string; avatarConfig: AvatarConfig } {
     } catch {
         // Kasuta vaikeväärtusi
     }
-    return { name, avatarConfig };
+    return { name, isOwner, avatarConfig };
 }
 
 export function startGunGame(): () => void {
@@ -97,8 +105,8 @@ export function startGunGame(): () => void {
     }
     syncNpcCount(bots, state.npcCount);
 
-    const { name: localName, avatarConfig: localAvatarCfg } = readLocalPlayerInfo();
-    if (localName.trim().toLowerCase() === 'playard owner') {
+    const { name: localName, isOwner, avatarConfig: localAvatarCfg } = readLocalPlayerInfo();
+    if (isOwner || localName.trim().toLowerCase() === 'playard owner') {
         state.unlockedWeaponIds = WEAPON_CATALOG.map((w) => w.id);
     }
     const localRig = new AvatarRig(localAvatarCfg);
