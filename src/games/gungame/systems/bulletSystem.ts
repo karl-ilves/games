@@ -90,7 +90,7 @@ export class BulletSystem {
                 continue;
             }
 
-            if (!b.isLocal) continue;
+            if (!b.isLocal && !b.ownerId.startsWith('bot_')) continue;
 
             // Pidev lõigu-tabamuse kontroll NPC-dele
             let hitTarget = false;

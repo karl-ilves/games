@@ -436,7 +436,7 @@ export function startGunGame(): () => void {
             multiplayer.getRemoteList(),
             (bot, bullet, isHeadshot) => {
                 if (bullet.ownerId === bot.state.id) return;
-                if (!bullet.isPlayer) {
+                if (!bullet.isLocal) {
                     const shooter = bots.find((b) => b.state.id === bullet.ownerId);
                     if (state.activeGameMode === 'team' && shooter?.state.team === bot.state.team) return;
                     bot.state.hp -= bullet.damage;
