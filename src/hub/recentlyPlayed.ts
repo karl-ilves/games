@@ -116,6 +116,10 @@ export function renderRecentlyPlayed() {
                 gameTitle = '🚇 LAST METRO';
                 gameDesc = 'Explore the mysterious underground train with flashlight!';
                 badgeText = '💻 PC ONLY';
+            } else if (game.id === 'gungame') {
+                gameTitle = '🔫 Gun Game (20 Players)';
+                gameDesc = '20-player 3D weapon progression arena! Playable on PC and mobile.';
+                badgeText = '👥 20 PLAYERS';
             }
         } else {
             if (game.id === 'racing') {
@@ -162,6 +166,10 @@ export function renderRecentlyPlayed() {
                 gameTitle = '🚇 LAST METRO';
                 gameDesc = 'Astuge metroosse, kus iga läbitud vagun muutub aeglaselt salapärasemaks...';
                 badgeText = '💻 AINULT ARVUTIS';
+            } else if (game.id === 'gungame') {
+                gameTitle = '🔫 Gun Game (20 Mängijat)';
+                gameDesc = '20 mängijaga 3D relvade võidujooks nii arvutis kui telefonis!';
+                badgeText = '👥 20 MÄNGIJAT';
             }
         }
 
@@ -316,6 +324,15 @@ export function setupGameCardTracking() {
             icon: '🚇',
             badgeText: '💻 PC ONLY',
             badgeColor: '#00f2fe'
+        },
+        './games/gungame/index.html': {
+            id: 'gungame',
+            title: '🔫 Gun Game (20 Mängijat)',
+            description: '20 mängijaga 3D relvade võidujooks nii arvutis kui telefonis!',
+            url: './games/gungame/index.html',
+            icon: '🔫',
+            badgeText: '👥 20 MÄNGIJAT',
+            badgeColor: '#facc15'
         }
     };
 

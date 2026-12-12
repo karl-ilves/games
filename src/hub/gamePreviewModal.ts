@@ -156,6 +156,16 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
         badgeColor: '#2ed573',
         creatorName: 'Playard Games'
     },
+    gungame: {
+        id: 'gungame',
+        title: '🔫 Gun Game (20 Mängijat)',
+        description: '20 mängijaga 3D relvade võidujooks! Alusta Glock-18-ga ja jõua esimesena Kuldse Relvani nii arvutis kui telefonis!',
+        url: './games/gungame/index.html',
+        icon: '🔫',
+        badgeText: '👥 20 MÄNGIJAT',
+        badgeColor: '#facc15',
+        creatorName: 'Playard Games'
+    },
     play: {
         id: 'play',
         title: '🎮 Community 3D Games',
@@ -182,6 +192,7 @@ const BANNERS_THEME: Record<string, { bg1: string; bg2: string; accent: string; 
     defender: { bg1: '#180c29', bg2: '#311852', accent: '#a55eea', subtitle: '3D TACTICAL TOWER DEFENSE', decor: '🛡️🏰⚡' },
     breakout: { bg1: '#071f12', bg2: '#104226', accent: '#2ed573', subtitle: '📱 AINULT TELEFONIS • PHONE ONLY', decor: '🟢🧱📱' },
     snake: { bg1: '#09210e', bg2: '#14451e', accent: '#2ed573', subtitle: '📱 AINULT TELEFONIS • PHONE ONLY', decor: '🐍🍎📱' },
+    gungame: { bg1: '#1a1205', bg2: '#3d2808', accent: '#facc15', subtitle: '20 PLAYERS • PC & MOBILE 3D FPS', decor: '🔫🎯🏆' },
     play: { bg1: '#081c29', bg2: '#103952', accent: '#00f2fe', subtitle: 'COMMUNITY 3D WORLDS', decor: '🎮🌐✨' }
 };
 

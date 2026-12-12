@@ -62,6 +62,10 @@ export function updateAdminControlsVisibility(userEmail?: string | null, usernam
     const snakeGameCard = document.getElementById('card-snake-game');
     if (snakeGameCard) snakeGameCard.style.display = 'flex';
 
+    // Gun Game is visible for everyone
+    const gunGameCard = document.getElementById('card-gungame-game');
+    if (gunGameCard) gunGameCard.style.display = 'flex';
+
     // Switch language: English for all users across Playard!
     setLanguage('en');
     renderRecentlyPlayed();
