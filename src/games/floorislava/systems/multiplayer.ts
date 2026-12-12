@@ -30,6 +30,7 @@ export class LavaMultiplayer {
 
     private connect(roomId: string): void {
         if (!supabase) return;
+        this.isSubscribed = false;
         this.channel = supabase.channel(`playard-lava-room-${roomId}`, {
             config: { presence: { key: this.localId } },
         });
@@ -38,6 +39,12 @@ export class LavaMultiplayer {
             .on('presence', { event: 'sync' }, () => {
                 const state = this.channel?.presenceState() ?? {};
                 const keys = Object.keys(state);
+                if (keys.length > 10 && !new URLSearchParams(window.location.search).get('server')) {
+                    const nextNum = (parseInt(roomId, 10) || 1) + 1;
+                    void supabase?.removeChannel(this.channel!);
+                    this.connect(String(nextNum));
+                    return;
+                }
                 for (const id of Array.from(this.remotePlayers.keys())) {
                     if (!keys.includes(id)) {
                         const rp = this.remotePlayers.get(id);
@@ -45,7 +52,7 @@ export class LavaMultiplayer {
                         this.remotePlayers.delete(id);
                     }
                 }
-                this.emitCounts();
+                this.emitCounts(keys.length);
             })
             .on('broadcast', { event: 'pos' }, ({ payload }) => {
                 if (!payload || payload.id === this.localId) return;
@@ -55,13 +62,14 @@ export class LavaMultiplayer {
                 if (status === 'SUBSCRIBED') {
                     this.isSubscribed = true;
                     await this.channel?.track({ id: this.localId, name: this.localName });
+                    this.lastSyncTime = 0;
                 }
             });
     }
 
-    private emitCounts(): void {
+    private emitCounts(presenceCount?: number): void {
         const remotes = Array.from(this.remotePlayers.values());
-        const realCount = 1 + remotes.length;
+        const realCount = Math.max(1, presenceCount ?? (1 + remotes.length));
         const aliveRemotes = remotes.filter((r) => r.state.alive).length;
         this.onCountsChange(realCount, aliveRemotes);
     }

@@ -30,7 +30,7 @@ export function createInitialGameState(): GameState {
         wins,
         realPlayerCount: 1,
         alivePlayerCount: 1,
-        maxPlayers: 20,
+        maxPlayers: 10,
         winnerName: null,
         playerPos: new THREE.Vector3(0, 0, 0),
     };

@@ -44,7 +44,7 @@ export class LavaHUD {
         }
 
         this.heightEl.textContent = `📏 ${state.heightMeters.toFixed(1)}m · 🏆 ${state.wins} Wins`;
-        this.statsEl.textContent = `👥 ${state.alivePlayerCount}/${state.realPlayerCount} Alive · 💰 ${state.coins}`;
+        this.statsEl.textContent = `👥 ${state.realPlayerCount}/${state.maxPlayers} (${state.alivePlayerCount} Alive) · 💰 ${state.coins}`;
 
         if (!state.alive && state.phase === 'round_active') {
             this.statusBanner.style.display = 'block';

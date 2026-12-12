@@ -53,7 +53,11 @@ function initFloorIsLava(): void {
     scene.add(dirLight);
 
     let arena = buildLavaArena(scene, state.selectedMapId);
-    state.playerPos.copy(arena.spawnPoint);
+    state.playerPos.set(
+        arena.spawnPoint.x + (Math.random() - 0.5) * 8,
+        arena.spawnPoint.y,
+        arena.spawnPoint.z + (Math.random() - 0.5) * 4,
+    );
     const phys: PlayerPhysicsState = { velocityY: 0, grounded: true };
     let yaw = 0;
     let pitch = 0;
