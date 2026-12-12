@@ -505,7 +505,7 @@ export function startGunGame(): () => void {
                 camera.updateProjectionMatrix();
             }
 
-            utilities.update(dt, state, playerPos, bots, multiplayer, (bot, weaponLabel) => {
+            utilities.update(dt, state, playerPos, camera, bots, multiplayer, (bot, weaponLabel) => {
                 effects.playStreakSound(killStreak + 1);
                 state.playerKills += 1;
                 state.money += 50;

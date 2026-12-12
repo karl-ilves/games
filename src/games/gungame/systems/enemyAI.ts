@@ -197,8 +197,8 @@ export function updateBots(
         bot.mesh.position.copy(s.position);
 
         s.fireCooldown -= dt;
-        if (hasShootTarget && s.fireCooldown <= 0 && dist < 45) {
-            s.fireCooldown = 0.85 + Math.random() * 0.8;
+        if (hasShootTarget && s.fireCooldown <= 0 && dist < 60) {
+            s.fireCooldown = 0.55 + Math.random() * 0.5;
             const origin = s.position.clone().add(new THREE.Vector3(0, 1.45, 0));
             const dir = new THREE.Vector3().subVectors(
                 targetPos.clone().add(new THREE.Vector3(0, 1.25, 0)),
@@ -208,6 +208,7 @@ export function updateBots(
             dir.y += (Math.random() - 0.5) * 0.02;
             dir.z += (Math.random() - 0.5) * 0.03;
             dir.normalize();
+            origin.addScaledVector(dir, 0.65);
             onBotShoot(bot, origin, dir);
         }
     }

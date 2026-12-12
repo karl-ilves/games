@@ -96,6 +96,7 @@ export class UtilitySystem {
         dt: number,
         state: GameState,
         playerPos: THREE.Vector3,
+        camera: THREE.Camera,
         bots: BotEntity[],
         multiplayer: GunGameMultiplayer,
         onBotKilled: (bot: BotEntity, weaponLabel: string) => void,
@@ -105,7 +106,14 @@ export class UtilitySystem {
         }
 
         this.flashTimer = Math.max(0, this.flashTimer - dt);
-        this.flashOverlay.style.opacity = this.flashTimer > 0 ? String(Math.min(0.95, this.flashTimer * 0.6)) : '0';
+        // Full white for 5s (timer 6.5 -> 1.5), then smoothly fades out over 1.5s
+        if (this.flashTimer > 1.5) {
+            this.flashOverlay.style.opacity = '1';
+        } else if (this.flashTimer > 0) {
+            this.flashOverlay.style.opacity = String(this.flashTimer / 1.5);
+        } else {
+            this.flashOverlay.style.opacity = '0';
+        }
 
         // Update thrown projectiles
         for (let i = this.thrown.length - 1; i >= 0; i--) {
@@ -122,7 +130,7 @@ export class UtilitySystem {
             t.fuse -= dt;
 
             if (t.fuse <= 0) {
-                this.detonate(t, state, playerPos, bots, multiplayer, onBotKilled);
+                this.detonate(t, state, playerPos, camera, bots, multiplayer, onBotKilled);
                 this.scene.remove(t.mesh);
                 this.thrown.splice(i, 1);
             }
@@ -227,6 +235,7 @@ export class UtilitySystem {
         t: ThrownUtility,
         state: GameState,
         playerPos: THREE.Vector3,
+        camera: THREE.Camera,
         bots: BotEntity[],
         multiplayer: GunGameMultiplayer,
         onBotKilled: (bot: BotEntity, weaponLabel: string) => void,
@@ -247,7 +256,7 @@ export class UtilitySystem {
                 if (state.activeGameMode === 'team' && bot.state.team === state.localTeam) continue;
                 const d = bot.state.position.distanceTo(t.pos);
                 if (d <= 7.0) {
-                    bot.state.hp -= Math.round(75 * (1 - d / 8.5));
+                    bot.state.hp -= 120;
                     if (bot.state.hp <= 0) {
                         killBot(bot);
                         onBotKilled(bot, 'Grenade');
@@ -258,7 +267,7 @@ export class UtilitySystem {
                 if (!rp.state.alive || (state.activeGameMode === 'team' && rp.state.team === state.localTeam)) continue;
                 const d = rp.rig.rootGroup.position.distanceTo(t.pos);
                 if (d <= 7.0) {
-                    multiplayer.broadcastHit(rp.state.id, Math.round(75 * (1 - d / 8.5)), 'Grenade', t.pos.x, t.pos.z, false);
+                    multiplayer.broadcastHit(rp.state.id, 120, 'Grenade', t.pos.x, t.pos.z, false);
                 }
             }
         } else if (t.type === 'smoke') {
@@ -285,8 +294,12 @@ export class UtilitySystem {
             this.scene.add(grp);
             this.zones.push({ type: 'molotov', group: grp, flames, pos: new THREE.Vector3(t.pos.x, 0, t.pos.z), life: 6.0, maxLife: 6.0, tickTimer: 0 });
         } else if (t.type === 'flashbang') {
-            if (playerPos.distanceTo(t.pos) < 12) {
-                this.flashTimer = 1.8;
+            const camDir = new THREE.Vector3();
+            camera.getWorldDirection(camDir);
+            const toFlash = new THREE.Vector3().subVectors(t.pos, playerPos.clone().add(new THREE.Vector3(0, 1.6, 0)));
+            const dist = toFlash.length();
+            if (dist < 24 && toFlash.normalize().dot(camDir) > 0.2) {
+                this.flashTimer = 6.5; // 5s solid white + 1.5s fade out
             }
             for (const bot of bots) {
                 if (!bot.enabled || !bot.state.alive) continue;
