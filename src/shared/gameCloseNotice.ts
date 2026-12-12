@@ -264,8 +264,8 @@ export function showGameJoinWarningModal(options?: {
     notice?: GameCloseNoticeConfig;
     onDismiss?: () => void;
 }): void {
-    if (!options?.forceShow && typeof window !== 'undefined' && (window as any).__PLAYARD_TEST_MODE__) {
-        // In automated end-to-end tests, don't block clicks on game canvas/HUD with warning overlay
+    if (!options?.forceShow) {
+        options?.onDismiss?.();
         return;
     }
 
