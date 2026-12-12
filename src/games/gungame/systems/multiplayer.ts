@@ -18,7 +18,9 @@ export class GunGameMultiplayer {
     public serverDisplayName = 'Server #1';
     public remotePlayers = new Map<string, RemotePlayerEntity>();
     private channel: RealtimeChannel | null = null;
+    private isSubscribed = false;
     private lastSyncTime = 0;
+    private roomIndex = 1;
 
     constructor(
         private scene: THREE.Scene,
@@ -41,70 +43,30 @@ export class GunGameMultiplayer {
         ) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
-        void this.initMatchmaking();
-    }
-
-    private async initMatchmaking(): Promise<void> {
-        if (!supabase) return;
-
-        // 1. Kui URL-is on sõbra serveri ID (?server=... või ?room=...), liitu otse sellega
         const params = new URLSearchParams(window.location.search);
         const requestedRoom = params.get('server') || params.get('room');
         if (requestedRoom) {
             this.serverRoomId = requestedRoom;
             this.serverDisplayName = requestedRoom.replace('server-', 'Server #');
-            this.connectToRoom(this.serverRoomId);
-            return;
-        }
-
-        // 2. Leia esimene server, kus on veel kohti (< 20 mängijat). Kui on 19, liitub samaga!
-        for (let idx = 1; idx <= 10; idx++) {
-            const candidate = `server-${idx}`;
-            const count = await this.peekRoomPlayerCount(candidate);
-            if (count < MAX_SERVER_PLAYERS) {
-                this.serverRoomId = candidate;
-                this.serverDisplayName = `Server #${idx}`;
-                break;
-            }
         }
         this.connectToRoom(this.serverRoomId);
     }
 
-    private peekRoomPlayerCount(roomId: string): Promise<number> {
-        return new Promise((resolve) => {
-            if (!supabase) {
-                resolve(0);
-                return;
-            }
-            const client = supabase;
-            const tempChannel = client.channel(`playard-gungame-${roomId}`);
-            let settled = false;
-            const finish = (count: number) => {
-                if (settled) return;
-                settled = true;
-                void client.removeChannel(tempChannel);
-                resolve(count);
-            };
-            tempChannel
-                .on('presence', { event: 'sync' }, () => {
-                    const pres = tempChannel.presenceState();
-                    finish(Object.keys(pres).length);
-                })
-                .subscribe();
-            setTimeout(() => finish(0), 900);
-        });
-    }
-
     private connectToRoom(roomId: string): void {
         if (!supabase) return;
+        this.isSubscribed = false;
 
-        this.channel = supabase.channel(`playard-gungame-${roomId}`, {
+        this.channel = supabase.channel(`playard-gungame-room-${roomId}`, {
             config: { presence: { key: this.localId } },
         });
 
         this.channel
             .on('presence', { event: 'sync' }, () => {
                 this.handlePresenceSync();
+            })
+            .on('broadcast', { event: 'pos' }, ({ payload }) => {
+                if (!payload || payload.id === this.localId) return;
+                this.upsertRemotePlayer(payload as RemotePlayerState);
             })
             .on('broadcast', { event: 'shoot' }, ({ payload }) => {
                 if (!payload || payload.ownerId === this.localId) return;
@@ -128,41 +90,49 @@ export class GunGameMultiplayer {
             })
             .subscribe(async (status) => {
                 if (status === 'SUBSCRIBED') {
-                    await this.trackLocal('gunhub', new THREE.Vector3(0, 0, -116), 0, 0, 100, true);
+                    this.isSubscribed = true;
+                    await this.channel?.track({
+                        id: this.localId,
+                        name: this.localName,
+                        mode: 'gunhub',
+                        x: 0,
+                        y: 0,
+                        z: -116,
+                        yaw: Math.PI,
+                        weaponIndex: 0,
+                        hp: 100,
+                        alive: true,
+                        avatarConfig: this.localAvatarConfig,
+                    });
                 }
             });
     }
 
     private handlePresenceSync(): void {
-        if (!this.channel) return;
+        if (!this.channel || !supabase) return;
         const pres = this.channel.presenceState<RemotePlayerState>();
         const activeIds = new Set<string>();
 
         for (const key of Object.keys(pres)) {
             const entries = pres[key];
             if (!entries || entries.length === 0) continue;
-            const latest = entries[entries.length - 1];
             activeIds.add(key);
-
             if (key === this.localId) continue;
+            this.upsertRemotePlayer(entries[entries.length - 1]);
+        }
 
-            let entity = this.remotePlayers.get(key);
-            if (!entity) {
-                const rig = new AvatarRig(latest.avatarConfig);
-                rig.rootGroup.position.set(latest.x, latest.y, latest.z);
-                const nameSprite = createNameSprite(latest.name || 'Mängija');
-                nameSprite.position.set(0, 2.35, 0);
-                rig.rootGroup.add(nameSprite);
-                this.scene.add(rig.rootGroup);
-
-                entity = { state: { ...latest }, rig, nameSprite };
-                this.remotePlayers.set(key, entity);
-            } else {
-                entity.state = { ...latest };
-                entity.rig.rootGroup.position.set(latest.x, latest.y, latest.z);
-                entity.rig.rootGroup.rotation.y = latest.yaw;
-                entity.rig.rootGroup.visible = latest.alive;
-            }
+        // Kui server on täis (>= 20 mängijat) ja me pole sõbra lingiga, liigu järgmisse serverisse
+        const params = new URLSearchParams(window.location.search);
+        const hasExplicitRoom = !!(params.get('server') || params.get('room'));
+        if (!hasExplicitRoom && activeIds.size > MAX_SERVER_PLAYERS && this.roomIndex < 10) {
+            void supabase.removeChannel(this.channel);
+            this.remotePlayers.forEach((e) => this.scene.remove(e.rig.rootGroup));
+            this.remotePlayers.clear();
+            this.roomIndex += 1;
+            this.serverRoomId = `server-${this.roomIndex}`;
+            this.serverDisplayName = `Server #${this.roomIndex}`;
+            this.connectToRoom(this.serverRoomId);
+            return;
         }
 
         for (const [id, entity] of this.remotePlayers.entries()) {
@@ -172,21 +142,41 @@ export class GunGameMultiplayer {
             }
         }
 
-        const realCount = Math.max(1, activeIds.size);
-        this.onPlayerCountChange(realCount);
+        this.onPlayerCountChange(Math.max(1, activeIds.size));
     }
 
-    public async trackLocal(
+    private upsertRemotePlayer(data: RemotePlayerState): void {
+        let entity = this.remotePlayers.get(data.id);
+        if (!entity) {
+            const rig = new AvatarRig(data.avatarConfig);
+            rig.rootGroup.position.set(data.x, data.y, data.z);
+            rig.rootGroup.rotation.y = data.yaw;
+            const nameSprite = createNameSprite(data.name || 'Mängija');
+            nameSprite.position.set(0, 2.35, 0);
+            rig.rootGroup.add(nameSprite);
+            this.scene.add(rig.rootGroup);
+
+            entity = { state: { ...data }, rig, nameSprite };
+            this.remotePlayers.set(data.id, entity);
+        } else {
+            entity.state = { ...data };
+            entity.rig.rootGroup.position.set(data.x, data.y, data.z);
+            entity.rig.rootGroup.rotation.y = data.yaw;
+            entity.rig.rootGroup.visible = data.alive;
+        }
+    }
+
+    public trackLocal(
         mode: GameMode,
         pos: THREE.Vector3,
         yaw: number,
         weaponIndex: number,
         hp: number,
         alive: boolean,
-    ): Promise<void> {
-        if (!this.channel) return;
+    ): void {
+        if (!this.channel || !this.isSubscribed) return;
         const now = performance.now();
-        if (now - this.lastSyncTime < 90) return;
+        if (now - this.lastSyncTime < 65) return;
         this.lastSyncTime = now;
 
         const payload: RemotePlayerState = {
@@ -202,11 +192,11 @@ export class GunGameMultiplayer {
             alive,
             avatarConfig: this.localAvatarConfig,
         };
-        await this.channel.track(payload);
+        void this.channel.send({ type: 'broadcast', event: 'pos', payload });
     }
 
     public broadcastShoot(origin: THREE.Vector3, dir: THREE.Vector3, speed: number, color: number): void {
-        if (!this.channel) return;
+        if (!this.channel || !this.isSubscribed) return;
         void this.channel.send({
             type: 'broadcast',
             event: 'shoot',
@@ -225,7 +215,7 @@ export class GunGameMultiplayer {
     }
 
     public broadcastHit(targetId: string, damage: number, weaponName: string, ax: number, az: number): void {
-        if (!this.channel) return;
+        if (!this.channel || !this.isSubscribed) return;
         void this.channel.send({
             type: 'broadcast',
             event: 'hit',
