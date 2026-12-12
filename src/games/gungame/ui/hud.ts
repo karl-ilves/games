@@ -5,6 +5,7 @@ export class GunGameHUD {
     private root: HTMLDivElement;
     private crosshairEl: HTMLDivElement;
     private hitmarkerEl: HTMLDivElement;
+    private killPopupEl: HTMLDivElement;
     private damageFlashEl: HTMLDivElement;
     private damageArcEl: HTMLDivElement;
     private bannerEl: HTMLDivElement;
@@ -28,6 +29,7 @@ export class GunGameHUD {
     private winTitle: HTMLHeadingElement;
     private winSub: HTMLParagraphElement;
     private hitmarkerTimer = 0;
+    private killPopupTimer = 0;
     private damageFlashTimer = 0;
     private damageArcTimer = 0;
     private damageArcAngleDeg = 0;
@@ -64,6 +66,10 @@ export class GunGameHUD {
         this.hitmarkerEl.textContent = '✕';
         this.hitmarkerEl.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;font-weight:900;color:#facc15;text-shadow:0 0 8px #ef4444;opacity:0;';
         this.crosshairEl.append(dot, this.hitmarkerEl);
+
+        // Sihikust paremal: KILL / HEADSHOT + 0€ + streak 🔥
+        this.killPopupEl = document.createElement('div');
+        this.killPopupEl.style.cssText = 'position:absolute;left:calc(50% + 42px);top:50%;transform:translateY(-50%);text-align:left;line-height:1.25;opacity:0;transition:opacity 0.15s;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,0.9);';
 
         // Üleval keskel: 5-minutiline taimer
         this.timerEl = document.createElement('div');
@@ -172,7 +178,7 @@ export class GunGameHUD {
         backBtn.addEventListener('click', onReturnHub);
         this.winOverlay.append(this.winTitle, this.winSub, backBtn);
 
-        this.root.append(this.damageFlashEl, this.damageArcEl, this.crosshairEl, this.timerEl, this.bannerEl, this.arenaTopBar, this.ammoBox, this.feedEl, this.hubPanel, this.winOverlay);
+        this.root.append(this.damageFlashEl, this.damageArcEl, this.crosshairEl, this.killPopupEl, this.timerEl, this.bannerEl, this.arenaTopBar, this.ammoBox, this.feedEl, this.hubPanel, this.winOverlay);
         document.body.appendChild(this.root);
 
         this.hpEl = this.root.querySelector('#gg-hp')!;
@@ -186,6 +192,18 @@ export class GunGameHUD {
 
     public triggerHitmarker(): void {
         this.hitmarkerTimer = 0.14;
+    }
+
+    public showKillPopup(isHeadshot: boolean, streak: number): void {
+        const title = isHeadshot
+            ? '<div style="font-size:18px;font-weight:900;color:#ef4444;">HEADSHOT</div>'
+            : '<div style="font-size:18px;font-weight:900;color:#facc15;">KILL</div>';
+        this.killPopupEl.innerHTML = `
+            ${title}
+            <div style="font-size:14px;font-weight:800;color:#4ade80;">0€</div>
+            <div style="font-size:13px;font-weight:800;color:#fb923c;">streak ${streak} 🔥</div>
+        `;
+        this.killPopupTimer = 1.6;
     }
 
     public triggerDamageFlash(): void {
@@ -217,6 +235,9 @@ export class GunGameHUD {
 
         this.hitmarkerTimer = Math.max(0, this.hitmarkerTimer - dt);
         this.hitmarkerEl.style.opacity = this.hitmarkerTimer > 0 ? '1' : '0';
+
+        this.killPopupTimer = Math.max(0, this.killPopupTimer - dt);
+        this.killPopupEl.style.opacity = this.killPopupTimer > 0 ? '1' : '0';
 
         this.damageFlashTimer = Math.max(0, this.damageFlashTimer - dt);
         this.damageFlashEl.style.opacity = this.damageFlashTimer > 0 ? '1' : '0';

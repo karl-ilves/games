@@ -62,8 +62,8 @@ export class BulletSystem {
         obstacles: ArenaObstacle[],
         bots: BotEntity[],
         remotePlayers: RemotePlayerEntity[],
-        onHitBot: (bot: BotEntity, bullet: ActiveBullet) => void,
-        onHitRemotePlayer: (player: RemotePlayerEntity, bullet: ActiveBullet) => void,
+        onHitBot: (bot: BotEntity, bullet: ActiveBullet, isHeadshot: boolean) => void,
+        onHitRemotePlayer: (player: RemotePlayerEntity, bullet: ActiveBullet, isHeadshot: boolean) => void,
     ): void {
         for (let i = this.bullets.length - 1; i >= 0; i--) {
             const b = this.bullets[i];
@@ -92,13 +92,19 @@ export class BulletSystem {
 
             if (!b.isLocal) continue;
 
-            // Pidev lõigu-tabamuse kontroll NPC-dele (et kiired kuulid läbi ei lendaks)
+            // Pidev lõigu-tabamuse kontroll NPC-dele
             let hitTarget = false;
             for (const bot of bots) {
                 if (!bot.enabled || !bot.state.alive || bot.state.dying) continue;
-                const targetCenter = new THREE.Vector3(bot.state.position.x, 1.05, bot.state.position.z);
-                if (this.segmentHitsTarget(prevPos, b.position, targetCenter, 0.85)) {
-                    onHitBot(bot, b);
+                const headCenter = new THREE.Vector3(bot.state.position.x, 1.75, bot.state.position.z);
+                const bodyCenter = new THREE.Vector3(bot.state.position.x, 1.05, bot.state.position.z);
+                if (this.segmentHitsTarget(prevPos, b.position, headCenter, 0.42)) {
+                    onHitBot(bot, b, true);
+                    hitTarget = true;
+                    break;
+                }
+                if (this.segmentHitsTarget(prevPos, b.position, bodyCenter, 0.85)) {
+                    onHitBot(bot, b, false);
                     hitTarget = true;
                     break;
                 }
@@ -111,9 +117,15 @@ export class BulletSystem {
             // Pidev lõigu-tabamuse kontroll päris mängijatele
             for (const rp of remotePlayers) {
                 if (!rp.state.alive || rp.state.mode !== 'arena') continue;
-                const targetCenter = new THREE.Vector3(rp.state.x, rp.state.y + 1.05, rp.state.z);
-                if (this.segmentHitsTarget(prevPos, b.position, targetCenter, 0.85)) {
-                    onHitRemotePlayer(rp, b);
+                const headCenter = new THREE.Vector3(rp.state.x, rp.state.y + 1.75, rp.state.z);
+                const bodyCenter = new THREE.Vector3(rp.state.x, rp.state.y + 1.05, rp.state.z);
+                if (this.segmentHitsTarget(prevPos, b.position, headCenter, 0.42)) {
+                    onHitRemotePlayer(rp, b, true);
+                    hitTarget = true;
+                    break;
+                }
+                if (this.segmentHitsTarget(prevPos, b.position, bodyCenter, 0.85)) {
+                    onHitRemotePlayer(rp, b, false);
                     hitTarget = true;
                     break;
                 }

@@ -5,7 +5,7 @@ import { AvatarConfig } from '../../shared/avatar/types';
 import { MATCH_DURATION_SEC, WEAPON_CATALOG } from './catalog';
 import { CombatEffects } from './effects/combatEffects';
 import { buildViewWeapon } from './models/weaponModels';
-import { advancePlayerWeapon, computeNpcCount, createInitialGameState, pushKillFeed } from './state/gameState';
+import { advancePlayerWeapon, computeNpcCount, createInitialGameState, pushKillFeed, saveWeaponProgress } from './state/gameState';
 import { BulletSystem } from './systems/bulletSystem';
 import { CombatSystem } from './systems/combatSystem';
 import { BotEntity, collidesWithObstacles, killBot, spawnBots, syncNpcCount, updateBots } from './systems/enemyAI';
@@ -126,9 +126,12 @@ export function startGunGame(): () => void {
         },
     );
 
+    let killStreak = 0;
+
     const crateModal = new WeaponsCrateModal(state, () => {
         state.playerWeaponIndex = state.selectedStartWeaponIndex;
         state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
+        saveWeaponProgress(state);
     });
 
     const enterArena = () => {
@@ -270,6 +273,7 @@ export function startGunGame(): () => void {
                     if (state.playerHp <= 0) {
                         state.playerHp = state.playerMaxHp;
                         state.playerDeaths += 1;
+                        killStreak = 0;
                         bot.state.kills += 1;
                         const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
                         playerPos.set(sp.x, 0, sp.z);
@@ -284,30 +288,34 @@ export function startGunGame(): () => void {
             arena.obstacles,
             bots,
             multiplayer.getRemoteList(),
-            (bot, bullet) => {
+            (bot, bullet, isHeadshot) => {
                 hud.triggerHitmarker();
                 effects.playHitSound();
-                effects.spawnHitSparks(bullet.position, 0xfacc15, 8);
-                bot.state.hp -= bullet.damage;
+                effects.spawnHitSparks(bullet.position, isHeadshot ? 0xef4444 : 0xfacc15, isHeadshot ? 12 : 8);
+                const dmg = isHeadshot ? bullet.damage * 2 : bullet.damage;
+                bot.state.hp -= dmg;
                 if (bot.state.hp <= 0) {
                     killBot(bot);
                     effects.playKillSound();
                     state.playerKills += 1;
-                    pushKillFeed(state, `Sina [${bullet.weaponName}] -> ${bot.state.name}`);
-                    hud.showBanner(`🔥 TABAMUS! (${state.playerKills} tapmist)`);
+                    killStreak += 1;
+                    pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
+                    hud.showKillPopup(isHeadshot, killStreak);
                 }
             },
-            (rp, bullet) => {
+            (rp, bullet, isHeadshot) => {
                 hud.triggerHitmarker();
                 effects.playHitSound();
-                effects.spawnHitSparks(bullet.position, 0x38bdf8, 8);
-                multiplayer.broadcastHit(rp.state.id, bullet.damage, bullet.weaponName, playerPos.x, playerPos.z);
-                rp.state.hp -= bullet.damage;
+                effects.spawnHitSparks(bullet.position, isHeadshot ? 0xef4444 : 0x38bdf8, isHeadshot ? 12 : 8);
+                const dmg = isHeadshot ? bullet.damage * 2 : bullet.damage;
+                multiplayer.broadcastHit(rp.state.id, dmg, bullet.weaponName, playerPos.x, playerPos.z);
+                rp.state.hp -= dmg;
                 if (rp.state.hp <= 0) {
                     effects.playKillSound();
                     state.playerKills += 1;
-                    pushKillFeed(state, `Sina [${bullet.weaponName}] -> ${rp.state.name}`);
-                    hud.showBanner(`🔥 TABAMUS! (${state.playerKills} tapmist)`);
+                    killStreak += 1;
+                    pushKillFeed(state, `Sina [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
+                    hud.showKillPopup(isHeadshot, killStreak);
                 }
             },
         );
