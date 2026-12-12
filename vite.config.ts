@@ -11,7 +11,8 @@ export default defineConfig({
         breakout: resolve(__dirname, 'games/breakout/index.html'),
         snake: resolve(__dirname, 'games/snake/index.html'),
         tetris: resolve(__dirname, 'games/tetris/index.html'),
-        gungame: resolve(__dirname, 'games/gungame/index.html')
+        gungame: resolve(__dirname, 'games/gungame/index.html'),
+        floorislava: resolve(__dirname, 'games/floorislava/index.html')
       },
       output: {
         entryFileNames: 'assets/[name]-v5-[hash].js',
