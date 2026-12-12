@@ -8,9 +8,10 @@ import { buildViewWeapon } from './models/weaponModels';
 import { advancePlayerWeapon, computeNpcCount, createInitialGameState, pushKillFeed } from './state/gameState';
 import { BulletSystem } from './systems/bulletSystem';
 import { CombatSystem } from './systems/combatSystem';
-import { BotEntity, collidesWithObstacles, spawnBots, syncNpcCount, updateBots } from './systems/enemyAI';
+import { BotEntity, collidesWithObstacles, killBot, spawnBots, syncNpcCount, updateBots } from './systems/enemyAI';
 import { GunGameInput } from './systems/input';
 import { GunGameMultiplayer } from './systems/multiplayer';
+import { WeaponsCrateModal } from './ui/crateModal';
 import { GunGameHUD } from './ui/hud';
 import { buildArena } from './world/arena';
 import { buildGunHub } from './world/gunHub';
@@ -47,7 +48,7 @@ export function startGunGame(): () => void {
     scene.add(localRig.rootGroup);
 
     let viewWeapon = buildViewWeapon(WEAPON_CATALOG[0]);
-    viewWeapon.visible = false; // GunHubis pole relva
+    viewWeapon.visible = false;
     camera.add(viewWeapon);
 
     const refreshWeaponModel = () => {
@@ -59,9 +60,11 @@ export function startGunGame(): () => void {
 
     const playerPos = hub.spawnPoint.clone();
     let yaw = 0;
+    let hubAvatarYaw = Math.PI;
     let pitch = 0;
     let velY = 0;
     let grounded = true;
+    let walkPhase = 0;
 
     const multiplayer = new GunGameMultiplayer(
         scene,
@@ -88,15 +91,23 @@ export function startGunGame(): () => void {
         },
     );
 
+    const crateModal = new WeaponsCrateModal(state, () => {
+        state.playerWeaponIndex = state.selectedStartWeaponIndex;
+        state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
+    });
+
     const enterArena = () => {
+        crateModal.close();
         state.mode = 'arena';
         state.gameOver = false;
         state.winnerName = null;
         state.playerHp = state.playerMaxHp;
         state.playerWeaponIndex = state.selectedStartWeaponIndex;
+        state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
+        state.isReloading = false;
         const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
         playerPos.set(sp.x, 0, sp.z);
-        localRig.rootGroup.visible = false; // First-person areenil
+        localRig.rootGroup.visible = false;
         refreshWeaponModel();
         input.setMode('arena');
         if (!input.isMobile) {
@@ -107,10 +118,11 @@ export function startGunGame(): () => void {
     const returnToHub = () => {
         state.mode = 'gunhub';
         state.gameOver = false;
+        state.isReloading = false;
         playerPos.copy(hub.spawnPoint);
         yaw = 0;
         pitch = 0;
-        localRig.rootGroup.visible = true; // Avatar nähtav GunHubis
+        localRig.rootGroup.visible = true;
         viewWeapon.visible = false;
         input.setMode('gunhub');
     };
@@ -122,7 +134,7 @@ export function startGunGame(): () => void {
     });
 
     const hud = new GunGameHUD(
-        (idx) => { state.selectedStartWeaponIndex = idx; },
+        () => crateModal.open(),
         enterArena,
         returnToHub,
     );
@@ -146,8 +158,10 @@ export function startGunGame(): () => void {
         const inp = input.poll();
 
         if (!state.gameOver) {
-            yaw += inp.yawDelta;
-            pitch = Math.max(-1.2, Math.min(1.2, pitch + inp.pitchDelta));
+            if (state.mode === 'arena') {
+                yaw += inp.yawDelta;
+                pitch = Math.max(-1.2, Math.min(1.2, pitch + inp.pitchDelta));
+            }
 
             const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
             const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -155,8 +169,20 @@ export function startGunGame(): () => void {
                 .addScaledVector(forward, -inp.moveZ)
                 .addScaledVector(right, inp.moveX);
 
-            if (move.lengthSq() > 0) {
-                move.normalize().multiplyScalar((state.mode === 'gunhub' ? 6.5 : 8.5) * dt);
+            const isMoving = move.lengthSq() > 0.001;
+            if (isMoving) {
+                move.normalize();
+                if (state.mode === 'gunhub') {
+                    // Crate Game stiilis liikumine: avatar pöörab sujuvalt liikumissuunda
+                    const targetYaw = Math.atan2(move.x, move.z);
+                    let diff = targetYaw - hubAvatarYaw;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    hubAvatarYaw += diff * Math.min(1, dt * 12);
+                    walkPhase += dt * 10;
+                }
+
+                move.multiplyScalar((state.mode === 'gunhub' ? 6.8 : 8.5) * dt);
                 const nextPos = playerPos.clone().add(move);
 
                 if (state.mode === 'gunhub') {
@@ -172,6 +198,13 @@ export function startGunGame(): () => void {
                 }
             }
 
+            // Kõndimise animatsioon GunHubis
+            const swing = isMoving ? Math.sin(walkPhase) * 0.55 : 0;
+            localRig.bones.leftLeg.rotation.x = swing;
+            localRig.bones.rightLeg.rotation.x = -swing;
+            localRig.bones.leftArm.rotation.x = -swing * 0.7;
+            localRig.bones.rightArm.rotation.x = swing * 0.7;
+
             if (inp.jump && grounded) {
                 velY = 7.2;
                 grounded = false;
@@ -184,13 +217,15 @@ export function startGunGame(): () => void {
                 grounded = true;
             }
 
-            if (state.mode === 'arena' && inp.firing) {
-                combat.tryPlayerFire(camera, state, multiplayer);
+            if (state.mode === 'arena') {
+                if (inp.reload) combat.startReload(state);
+                if (inp.firing) combat.tryPlayerFire(camera, state, multiplayer);
+                combat.update(dt, state, viewWeapon);
             }
 
             updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (_bot, origin, dir) => {
                 bullets.spawnBullet(origin, dir, 70, 0xef4444, _bot.state.id, false, 10, 'NPC');
-                if (state.mode === 'arena' && origin.distanceTo(playerPos) < 30 && Math.random() < 0.28) {
+                if (state.mode === 'arena' && origin.distanceTo(playerPos) < 30 && Math.random() < 0.25) {
                     state.playerHp -= 10;
                     if (state.playerHp <= 0) {
                         state.playerHp = state.playerMaxHp;
@@ -211,10 +246,7 @@ export function startGunGame(): () => void {
             (bot, bullet) => {
                 bot.state.hp -= bullet.damage;
                 if (bot.state.hp <= 0) {
-                    bot.state.alive = false;
-                    bot.state.deaths += 1;
-                    bot.state.respawnTimer = 2.5;
-                    bot.mesh.visible = false;
+                    killBot(bot); // Kukub visuaalselt maha!
                     state.playerKills += 1;
                     pushKillFeed(state, `Sina [${bullet.weaponName}] -> ${bot.state.name}`);
                     if (!advancePlayerWeapon(state)) refreshWeaponModel();
@@ -232,22 +264,19 @@ export function startGunGame(): () => void {
         );
 
         localRig.rootGroup.position.copy(playerPos);
-        localRig.rootGroup.rotation.y = yaw + Math.PI;
+        localRig.rootGroup.rotation.y = state.mode === 'gunhub' ? hubAvatarYaw : yaw + Math.PI;
 
         if (state.mode === 'gunhub') {
-            // GunHubis kolmanda isiku kaamera (mitte first-person), hiir vaba
-            const camOffset = new THREE.Vector3(0, 2.9, 4.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-            camera.position.copy(playerPos).add(camOffset);
-            camera.lookAt(playerPos.x, playerPos.y + 1.4, playerPos.z);
+            camera.position.set(playerPos.x, playerPos.y + 3.8, playerPos.z + 6.2);
+            camera.lookAt(playerPos.x, playerPos.y + 1.3, playerPos.z);
         } else {
-            // Areenil first-person kaamera
             camera.position.set(playerPos.x, playerPos.y + 1.7, playerPos.z);
             camera.rotation.order = 'YXZ';
             camera.rotation.y = yaw;
             camera.rotation.x = pitch;
         }
 
-        void multiplayer.trackLocal(state.mode, playerPos, yaw + Math.PI, state.playerWeaponIndex, state.playerHp, true);
+        void multiplayer.trackLocal(state.mode, playerPos, localRig.rootGroup.rotation.y, state.playerWeaponIndex, state.playerHp, true);
 
         effects.update(dt);
         hud.update(state);
@@ -259,6 +288,7 @@ export function startGunGame(): () => void {
     return () => {
         cancelAnimationFrame(rafId);
         window.removeEventListener('resize', onResize);
+        crateModal.destroy();
         multiplayer.destroy();
         input.destroy();
         hud.destroy();

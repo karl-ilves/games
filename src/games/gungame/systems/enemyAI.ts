@@ -31,6 +31,8 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
             kills: 0,
             deaths: 0,
             alive: true,
+            dying: false,
+            fallProgress: 0,
             respawnTimer: 0,
             position: new THREE.Vector3(sp.x, 0, sp.z),
             velocity: new THREE.Vector3(),
@@ -51,8 +53,16 @@ export function syncNpcCount(bots: BotEntity[], targetCount: number): void {
     for (let i = 0; i < bots.length; i++) {
         const shouldEnable = i < targetCount;
         bots[i].enabled = shouldEnable;
-        bots[i].mesh.visible = shouldEnable && bots[i].state.alive;
+        bots[i].mesh.visible = shouldEnable && (bots[i].state.alive || bots[i].state.dying);
     }
+}
+
+export function killBot(bot: BotEntity): void {
+    bot.state.alive = false;
+    bot.state.dying = true;
+    bot.state.fallProgress = 0;
+    bot.state.deaths += 1;
+    bot.state.respawnTimer = 2.6;
 }
 
 export function updateBots(
@@ -68,18 +78,29 @@ export function updateBots(
     for (const bot of bots) {
         if (!bot.enabled) continue;
         const s = bot.state;
-        if (!s.alive) {
+
+        // Visuaalne maha kukkumise animatsioon surma korral
+        if (s.dying) {
+            s.fallProgress = Math.min(1, s.fallProgress + dt * 3.2);
+            const eased = 1 - Math.pow(1 - s.fallProgress, 3);
+            bot.mesh.rotation.x = -(Math.PI / 2) * eased;
+            bot.mesh.position.y = 0.25 * eased;
+
             s.respawnTimer -= dt;
             if (s.respawnTimer <= 0) {
+                s.dying = false;
+                s.alive = true;
+                s.hp = s.maxHp;
                 const sp = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
                 s.position.set(sp.x, 0, sp.z);
-                s.hp = s.maxHp;
-                s.alive = true;
+                bot.mesh.rotation.x = 0;
+                bot.mesh.position.set(sp.x, 0, sp.z);
                 bot.mesh.visible = true;
-                bot.mesh.position.copy(s.position);
             }
             continue;
         }
+
+        if (!s.alive) continue;
 
         const targetPos = playerInArena ? playerPos : new THREE.Vector3(0, 0, 0);
         const toTarget = new THREE.Vector3().subVectors(targetPos, s.position);

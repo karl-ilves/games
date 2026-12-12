@@ -17,6 +17,8 @@ export interface ActiveBullet {
 export class BulletSystem {
     private bullets: ActiveBullet[] = [];
     private bulletGeo = new THREE.SphereGeometry(0.11, 8, 8);
+    private tmpSeg = new THREE.Line3();
+    private tmpClosest = new THREE.Vector3();
 
     constructor(private scene: THREE.Scene) {}
 
@@ -33,7 +35,7 @@ export class BulletSystem {
         const mat = new THREE.MeshBasicMaterial({ color });
         const mesh = new THREE.Mesh(this.bulletGeo, mat);
         mesh.position.copy(origin);
-        mesh.scale.set(1, 1, 2.4);
+        mesh.scale.set(1, 1, 2.6);
         mesh.lookAt(origin.clone().add(dir));
         this.scene.add(mesh);
 
@@ -47,6 +49,12 @@ export class BulletSystem {
             weaponName,
             life: 1.8,
         });
+    }
+
+    private segmentHitsTarget(p0: THREE.Vector3, p1: THREE.Vector3, center: THREE.Vector3, radius: number): boolean {
+        this.tmpSeg.set(p0, p1);
+        this.tmpSeg.closestPointToPoint(center, true, this.tmpClosest);
+        return this.tmpClosest.distanceToSquared(center) <= radius * radius;
     }
 
     public update(
@@ -65,13 +73,14 @@ export class BulletSystem {
                 continue;
             }
 
+            const prevPos = b.position.clone();
             b.position.addScaledVector(b.velocity, dt);
             b.mesh.position.copy(b.position);
 
-            // Takistuste kontroll
+            // Kontrolli takistusi (tee lõik)
             let hitObstacle = false;
             for (const obs of obstacles) {
-                if (obs.box.containsPoint(b.position)) {
+                if (obs.box.containsPoint(b.position) || obs.box.containsPoint(prevPos)) {
                     hitObstacle = true;
                     break;
                 }
@@ -83,14 +92,12 @@ export class BulletSystem {
 
             if (!b.isLocal) continue;
 
-            // Kontrolli tabamust NPC-le
+            // Pidev lõigu-tabamuse kontroll NPC-dele (et kiired kuulid läbi ei lendaks)
             let hitTarget = false;
             for (const bot of bots) {
-                if (!bot.state.alive) continue;
-                const dx = b.position.x - bot.state.position.x;
-                const dz = b.position.z - bot.state.position.z;
-                const dy = b.position.y - 1.1;
-                if (dx * dx + dz * dz < 0.55 * 0.55 && Math.abs(dy) < 1.1) {
+                if (!bot.enabled || !bot.state.alive || bot.state.dying) continue;
+                const targetCenter = new THREE.Vector3(bot.state.position.x, 1.05, bot.state.position.z);
+                if (this.segmentHitsTarget(prevPos, b.position, targetCenter, 0.85)) {
                     onHitBot(bot, b);
                     hitTarget = true;
                     break;
@@ -101,13 +108,11 @@ export class BulletSystem {
                 continue;
             }
 
-            // Kontrolli tabamust päris mängijale
+            // Pidev lõigu-tabamuse kontroll päris mängijatele
             for (const rp of remotePlayers) {
                 if (!rp.state.alive || rp.state.mode !== 'arena') continue;
-                const dx = b.position.x - rp.state.x;
-                const dz = b.position.z - rp.state.z;
-                const dy = b.position.y - (rp.state.y + 1.0);
-                if (dx * dx + dz * dz < 0.6 * 0.6 && Math.abs(dy) < 1.15) {
+                const targetCenter = new THREE.Vector3(rp.state.x, rp.state.y + 1.05, rp.state.z);
+                if (this.segmentHitsTarget(prevPos, b.position, targetCenter, 0.85)) {
                     onHitRemotePlayer(rp, b);
                     hitTarget = true;
                     break;

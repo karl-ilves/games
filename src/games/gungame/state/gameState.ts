@@ -16,6 +16,10 @@ export function createInitialGameState(): GameState {
         playerMaxHp: 100,
         selectedStartWeaponIndex: 0,
         playerWeaponIndex: 0,
+        unlockedWeaponIds: ['glock'], // Ainult Glock-18 on alguses avatud
+        ammoInMag: WEAPON_CATALOG[0].magSize,
+        isReloading: false,
+        reloadProgress: 0,
         playerKills: 0,
         playerDeaths: 0,
         maxPlayers: MAX_SERVER_PLAYERS,
@@ -40,5 +44,8 @@ export function advancePlayerWeapon(state: GameState): boolean {
         return true;
     }
     state.playerWeaponIndex += 1;
+    state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
+    state.isReloading = false;
+    state.reloadProgress = 0;
     return false;
 }

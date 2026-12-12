@@ -7,6 +7,7 @@ export interface InputState {
     pitchDelta: number;
     firing: boolean;
     jump: boolean;
+    reload: boolean;
     isMobile: boolean;
 }
 
@@ -15,6 +16,7 @@ export class GunGameInput {
     private firingMouse = false;
     private firingTouch = false;
     private jumpPressed = false;
+    private reloadPressed = false;
     private yawDelta = 0;
     private pitchDelta = 0;
     private touchMoveX = 0;
@@ -26,6 +28,7 @@ export class GunGameInput {
     public readonly isMobile: boolean;
     private mobileOverlay: HTMLDivElement | null = null;
     private fireBtn: HTMLButtonElement | null = null;
+    private reloadBtn: HTMLButtonElement | null = null;
 
     constructor(private canvas: HTMLCanvasElement) {
         this.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -44,15 +47,15 @@ export class GunGameInput {
                 document.exitPointerLock?.();
             }
         }
-        if (this.fireBtn) {
-            this.fireBtn.style.display = mode === 'arena' ? 'block' : 'none';
-        }
+        if (this.fireBtn) this.fireBtn.style.display = mode === 'arena' ? 'block' : 'none';
+        if (this.reloadBtn) this.reloadBtn.style.display = mode === 'arena' ? 'block' : 'none';
     }
 
     private bindDesktop(): void {
         window.addEventListener('keydown', (e) => {
             this.keys.add(e.code);
             if (e.code === 'Space') this.jumpPressed = true;
+            if (e.code === 'KeyR') this.reloadPressed = true;
         });
         window.addEventListener('keyup', (e) => {
             this.keys.delete(e.code);
@@ -155,7 +158,7 @@ export class GunGameInput {
 
         const fireBtn = document.createElement('button');
         fireBtn.textContent = 'TULI';
-        fireBtn.style.cssText = 'display:none;position:absolute;right:24px;bottom:30px;width:80px;height:80px;border-radius:50%;background:rgba(239,68,68,0.85);color:#fff;font-weight:800;border:2px solid #fca5a5;pointer-events:auto;touch-action:none;';
+        fireBtn.style.cssText = 'display:none;position:absolute;right:24px;bottom:86px;width:76px;height:76px;border-radius:50%;background:rgba(239,68,68,0.85);color:#fff;font-weight:800;border:2px solid #fca5a5;pointer-events:auto;touch-action:none;';
         fireBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -165,16 +168,26 @@ export class GunGameInput {
         fireBtn.addEventListener('touchcancel', () => { this.firingTouch = false; });
         this.fireBtn = fireBtn;
 
+        const reloadBtn = document.createElement('button');
+        reloadBtn.textContent = 'LAE';
+        reloadBtn.style.cssText = 'display:none;position:absolute;right:112px;bottom:108px;width:54px;height:54px;border-radius:50%;background:rgba(245,158,11,0.85);color:#fff;font-weight:800;font-size:11px;border:2px solid #fde68a;pointer-events:auto;touch-action:none;';
+        reloadBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.reloadPressed = true;
+        }, { passive: false });
+        this.reloadBtn = reloadBtn;
+
         const jumpBtn = document.createElement('button');
         jumpBtn.textContent = 'HÜPE';
-        jumpBtn.style.cssText = 'position:absolute;right:116px;bottom:38px;width:60px;height:60px;border-radius:50%;background:rgba(59,130,246,0.8);color:#fff;font-weight:700;font-size:12px;border:2px solid #93c5fd;pointer-events:auto;touch-action:none;';
+        jumpBtn.style.cssText = 'position:absolute;right:112px;bottom:34px;width:58px;height:58px;border-radius:50%;background:rgba(59,130,246,0.8);color:#fff;font-weight:700;font-size:11px;border:2px solid #93c5fd;pointer-events:auto;touch-action:none;';
         jumpBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             e.stopPropagation();
             this.jumpPressed = true;
         }, { passive: false });
 
-        overlay.append(lookArea, joyBase, fireBtn, jumpBtn);
+        overlay.append(lookArea, joyBase, fireBtn, reloadBtn, jumpBtn);
         document.body.appendChild(overlay);
         this.mobileOverlay = overlay;
     }
@@ -195,12 +208,14 @@ export class GunGameInput {
             pitchDelta: this.pitchDelta,
             firing: this.firingMouse || this.firingTouch,
             jump: this.jumpPressed,
+            reload: this.reloadPressed,
             isMobile: this.isMobile,
         };
 
         this.yawDelta = 0;
         this.pitchDelta = 0;
         this.jumpPressed = false;
+        this.reloadPressed = false;
         return state;
     }
 

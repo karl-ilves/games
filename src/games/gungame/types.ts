@@ -14,8 +14,17 @@ export interface WeaponDef {
     pellets: number;
     range: number;
     bulletSpeed: number;
+    magSize: number;
+    reloadTimeMs: number;
     color: number;
     accentColor: number;
+}
+
+export interface CrateDef {
+    id: string;
+    name: string;
+    color: string;
+    weaponIds: string[];
 }
 
 export interface EnemyState {
@@ -28,6 +37,8 @@ export interface EnemyState {
     kills: number;
     deaths: number;
     alive: boolean;
+    dying: boolean;
+    fallProgress: number;
     respawnTimer: number;
     position: THREE.Vector3;
     velocity: THREE.Vector3;
@@ -61,6 +72,10 @@ export interface GameState {
     playerMaxHp: number;
     selectedStartWeaponIndex: number;
     playerWeaponIndex: number;
+    unlockedWeaponIds: string[];
+    ammoInMag: number;
+    isReloading: boolean;
+    reloadProgress: number;
     playerKills: number;
     playerDeaths: number;
     maxPlayers: number;
