@@ -45,6 +45,7 @@ export class GunGameMultiplayer {
         private onPhaseSync?: (lobbyPhase: string, phaseEndsAt: number, selectedMapId: string) => void,
         private onMapVote?: (mapId: string, prevMapId: string | null) => void,
         private onModeVote?: (modeId: string, prevModeId: string | null) => void,
+        private onKillFeed?: (text: string) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
         const params = new URLSearchParams(window.location.search);
@@ -110,6 +111,11 @@ export class GunGameMultiplayer {
             .on('broadcast', { event: 'mode_vote' }, ({ payload }) => {
                 if (payload?.modeId && this.onModeVote) {
                     this.onModeVote(String(payload.modeId), payload.prevModeId ? String(payload.prevModeId) : null);
+                }
+            })
+            .on('broadcast', { event: 'kill_feed' }, ({ payload }) => {
+                if (payload?.text && this.onKillFeed) {
+                    this.onKillFeed(String(payload.text));
                 }
             })
             .subscribe(async (status) => {
@@ -309,6 +315,15 @@ export class GunGameMultiplayer {
             type: 'broadcast',
             event: 'mode_vote',
             payload: { modeId, prevModeId },
+        });
+    }
+
+    public broadcastKillFeed(text: string): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'kill_feed',
+            payload: { text },
         });
     }
 

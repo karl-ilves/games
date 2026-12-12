@@ -120,7 +120,7 @@ export function startGunGame(): () => void {
                 state.playerDeaths += 1;
                 const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
                 playerPos.set(sp.x, 0, sp.z);
-                pushKillFeed(state, `${attackerName} [${weaponName}] -> You`);
+                addKillFeed(`${attackerName} [${weaponName}] -> You`);
             }
         },
         (remoteEndsAt) => {
@@ -155,9 +155,16 @@ export function startGunGame(): () => void {
             }
             state.modeVotes[m] = (state.modeVotes[m] ?? 0) + 1;
         },
+        (text) => {
+            pushKillFeed(state, text);
+        },
     );
 
     let killStreak = 0;
+    const addKillFeed = (text: string) => {
+        pushKillFeed(state, text);
+        multiplayer.broadcastKillFeed(text);
+    };
 
     const crateModal = new WeaponsCrateModal(
         state,
@@ -290,7 +297,7 @@ export function startGunGame(): () => void {
                 state.lobbyPhase = 'match_active';
                 state.matchTimeRemainingSec = CYCLE_SEC - secInCycle;
                 state.phaseTimeRemainingSec = state.matchTimeRemainingSec;
-                if (prevPhase === 'pre_match') {
+                if (prevPhase !== 'match_active') {
                     const mEntries = Object.entries(state.modeVotes) as [typeof state.activeGameMode, number][];
                     mEntries.sort((a, b) => b[1] - a[1]);
                     let chosenMode = mEntries[0]?.[0] ?? 'ffa';
@@ -400,7 +407,7 @@ export function startGunGame(): () => void {
                         bot.state.kills += 1;
                         const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
                         playerPos.set(sp.x, 0, sp.z);
-                        pushKillFeed(state, `${bot.state.name} -> You`);
+                        addKillFeed(`${bot.state.name} -> You`);
                     }
                 }
             }, state.activeGameMode, state.localTeam);
@@ -425,7 +432,7 @@ export function startGunGame(): () => void {
                     state.money += isHeadshot ? 100 : 50;
                     saveWeaponProgress(state);
                     killStreak += 1;
-                    pushKillFeed(state, `You [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
+                    addKillFeed(`You [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
                     hud.showKillPopup(isHeadshot, killStreak);
                 }
             },
@@ -443,7 +450,7 @@ export function startGunGame(): () => void {
                     state.money += isHeadshot ? 100 : 50;
                     saveWeaponProgress(state);
                     killStreak += 1;
-                    pushKillFeed(state, `You [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
+                    addKillFeed(`You [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${rp.state.name}`);
                     hud.showKillPopup(isHeadshot, killStreak);
                 }
             },
