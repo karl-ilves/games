@@ -137,6 +137,14 @@ export function startGunGame(): () => void {
                 }
             }
         },
+        (mapId, prevMapId) => {
+            const m = mapId as typeof state.selectedMapId;
+            if (prevMapId) {
+                const pm = prevMapId as typeof state.selectedMapId;
+                state.mapVotes[pm] = Math.max(0, (state.mapVotes[pm] ?? 1) - 1);
+            }
+            state.mapVotes[m] = (state.mapVotes[m] ?? 0) + 1;
+        },
     );
 
     let killStreak = 0;
@@ -197,11 +205,14 @@ export function startGunGame(): () => void {
         returnToHub,
         (mapId) => {
             if (state.lobbyPhase !== 'map_vote') return;
-            if (state.myVotedMap) {
-                state.mapVotes[state.myVotedMap] = Math.max(0, (state.mapVotes[state.myVotedMap] ?? 1) - 1);
+            const prev = state.myVotedMap;
+            if (prev === mapId) return;
+            if (prev) {
+                state.mapVotes[prev] = Math.max(0, (state.mapVotes[prev] ?? 1) - 1);
             }
             state.myVotedMap = mapId;
             state.mapVotes[mapId] = (state.mapVotes[mapId] ?? 0) + 1;
+            multiplayer.broadcastMapVote(mapId, prev);
         },
     );
     document.getElementById('gg-loading')?.remove();

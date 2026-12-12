@@ -43,6 +43,7 @@ export class GunGameMultiplayer {
         ) => void,
         private onTimerSync?: (matchEndsAt: number) => void,
         private onPhaseSync?: (lobbyPhase: string, phaseEndsAt: number, selectedMapId: string) => void,
+        private onMapVote?: (mapId: string, prevMapId: string | null) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
         const params = new URLSearchParams(window.location.search);
@@ -98,6 +99,11 @@ export class GunGameMultiplayer {
             .on('broadcast', { event: 'phase_sync' }, ({ payload }) => {
                 if (payload?.lobbyPhase && payload?.phaseEndsAt && this.onPhaseSync) {
                     this.onPhaseSync(String(payload.lobbyPhase), Number(payload.phaseEndsAt), String(payload.selectedMapId || 'neon_arena'));
+                }
+            })
+            .on('broadcast', { event: 'map_vote' }, ({ payload }) => {
+                if (payload?.mapId && this.onMapVote) {
+                    this.onMapVote(String(payload.mapId), payload.prevMapId ? String(payload.prevMapId) : null);
                 }
             })
             .subscribe(async (status) => {
@@ -258,6 +264,15 @@ export class GunGameMultiplayer {
             type: 'broadcast',
             event: 'phase_sync',
             payload: { lobbyPhase, phaseEndsAt, selectedMapId },
+        });
+    }
+
+    public broadcastMapVote(mapId: string, prevMapId: string | null): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'map_vote',
+            payload: { mapId, prevMapId },
         });
     }
 
