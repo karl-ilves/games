@@ -42,6 +42,7 @@ export class GunGameMultiplayer {
             attackerZ?: number,
         ) => void,
         private onTimerSync?: (matchEndsAt: number) => void,
+        private onPhaseSync?: (lobbyPhase: string, phaseEndsAt: number, selectedMapId: string) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
         const params = new URLSearchParams(window.location.search);
@@ -92,6 +93,11 @@ export class GunGameMultiplayer {
             .on('broadcast', { event: 'timer_sync' }, ({ payload }) => {
                 if (payload?.matchEndsAt && this.onTimerSync) {
                     this.onTimerSync(Number(payload.matchEndsAt));
+                }
+            })
+            .on('broadcast', { event: 'phase_sync' }, ({ payload }) => {
+                if (payload?.lobbyPhase && payload?.phaseEndsAt && this.onPhaseSync) {
+                    this.onPhaseSync(String(payload.lobbyPhase), Number(payload.phaseEndsAt), String(payload.selectedMapId || 'neon_arena'));
                 }
             })
             .subscribe(async (status) => {
@@ -243,6 +249,15 @@ export class GunGameMultiplayer {
             type: 'broadcast',
             event: 'timer_sync',
             payload: { matchEndsAt },
+        });
+    }
+
+    public broadcastPhase(lobbyPhase: string, phaseEndsAt: number, selectedMapId: string): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'phase_sync',
+            payload: { lobbyPhase, phaseEndsAt, selectedMapId },
         });
     }
 

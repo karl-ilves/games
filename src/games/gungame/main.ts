@@ -92,6 +92,7 @@ export function startGunGame(): () => void {
     let walkPhase = 0;
 
     let matchEndsAt = Date.now() + MATCH_DURATION_SEC * 1000;
+    let phaseEndsAt = Date.now() + 30_000;
 
     const multiplayer = new GunGameMultiplayer(
         scene,
@@ -123,6 +124,17 @@ export function startGunGame(): () => void {
         (remoteEndsAt) => {
             if (remoteEndsAt > Date.now()) {
                 matchEndsAt = remoteEndsAt;
+            }
+        },
+        (remotePhase, remotePhaseEndsAt, remoteMapId) => {
+            if (remotePhaseEndsAt > Date.now()) {
+                state.lobbyPhase = remotePhase as typeof state.lobbyPhase;
+                phaseEndsAt = remotePhaseEndsAt;
+                if (remoteMapId && remoteMapId !== state.selectedMapId) {
+                    state.selectedMapId = remoteMapId as typeof state.selectedMapId;
+                    scene.remove(arena.group);
+                    arena = buildArena(scene, state.selectedMapId);
+                }
             }
         },
     );
@@ -208,16 +220,18 @@ export function startGunGame(): () => void {
         const inp = input.poll();
 
         if (!state.gameOver) {
+            state.phaseTimeRemainingSec = Math.max(0, (phaseEndsAt - Date.now()) / 1000);
+
             if (state.lobbyPhase === 'intermission') {
-                state.phaseTimeRemainingSec -= dt;
                 if (state.phaseTimeRemainingSec <= 0) {
                     state.lobbyPhase = 'map_vote';
+                    phaseEndsAt = Date.now() + 15_000;
                     state.phaseTimeRemainingSec = 15;
                     state.mapVotes = { neon_arena: 0, desert_base: 0, night_lab: 0 };
                     state.myVotedMap = null;
+                    multiplayer.broadcastPhase(state.lobbyPhase, phaseEndsAt, state.selectedMapId);
                 }
             } else if (state.lobbyPhase === 'map_vote') {
-                state.phaseTimeRemainingSec -= dt;
                 if (state.phaseTimeRemainingSec <= 0) {
                     const entries = Object.entries(state.mapVotes) as [typeof state.selectedMapId, number][];
                     entries.sort((a, b) => b[1] - a[1]);
@@ -225,21 +239,26 @@ export function startGunGame(): () => void {
                     scene.remove(arena.group);
                     arena = buildArena(scene, state.selectedMapId);
                     state.lobbyPhase = 'pre_match';
+                    phaseEndsAt = Date.now() + 10_000;
                     state.phaseTimeRemainingSec = 10;
+                    multiplayer.broadcastPhase(state.lobbyPhase, phaseEndsAt, state.selectedMapId);
                 }
             } else if (state.lobbyPhase === 'pre_match') {
-                state.phaseTimeRemainingSec -= dt;
                 if (state.phaseTimeRemainingSec <= 0) {
                     state.lobbyPhase = 'match_active';
                     matchEndsAt = Date.now() + MATCH_DURATION_SEC * 1000;
+                    multiplayer.broadcastPhase(state.lobbyPhase, matchEndsAt, state.selectedMapId);
                     multiplayer.broadcastTimer(matchEndsAt);
                 }
             } else if (state.lobbyPhase === 'match_active') {
                 state.matchTimeRemainingSec = Math.max(0, (matchEndsAt - Date.now()) / 1000);
                 if (state.matchTimeRemainingSec <= 0) {
-                    state.gameOver = true;
-                    state.winnerName = state.leaderboard[0]?.name || localName;
-                    input.setMode('gunhub');
+                    // 5 min täis -> kõik teleporteeruvad tagasi GunHubi ja tsükkel hakkab otsast peale (30s -> 15s -> 10s)
+                    returnToHub();
+                    state.lobbyPhase = 'intermission';
+                    phaseEndsAt = Date.now() + 30_000;
+                    state.phaseTimeRemainingSec = 30;
+                    multiplayer.broadcastPhase(state.lobbyPhase, phaseEndsAt, state.selectedMapId);
                 }
             }
 
