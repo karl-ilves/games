@@ -9,7 +9,7 @@ export interface BotEntity {
     enabled: boolean;
 }
 
-const MAX_NPCS = 4;
+const MAX_NPCS = 11;
 
 export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): BotEntity[] {
     const bots: BotEntity[] = [];
@@ -67,9 +67,17 @@ export function syncNpcCount(bots: BotEntity[], targetCount: number): void {
     }
 }
 
-export function assignBotTeams(bots: BotEntity[]): void {
+export function assignBotTeams(bots: BotEntity[], localTeam: TeamId = 'blue'): void {
+    const otherTeam: TeamId = localTeam === 'blue' ? 'red' : 'blue';
+    // Local player takes 1 slot on localTeam, so give first 5 bots to localTeam and 6 to otherTeam (6v6)
+    let localTeamBots = 0;
     for (let i = 0; i < bots.length; i++) {
-        bots[i].state.team = i % 2 === 0 ? 'blue' : 'red';
+        if (i % 2 === 1 && localTeamBots < 5) {
+            bots[i].state.team = localTeam;
+            localTeamBots++;
+        } else {
+            bots[i].state.team = otherTeam;
+        }
     }
 }
 

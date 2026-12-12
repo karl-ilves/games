@@ -100,7 +100,9 @@ export function startGunGame(): () => void {
         localAvatarCfg,
         (realCount) => {
             state.realPlayerCount = realCount;
-            state.npcCount = computeNpcCount(realCount);
+            state.npcCount = state.activeGameMode === 'team'
+                ? Math.max(0, 12 - realCount)
+                : computeNpcCount(realCount);
             syncNpcCount(bots, state.npcCount);
         },
         (ownerId, origin, dir, speed, color) => {
@@ -297,7 +299,11 @@ export function startGunGame(): () => void {
                     }
                     state.activeGameMode = chosenMode;
                     state.localTeam = multiplayer.localId.charCodeAt(multiplayer.localId.length - 1) % 2 === 0 ? 'blue' : 'red';
-                    assignBotTeams(bots);
+                    state.npcCount = chosenMode === 'team'
+                        ? Math.max(0, 12 - state.realPlayerCount)
+                        : computeNpcCount(state.realPlayerCount);
+                    syncNpcCount(bots, state.npcCount);
+                    assignBotTeams(bots, state.localTeam);
                 }
             }
 
