@@ -37,7 +37,7 @@ export const DEFAULT_SUNDAY_UPDATE_NOTICE: GameCloseNoticeConfig = {
     title: 'Sorry. Update 2.0. Playard Game',
     description: 'Update 2.0: All other games are being removed! Only Snake & 2D Breakout (mobile only) and Last Metro (PC only) will remain. We are making the mobile experience much faster and smoother. Sorry for the inconvenience! - Playard Game Team',
     repeatCount: 0, // every time a player joins
-    active: true,
+    active: false,
     createdAt: 1731427200000,
     updatedAt: 1731427200000
 };
