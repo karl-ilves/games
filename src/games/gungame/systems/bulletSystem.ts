@@ -94,7 +94,7 @@ export class BulletSystem {
 
             if (!b.isLocal && b.ownerId.startsWith('bot_') && localPlayerPos && onHitLocalPlayer) {
                 const playerCenter = new THREE.Vector3(localPlayerPos.x, localPlayerPos.y + 1.1, localPlayerPos.z);
-                if (this.segmentHitsTarget(prevPos, b.position, playerCenter, 0.72)) {
+                if (this.segmentHitsTarget(prevPos, b.position, playerCenter, 0.95)) {
                     onHitLocalPlayer(b);
                     this.removeAt(i);
                     continue;

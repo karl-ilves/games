@@ -49,6 +49,7 @@ export class GunGameMultiplayer {
         private onModeVote?: (modeId: string, prevModeId: string | null) => void,
         private onKillFeed?: (text: string) => void,
         private onKillCredit?: (victimName: string, weaponName: string, isHeadshot: boolean) => void,
+        private onRoundState?: (cycleIndex: number, mapId: string, gameMode: string) => void,
     ) {
         this.localId = `p_${Math.random().toString(36).slice(2, 10)}`;
         const params = new URLSearchParams(window.location.search);
@@ -105,6 +106,15 @@ export class GunGameMultiplayer {
                     String(payload.weaponName ?? 'Weapon'),
                     !!payload.isHeadshot,
                 );
+            })
+            .on('broadcast', { event: 'round_state' }, ({ payload }) => {
+                if (payload?.mapId && payload?.gameMode && this.onRoundState) {
+                    this.onRoundState(
+                        Number(payload.cycleIndex ?? 0),
+                        String(payload.mapId),
+                        String(payload.gameMode),
+                    );
+                }
             })
             .on('broadcast', { event: 'timer_sync' }, ({ payload }) => {
                 if (payload?.matchEndsAt && this.onTimerSync) {
@@ -308,6 +318,15 @@ export class GunGameMultiplayer {
                 weaponName,
                 isHeadshot,
             },
+        });
+    }
+
+    public broadcastRoundState(cycleIndex: number, mapId: string, gameMode: string): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'round_state',
+            payload: { cycleIndex, mapId, gameMode },
         });
     }
 

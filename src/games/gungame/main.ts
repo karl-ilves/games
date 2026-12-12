@@ -57,14 +57,44 @@ export function startGunGame(): () => void {
     renderer.domElement.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;z-index:10;';
     document.body.appendChild(renderer.domElement);
 
-    let arena = buildArena(scene, 'neon_arena');
-    const hub = buildGunHub(scene);
+    const CYCLE_SEC = 30 + 15 + 15 + MATCH_DURATION_SEC; // 360s
+    const ROUND_KEY = 'playard_gungame_round_v1';
+    const saveRoundState = (cycleIdx: number, mapId: string, gameMode: string) => {
+        try {
+            localStorage.setItem(ROUND_KEY, JSON.stringify({ cycleIdx, mapId, gameMode }));
+        } catch { /* ignore */ }
+    };
+    const loadRoundState = (cycleIdx: number): { mapId: string; gameMode: string } | null => {
+        try {
+            const raw = localStorage.getItem(ROUND_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (parsed?.cycleIdx === cycleIdx && parsed.mapId && parsed.gameMode) {
+                return { mapId: String(parsed.mapId), gameMode: String(parsed.gameMode) };
+            }
+        } catch { /* ignore */ }
+        return null;
+    };
+
+    const initialCycleIdx = Math.floor(Date.now() / 1000 / CYCLE_SEC);
+    const savedRound = loadRoundState(initialCycleIdx);
     const state = createInitialGameState();
+    if (savedRound) {
+        state.selectedMapId = savedRound.mapId as typeof state.selectedMapId;
+        state.activeGameMode = savedRound.gameMode as typeof state.activeGameMode;
+    }
+
+    let arena = buildArena(scene, state.selectedMapId);
+    const hub = buildGunHub(scene);
     const effects = new CombatEffects(scene);
     const bullets = new BulletSystem(scene);
     const combat = new CombatSystem(effects, bullets);
     const input = new GunGameInput(renderer.domElement);
     const bots: BotEntity[] = spawnBots(scene, arena.spawnPoints);
+    if (state.activeGameMode === 'team') {
+        state.npcCount = Math.max(0, 12 - state.realPlayerCount);
+        assignBotTeams(bots, state.localTeam);
+    }
     syncNpcCount(bots, state.npcCount);
 
     const { name: localName, avatarConfig: localAvatarCfg } = readLocalPlayerInfo();
@@ -107,6 +137,10 @@ export function startGunGame(): () => void {
                 ? Math.max(0, 12 - realCount)
                 : computeNpcCount(realCount);
             syncNpcCount(bots, state.npcCount);
+            const cIdx = Math.floor(Date.now() / 1000 / CYCLE_SEC);
+            if (state.lobbyPhase === 'pre_match' || state.lobbyPhase === 'match_active') {
+                multiplayer.broadcastRoundState(cIdx, state.selectedMapId, state.activeGameMode);
+            }
         },
         (ownerId, origin, dir, speed, color) => {
             bullets.spawnBullet(origin, dir, speed, color, ownerId, false, 0, '');
@@ -173,6 +207,26 @@ export function startGunGame(): () => void {
             killStreak += 1;
             addKillFeed(`You [${weaponName}${isHeadshot ? ' HS' : ''}] -> ${victimName}`);
             hud.showKillPopup(isHeadshot, killStreak);
+        },
+        (cycleIdx, mapId, gameMode) => {
+            const curCycle = Math.floor(Date.now() / 1000 / CYCLE_SEC);
+            if (cycleIdx !== curCycle) return;
+            if (mapId && mapId !== state.selectedMapId) {
+                state.selectedMapId = mapId as typeof state.selectedMapId;
+                scene.remove(arena.group);
+                arena = buildArena(scene, state.selectedMapId);
+            }
+            if (gameMode && gameMode !== state.activeGameMode) {
+                state.activeGameMode = gameMode as typeof state.activeGameMode;
+                state.npcCount = state.activeGameMode === 'team'
+                    ? Math.max(0, 12 - state.realPlayerCount)
+                    : computeNpcCount(state.realPlayerCount);
+                syncNpcCount(bots, state.npcCount);
+                if (state.activeGameMode === 'team') {
+                    assignBotTeams(bots, state.localTeam);
+                }
+            }
+            saveRoundState(curCycle, state.selectedMapId, state.activeGameMode);
         },
     );
 
@@ -280,7 +334,7 @@ export function startGunGame(): () => void {
         const inp = input.poll();
 
         if (!state.gameOver) {
-            const CYCLE_SEC = 30 + 15 + 15 + MATCH_DURATION_SEC; // 360s
+            const curCycle = Math.floor(Date.now() / 1000 / CYCLE_SEC);
             const secInCycle = (Date.now() / 1000) % CYCLE_SEC;
             const prevPhase = state.lobbyPhase;
 
@@ -308,25 +362,39 @@ export function startGunGame(): () => void {
                     arena = buildArena(scene, state.selectedMapId);
                     state.modeVotes = { ffa: 0, team: 0, random: 0 };
                     state.myVotedMode = null;
+                    saveRoundState(curCycle, state.selectedMapId, state.activeGameMode);
+                    multiplayer.broadcastRoundState(curCycle, state.selectedMapId, state.activeGameMode);
                 }
             } else {
                 state.lobbyPhase = 'match_active';
                 state.matchTimeRemainingSec = CYCLE_SEC - secInCycle;
                 state.phaseTimeRemainingSec = state.matchTimeRemainingSec;
                 if (prevPhase !== 'match_active') {
-                    const mEntries = Object.entries(state.modeVotes) as [typeof state.activeGameMode, number][];
-                    mEntries.sort((a, b) => b[1] - a[1]);
-                    let chosenMode = mEntries[0]?.[0] ?? 'ffa';
-                    if (chosenMode === 'random') {
-                        chosenMode = Math.floor(Date.now() / 360000) % 2 === 0 ? 'ffa' : 'team';
+                    const existing = loadRoundState(curCycle);
+                    if (existing && prevPhase !== 'pre_match') {
+                        if (existing.mapId !== state.selectedMapId) {
+                            state.selectedMapId = existing.mapId as typeof state.selectedMapId;
+                            scene.remove(arena.group);
+                            arena = buildArena(scene, state.selectedMapId);
+                        }
+                        state.activeGameMode = existing.gameMode as typeof state.activeGameMode;
+                    } else {
+                        const mEntries = Object.entries(state.modeVotes) as [typeof state.activeGameMode, number][];
+                        mEntries.sort((a, b) => b[1] - a[1]);
+                        let chosenMode = mEntries[0]?.[0] ?? 'ffa';
+                        if (chosenMode === 'random') {
+                            chosenMode = curCycle % 2 === 0 ? 'ffa' : 'team';
+                        }
+                        state.activeGameMode = chosenMode;
                     }
-                    state.activeGameMode = chosenMode;
                     state.localTeam = multiplayer.localId.charCodeAt(multiplayer.localId.length - 1) % 2 === 0 ? 'blue' : 'red';
-                    state.npcCount = chosenMode === 'team'
+                    state.npcCount = state.activeGameMode === 'team'
                         ? Math.max(0, 12 - state.realPlayerCount)
                         : computeNpcCount(state.realPlayerCount);
                     syncNpcCount(bots, state.npcCount);
                     assignBotTeams(bots, state.localTeam);
+                    saveRoundState(curCycle, state.selectedMapId, state.activeGameMode);
+                    multiplayer.broadcastRoundState(curCycle, state.selectedMapId, state.activeGameMode);
                 }
             }
 
