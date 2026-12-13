@@ -518,7 +518,7 @@ export function startGunGame(): () => void {
                 grounded = true;
             }
 
-            if (state.mode === 'arena') {
+            if (state.mode === 'arena' && !podium.active) {
                 if (inp.reload) combat.startReload(state);
                 let shouldFire = inp.firing;
                 if (!shouldFire && inp.autoFire) {
@@ -621,7 +621,7 @@ export function startGunGame(): () => void {
                 recordPlayerKill(weaponLabel, bot.state.name, false);
             });
 
-            updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
+            updateBots(bots, playerPos, state.mode === 'arena' && !podium.active, arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
                 bullets.spawnBullet(origin, dir, 48, 0xff3b30, bot.state.id, false, 10, 'NPC');
             }, state.activeGameMode, state.localTeam);
         }
@@ -700,6 +700,8 @@ export function startGunGame(): () => void {
         localRig.rootGroup.rotation.y = state.mode === 'gunhub' ? hubAvatarYaw : yaw + Math.PI;
 
         if (podium.active) {
+            viewWeapon.visible = false;
+            viewUtility.visible = false;
             const stillShowing = podium.update(dt, camera);
             if (!stillShowing && state.mode === 'arena') {
                 returnToHub();

@@ -81,10 +81,10 @@ export class MatchPodium {
         this.timer -= dt;
         this.time += dt;
 
-        // Position podium in front of origin & point camera at it
-        this.group.position.set(0, 0, 0);
-        camera.position.set(0, 3.6, 8.2);
-        camera.lookAt(0, 2.2, 0);
+        // Position podium high above arena so no obstacles block the view
+        this.group.position.set(0, 60, 0);
+        camera.position.set(0, 63.6, 8.2);
+        camera.lookAt(0, 62.2, 0);
 
         for (const item of this.rigs) {
             const t = this.time * 5.0;
