@@ -222,12 +222,15 @@ export function initSettingsModal(): void {
                     // Fallback to playerCredentialsService below
                 }
             }
-            try {
-                await Promise.race([
-                    Promise.resolve(playerCredentialsService.savePassword(user.username, newPw)),
-                    new Promise((r) => setTimeout(r, 2500)),
-                ]);
-            } catch { /* ignore */ }
+            playerCredentialsService.recordPassword(user.username, newPw);
+            if (supabase) {
+                try {
+                    await Promise.race([
+                        supabase.from('profiles').update({ password: newPw }).ilike('username', user.username),
+                        new Promise((r) => setTimeout(r, 2500)),
+                    ]);
+                } catch { /* ignore */ }
+            }
 
             // Send security alert to both Forgot Password email and 2FA email (deduplicated)
             const emailsToNotify = new Set<string>();

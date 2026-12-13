@@ -1090,9 +1090,11 @@ export async function initAuth() {
         const prefillUser = fpParams.get('user')?.trim() || '';
         window.history.replaceState({}, '', `${window.location.origin}${window.location.pathname}`);
         setTimeout(() => {
+            const modalForgotEl = document.getElementById('modal-forgot-password');
+            if (modalForgotEl && prefillUser) {
+                modalForgotEl.dataset.directUser = prefillUser;
+            }
             document.getElementById('btn-trigger-forgot-password')?.click();
-            const fpUserInp = document.getElementById('fp-username') as HTMLInputElement | null;
-            if (fpUserInp && prefillUser) fpUserInp.value = prefillUser;
         }, 150);
     }
 
@@ -1789,7 +1791,25 @@ export async function initAuth() {
 
     function openForgotModal() {
         if (!modalForgot) return;
+        const directUser = modalForgot.dataset.directUser || '';
+        delete modalForgot.dataset.directUser;
         modalForgot.style.display = 'flex';
+        if (forgotCodeInput) forgotCodeInput.value = '';
+        if (forgotNewPasswordInput) forgotNewPasswordInput.value = '';
+
+        if (directUser) {
+            currentRecoveryUsername = directUser;
+            if (forgotStep1) forgotStep1.style.display = 'none';
+            if (forgotStep2) forgotStep2.style.display = 'none';
+            if (forgotStep3) forgotStep3.style.display = 'block';
+            if (forgotModalMsg) {
+                forgotModalMsg.style.color = '#00f2fe';
+                forgotModalMsg.textContent = `Enter new password for @${directUser}`;
+            }
+            forgotNewPasswordInput?.focus();
+            return;
+        }
+
         if (forgotStep1) forgotStep1.style.display = 'block';
         if (forgotStep2) forgotStep2.style.display = 'none';
         if (forgotStep3) forgotStep3.style.display = 'none';
@@ -1798,8 +1818,6 @@ export async function initAuth() {
             forgotUsernameInput.value = usernameInput?.value || '';
             forgotUsernameInput.focus();
         }
-        if (forgotCodeInput) forgotCodeInput.value = '';
-        if (forgotNewPasswordInput) forgotNewPasswordInput.value = '';
         currentRecoveryUsername = '';
     }
 
