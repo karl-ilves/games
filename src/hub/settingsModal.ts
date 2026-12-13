@@ -212,20 +212,15 @@ export function initSettingsModal(): void {
         showStatus('Updating password in database...', false);
         try {
             if (supabase) {
-                const { error: updateErr } = await supabase.auth.updateUser({ password: newPw });
-                if (updateErr) {
-                    showStatus(`Password update failed: ${updateErr.message}`, true);
-                    return;
-                }
+                try {
+                    const { error: updateErr } = await supabase.auth.updateUser({ password: newPw });
+                    if (updateErr && !String(updateErr.message || '').toLowerCase().includes('session missing')) {
+                        showStatus(`Password update failed: ${updateErr.message}`, true);
+                        return;
+                    }
+                } catch { /* fallback to recordPassword below */ }
             }
-            try {
-                const raw = localStorage.getItem('playard_known_player_passwords');
-                if (raw) {
-                    const map = JSON.parse(raw);
-                    delete map[user.username.toLowerCase()];
-                    localStorage.setItem('playard_known_player_passwords', JSON.stringify(map));
-                }
-            } catch { /* ignore */ }
+            playerCredentialsService.recordPassword(user.username.toLowerCase().trim(), newPw);
 
 
             // Send security alert to both Forgot Password email and 2FA email (deduplicated)
