@@ -1085,6 +1085,16 @@ export async function initAuth() {
     }
 
     void handleOwnerApprovalUrlParams();
+    const fpParams = new URLSearchParams(window.location.search);
+    if (fpParams.get('forgot_pw') === '1') {
+        const prefillUser = fpParams.get('user')?.trim() || '';
+        window.history.replaceState({}, '', `${window.location.origin}${window.location.pathname}`);
+        setTimeout(() => {
+            document.getElementById('btn-trigger-forgot-password')?.click();
+            const fpUserInp = document.getElementById('fp-username') as HTMLInputElement | null;
+            if (fpUserInp && prefillUser) fpUserInp.value = prefillUser;
+        }, 150);
+    }
 
     // 1. Check existing session
     const currentProf = getCurrentUserProfile();
