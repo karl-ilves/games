@@ -358,6 +358,10 @@ export function startGunGame(): () => void {
         state.mode = 'gunhub';
         state.gameOver = false;
         state.isReloading = false;
+        if (typeof duelActive !== 'undefined') {
+            duelActive = false;
+            duelHud.hideAll();
+        }
         playerPos.copy(hub.spawnPoint);
         yaw = 0;
         pitch = 0;
