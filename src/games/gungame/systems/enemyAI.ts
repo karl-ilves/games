@@ -130,6 +130,7 @@ export function updateBots(
     onBotShoot: (bot: BotEntity, origin: THREE.Vector3, dir: THREE.Vector3) => void,
     activeGameMode: GameModeType = 'ffa',
     localTeam: TeamId = 'blue',
+    allowRespawn = true,
 ): void {
     for (const bot of bots) {
         if (!bot.enabled) continue;
@@ -142,8 +143,9 @@ export function updateBots(
             bot.mesh.rotation.x = -(Math.PI / 2) * eased;
             bot.mesh.position.y = 0.25 * eased;
 
-            s.respawnTimer -= dt;
-            if (s.respawnTimer <= 0) {
+            if (allowRespawn) {
+                s.respawnTimer -= dt;
+                if (s.respawnTimer <= 0) {
                 s.dying = false;
                 s.alive = true;
                 s.hp = s.maxHp;
@@ -152,6 +154,7 @@ export function updateBots(
                 bot.mesh.rotation.x = 0;
                 bot.mesh.position.set(sp.x, 0, sp.z);
                 bot.mesh.visible = true;
+                }
             }
             continue;
         }

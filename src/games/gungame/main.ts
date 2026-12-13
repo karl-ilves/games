@@ -724,7 +724,7 @@ export function startGunGame(): () => void {
             if (!(duelActive && duelPhase === 'loadout')) {
                 updateBots(bots, playerPos, state.mode === 'arena' && !podium.active && !playerDead, arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
                     bullets.spawnBullet(origin, dir, 48, 0xff3b30, bot.state.id, false, 10, 'NPC');
-                }, state.activeGameMode, state.localTeam);
+                }, state.activeGameMode, state.localTeam, !duelActive);
             }
         }
 
