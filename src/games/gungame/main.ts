@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AvatarRig } from '../../shared/avatar/AvatarRig';
+import { MatchPodium } from './world/podium';
 import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
 import { AvatarConfig } from '../../shared/avatar/types';
 import { friendService } from '../../shared/friends/friendService';
@@ -99,6 +100,7 @@ export function startGunGame(): () => void {
     let arena = buildArena(scene, state.selectedMapId);
     const hub = buildGunHub(scene);
     const effects = new CombatEffects(scene);
+    const podium = new MatchPodium(scene);
     const bullets = new BulletSystem(scene);
     const utilities = new UtilitySystem(scene);
     utilities.onFlashbangExplode = (pos) => {
@@ -389,8 +391,20 @@ export function startGunGame(): () => void {
             if (secInCycle < 30) {
                 state.lobbyPhase = 'intermission';
                 state.phaseTimeRemainingSec = 30 - secInCycle;
-                if (prevPhase === 'match_active' && state.mode === 'arena') {
-                    returnToHub();
+                if (prevPhase === 'match_active') {
+                    podium.show(state.leaderboard.slice(0, 3).map((e) => ({
+                        ...e,
+                        avatarConfig: e.isLocal ? localAvatarCfg : undefined,
+                    })));
+                    state.playerKills = 0;
+                    killStreak = 0;
+                    for (const b of bots) {
+                        b.state.kills = 0;
+                        b.state.deaths = 0;
+                    }
+                    if (state.mode === 'arena') {
+                        document.exitPointerLock?.();
+                    }
                 }
             } else if (secInCycle < 45) {
                 state.lobbyPhase = 'map_vote';
@@ -683,7 +697,12 @@ export function startGunGame(): () => void {
         localRig.rootGroup.position.copy(playerPos);
         localRig.rootGroup.rotation.y = state.mode === 'gunhub' ? hubAvatarYaw : yaw + Math.PI;
 
-        if (state.mode === 'gunhub') {
+        if (podium.active) {
+            const stillShowing = podium.update(dt, camera);
+            if (!stillShowing && state.mode === 'arena') {
+                returnToHub();
+            }
+        } else if (state.mode === 'gunhub') {
             camera.position.set(playerPos.x, playerPos.y + 3.8, playerPos.z + 6.2);
             camera.lookAt(playerPos.x, playerPos.y + 1.3, playerPos.z);
         } else {
