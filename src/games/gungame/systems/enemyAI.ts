@@ -19,7 +19,14 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
 
     for (let i = 0; i < MAX_NPCS; i++) {
         const color = BOT_COLORS[i % BOT_COLORS.length];
-        const rig = new AvatarRig();
+        const topColors = [0x2563eb, 0xdc2626, 0x16a34a, 0x9333ea, 0xea580c, 0x0d9488, 0x475569];
+        const pantsColors = [0x1e293b, 0x334155, 0x1e3a8a, 0x3f3f46, 0x27272a];
+        const hairColors = [0x1c1917, 0x451a03, 0x78350f, 0xd97706, 0x52525b];
+        const rig = new AvatarRig({
+            topColor: topColors[i % topColors.length],
+            pantsColor: pantsColors[i % pantsColors.length],
+            hairColor: hairColors[i % hairColors.length],
+        });
         const mesh = rig.rootGroup;
         mesh.scale.setScalar(0.65);
         const rArm = rig.bones.rightArm;

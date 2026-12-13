@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AvatarRig } from '../../shared/avatar/AvatarRig';
 import { MatchPodium } from './world/podium';
 import { DeathSpectateOverlay } from './ui/deathOverlay';
+import { MiniDuelsModal } from './ui/miniDuelsModal';
 import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
 import { AvatarConfig } from '../../shared/avatar/types';
 import { friendService } from '../../shared/friends/friendService';
@@ -374,6 +375,14 @@ export function startGunGame(): () => void {
         }
     });
 
+    const miniDuelsModal = new MiniDuelsModal(localName, (cfg) => {
+        state.activeGameMode = 'team';
+        state.npcCount = Math.max(0, cfg.teamSize * 2 - cfg.realPlayers.length);
+        syncNpcCount(bots, state.npcCount);
+        assignBotTeams(bots, state.localTeam);
+        enterArena();
+    });
+
     const hud = new GunGameHUD(
         () => crateModal.open(),
         enterArena,
@@ -400,6 +409,7 @@ export function startGunGame(): () => void {
             state.modeVotes[modeId] = (state.modeVotes[modeId] ?? 0) + 1;
             multiplayer.broadcastModeVote(modeId, prev);
         },
+        () => miniDuelsModal.open(),
     );
     document.getElementById('gg-loading')?.remove();
 

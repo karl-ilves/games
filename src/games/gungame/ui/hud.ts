@@ -49,6 +49,7 @@ export class GunGameHUD {
         onReturnHub: () => void,
         private onVoteMap: (mapId: MapId) => void,
         private onVoteMode: (modeId: GameModeType) => void,
+        private onOpenMiniDuels?: () => void,
     ) {
         this.root = document.createElement('div');
         this.root.id = 'gungame-hud';
@@ -201,7 +202,16 @@ export class GunGameHUD {
         this.playBtn.style.cssText = 'display:none;pointer-events:auto;touch-action:manipulation;padding:13px 30px;font-size:16px;font-weight:900;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,0.4);';
         this.playBtn.addEventListener('click', onTeleportPlay);
 
-        this.hubPanel.append(hubTop, this.mapVoteBox, this.modeVoteBox, this.weaponsBtn, this.playBtn);
+        const miniDuelsBtn = document.createElement('button');
+        miniDuelsBtn.textContent = '⚔️ Mini Duels';
+        miniDuelsBtn.style.cssText = 'pointer-events:auto;touch-action:manipulation;padding:13px 22px;font-size:16px;font-weight:900;border-radius:12px;border:none;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#082f49;cursor:pointer;box-shadow:0 6px 20px rgba(56,189,248,0.4);';
+        miniDuelsBtn.addEventListener('click', () => this.onOpenMiniDuels?.());
+
+        const playRow = document.createElement('div');
+        playRow.style.cssText = 'display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;';
+        playRow.append(this.playBtn, miniDuelsBtn);
+
+        this.hubPanel.append(hubTop, this.mapVoteBox, this.modeVoteBox, this.weaponsBtn, playRow);
 
         // Võidu ekraan (pärast 5-min taimeri lõppu)
         this.winOverlay = document.createElement('div');
