@@ -742,13 +742,13 @@ export function startGunGame(): () => void {
 
         if (podium.active) {
             arena.group.visible = false;
-            hub.group.visible = false;
+            hub.visible = false;
             viewWeapon.visible = false;
             viewUtility.visible = false;
             const stillShowing = podium.update(dt, camera);
             if (!stillShowing) {
                 arena.group.visible = true;
-                hub.group.visible = true;
+                hub.visible = true;
                 if (state.mode === 'arena') returnToHub();
             }
         } else if (playerDead) {
