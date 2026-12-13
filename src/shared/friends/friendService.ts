@@ -258,6 +258,8 @@ export class FriendService {
         if (!supabase || !currentUsername || isTestEnv) return;
         const cleanUser = currentUsername.toLowerCase().trim();
         try {
+            let inChanged = false;
+            let frChanged = false;
             // 1. Fetch pending friend requests for current user from cloud
             const { data: reqs } = await supabase
                 .from('user_created_games')
@@ -267,7 +269,6 @@ export class FriendService {
 
             if (Array.isArray(reqs)) {
                 const inList = this.getIncomingRequests(cleanUser);
-                let inChanged = false;
 
                 reqs.forEach(r => {
                     try {
@@ -302,7 +303,7 @@ export class FriendService {
 
             if (Array.isArray(rels)) {
                 const myFriends = this.getFriends(cleanUser);
-                let frChanged = false;
+                frChanged = false;
 
                 rels.forEach(rel => {
                     try {
