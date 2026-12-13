@@ -8,9 +8,16 @@ export type PartKind =
     | 'lava'
     | 'coin'
     | 'jumppad'
-    | 'speedpad';
+    | 'speedpad'
+    | 'teleporter'
+    | 'npc'
+    | 'tree'
+    | 'water'
+    | 'goal';
 
 export type MaterialKind = 'plastic' | 'neon' | 'metal' | 'wood' | 'glass';
+
+export type BehaviorKind = 'none' | 'spin' | 'bob' | 'patrol_x' | 'patrol_z';
 
 export type SkyPreset = 'day' | 'sunset' | 'night' | 'cyber';
 
@@ -30,6 +37,7 @@ export interface StudioObject {
     color: string;
     material: MaterialKind;
     canCollide: boolean;
+    behavior?: BehaviorKind;
     script?: string;
 }
 

@@ -1,5 +1,5 @@
-import { MATERIAL_OPTIONS, SKY_PRESETS, TOOLBOX_ITEMS } from '../catalog';
-import { MaterialKind, PartKind, SkyPreset, StudioObject, StudioProject, TemplateId } from '../types';
+import { BEHAVIOR_OPTIONS, MATERIAL_OPTIONS, SKY_PRESETS, TOOLBOX_ITEMS } from '../catalog';
+import { BehaviorKind, MaterialKind, PartKind, SkyPreset, StudioObject, StudioProject, TemplateId } from '../types';
 
 export interface StudioUICallbacks {
     onAddPart: (kind: PartKind) => void;
@@ -184,6 +184,23 @@ export class StudioUI {
         matSel.addEventListener('change', () => this.cb.onUpdateObject({ ...s, material: matSel.value as MaterialKind }));
         styleRow.append(colInp, matSel);
         this.propsPanel.appendChild(styleRow);
+
+        // Behavior (Spin, Float, Patrol)
+        const behRow = document.createElement('div');
+        behRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;';
+        behRow.innerHTML = '<span style="font-size:10px;font-weight:800;color:#94a3b8;">Behavior</span>';
+        const behSel = document.createElement('select');
+        behSel.style.cssText = 'flex:1;padding:4px 6px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;font-size:11px;';
+        for (const b of BEHAVIOR_OPTIONS) {
+            const opt = document.createElement('option');
+            opt.value = b.id;
+            opt.textContent = b.label;
+            if ((s.behavior || 'none') === b.id) opt.selected = true;
+            behSel.appendChild(opt);
+        }
+        behSel.addEventListener('change', () => this.cb.onUpdateObject({ ...s, behavior: behSel.value as BehaviorKind }));
+        behRow.appendChild(behSel);
+        this.propsPanel.appendChild(behRow);
 
         // Quick actions: Duplicate & Delete
         const actRow = document.createElement('div');

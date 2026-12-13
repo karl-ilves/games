@@ -27,13 +27,20 @@ export function buildStudioObjectMesh(obj: StudioObject, isSelected: boolean): T
     let geo: THREE.BufferGeometry;
     if (obj.kind === 'sphere') {
         geo = new THREE.SphereGeometry(Math.max(obj.w, obj.h, obj.d) * 0.5, 18, 16);
-    } else if (obj.kind === 'cylinder' || obj.kind === 'coin') {
+    } else if (obj.kind === 'cylinder' || obj.kind === 'coin' || obj.kind === 'teleporter') {
         geo = new THREE.CylinderGeometry(obj.w * 0.5, obj.w * 0.5, obj.h, 18);
+    } else if (obj.kind === 'tree') {
+        geo = new THREE.ConeGeometry(obj.w * 0.65, obj.h * 0.72, 10);
+    } else if (obj.kind === 'goal') {
+        geo = new THREE.OctahedronGeometry(obj.w * 0.52, 0);
     } else {
         geo = new THREE.BoxGeometry(obj.w, obj.h, obj.d);
     }
 
-    const mat = makeMaterial(obj.color, obj.material);
+    const mat = obj.kind === 'water'
+        ? new THREE.MeshStandardMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.65, roughness: 0.1 })
+        : makeMaterial(obj.color, obj.material);
+
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(obj.x, obj.y, obj.z);
     mesh.rotation.y = (obj.rotY * Math.PI) / 180;
@@ -42,6 +49,23 @@ export function buildStudioObjectMesh(obj: StudioObject, isSelected: boolean): T
     } else if (obj.kind === 'coin') {
         mesh.rotation.x = Math.PI / 2;
     }
+
+    if (obj.kind === 'tree') {
+        const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.36, obj.h * 0.45, 8),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }),
+        );
+        trunk.position.y = -obj.h * 0.45;
+        mesh.add(trunk);
+    } else if (obj.kind === 'npc') {
+        const head = new THREE.Mesh(
+            new THREE.BoxGeometry(0.85, 0.85, 0.85),
+            new THREE.MeshStandardMaterial({ color: 0xfef08a }),
+        );
+        head.position.y = obj.h * 0.5 + 0.45;
+        mesh.add(head);
+    }
+
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.studioId = obj.id;

@@ -186,11 +186,15 @@ function initCreatorStudio(): void {
         camera.position.addScaledVector(dir, -e.deltaY * 0.02);
     }, { passive: true });
 
-    // Click to select 3D object in Edit mode
+    // Click & drag in 3D Edit mode to select and move parts directly
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
-    canvas.addEventListener('click', (e) => {
-        if (playtest.active) return;
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const dragHit = new THREE.Vector3();
+    let isDraggingPart = false;
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (playtest.active || e.button !== 0) return;
         mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
@@ -199,9 +203,37 @@ function initCreatorStudio(): void {
             const sid = hits[0].object.userData?.studioId;
             if (sid) {
                 selectedId = sid;
+                const obj = project.objects.find((o) => o.id === sid);
+                if (obj) {
+                    dragPlane.set(new THREE.Vector3(0, 1, 0), -obj.y);
+                    isDraggingPart = true;
+                }
                 rebuildWorld();
                 ui.refresh(project, selectedId);
             }
+        }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDraggingPart || playtest.active || !selectedId) return;
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
+            const obj = project.objects.find((o) => o.id === selectedId);
+            if (obj) {
+                obj.x = Math.round(dragHit.x);
+                obj.z = Math.round(dragHit.z);
+                rebuildWorld();
+            }
+        }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+        if (e.button === 0 && isDraggingPart) {
+            isDraggingPart = false;
+            saveStudioProject(project);
+            ui.refresh(project, selectedId);
         }
     });
 
@@ -218,7 +250,7 @@ function initCreatorStudio(): void {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         if (playtest.active) {
-            playtest.update(dt, project.objects, camera);
+            playtest.update(dt, project.objects, camera, worldGroup, (msg) => ui.setStatus(msg));
         } else {
             camera.rotation.order = 'YXZ';
             camera.rotation.y = camYaw;

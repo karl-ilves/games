@@ -11,6 +11,19 @@ export const TOOLBOX_ITEMS: { kind: PartKind; label: string; icon: string; defau
     { kind: 'coin', label: 'Coin Pickup', icon: '🪙', defaultColor: '#facc15', w: 1.4, h: 1.4, d: 1.4 },
     { kind: 'jumppad', label: 'Jump Pad', icon: '⬆️', defaultColor: '#a855f7', w: 3, h: 0.4, d: 3 },
     { kind: 'speedpad', label: 'Speed Pad', icon: '⚡', defaultColor: '#06b6d4', w: 3, h: 0.4, d: 5 },
+    { kind: 'teleporter', label: 'Teleporter', icon: '🌀', defaultColor: '#ec4899', w: 3, h: 0.4, d: 3 },
+    { kind: 'npc', label: 'NPC Enemy', icon: '🤖', defaultColor: '#ef4444', w: 1.6, h: 2.6, d: 1.6 },
+    { kind: 'tree', label: 'Tree Prop', icon: '🌲', defaultColor: '#16a34a', w: 2.4, h: 5.0, d: 2.4 },
+    { kind: 'water', label: 'Water Pool', icon: '💧', defaultColor: '#0ea5e9', w: 8, h: 0.5, d: 8 },
+    { kind: 'goal', label: 'Win Trophy', icon: '🏆', defaultColor: '#facc15', w: 2.2, h: 2.6, d: 2.2 },
+];
+
+export const BEHAVIOR_OPTIONS: { id: 'none' | 'spin' | 'bob' | 'patrol_x' | 'patrol_z'; label: string }[] = [
+    { id: 'none', label: 'Static (None)' },
+    { id: 'spin', label: '🔄 Spin' },
+    { id: 'bob', label: '↕️ Float Up/Down' },
+    { id: 'patrol_x', label: '↔️ Move Left/Right' },
+    { id: 'patrol_z', label: '↕️ Move Forward/Back' },
 ];
 
 export const MATERIAL_OPTIONS: { id: MaterialKind; label: string }[] = [
