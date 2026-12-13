@@ -3,6 +3,7 @@ import { AvatarRig } from '../../shared/avatar/AvatarRig';
 import { MatchPodium } from './world/podium';
 import { DeathSpectateOverlay } from './ui/deathOverlay';
 import { MiniDuelsModal } from './ui/miniDuelsModal';
+import { DuelHUD } from './ui/duelHud';
 import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
 import { AvatarConfig } from '../../shared/avatar/types';
 import { friendService } from '../../shared/friends/friendService';
@@ -222,7 +223,7 @@ export function startGunGame(): () => void {
                     multiplayer.broadcastKillCredit(attackerId, weaponName, !!isHeadshot);
                 }
                 document.exitPointerLock?.();
-                deathOverlay.show(attackerName || 'Player');
+                if (!duelActive) deathOverlay.show(attackerName || 'Player');
                 addKillFeed(`${attackerName} [${weaponName}] -> You`);
             }
         },
@@ -375,12 +376,43 @@ export function startGunGame(): () => void {
         }
     });
 
+    const duelHud = new DuelHUD();
+    let duelActive = false;
+    let duelPhase: 'loadout' | 'fight' | 'round_end' = 'loadout';
+    let duelTimer = 0;
+    let duelYourScore = 0;
+    let duelEnemyScore = 0;
+
+    const startDuelRound = () => {
+        duelActive = true;
+        duelPhase = 'loadout';
+        duelTimer = 20;
+        playerDead = false;
+        deathFallTimer = 0;
+        spectateTargetId = null;
+        deathOverlay.hide();
+        state.playerHp = state.playerMaxHp;
+        camera.rotation.z = 0;
+        enterArena();
+        document.exitPointerLock?.();
+        duelHud.showWeaponPicker(state, (wIdx, uId) => {
+            state.playerWeaponIndex = wIdx;
+            state.selectedStartWeaponIndex = wIdx;
+            state.ammoInMag = WEAPON_CATALOG[wIdx].magSize;
+            state.selectedUtilityId = uId;
+            refreshWeaponModel();
+            refreshUtilityModel();
+        });
+    };
+
     const miniDuelsModal = new MiniDuelsModal(localName, (cfg) => {
         state.activeGameMode = 'team';
         state.npcCount = Math.max(0, cfg.teamSize * 2 - cfg.realPlayers.length);
         syncNpcCount(bots, state.npcCount);
         assignBotTeams(bots, state.localTeam);
-        enterArena();
+        duelYourScore = 0;
+        duelEnemyScore = 0;
+        duelHud.showSplash(() => startDuelRound());
     });
 
     const hud = new GunGameHUD(
@@ -735,7 +767,7 @@ export function startGunGame(): () => void {
                     killStreak = 0;
                     if (shooter) shooter.state.kills += 1;
                     document.exitPointerLock?.();
-                    deathOverlay.show(shooter?.state.name ?? 'NPC');
+                    if (!duelActive) deathOverlay.show(shooter?.state.name ?? 'NPC');
                     addKillFeed(`${shooter?.state.name ?? 'NPC'} -> You`);
                 }
             },
@@ -801,6 +833,42 @@ export function startGunGame(): () => void {
             localMoving,
             state.playerKills,
         );
+
+        if (duelActive) {
+            duelTimer -= dt;
+            if (duelPhase === 'loadout') {
+                duelHud.showTopBar(duelYourScore, duelEnemyScore, Math.max(0, duelTimer), 'Pick:');
+                if (duelTimer <= 0) {
+                    duelPhase = 'fight';
+                    duelTimer = 90;
+                    duelHud.hideLoadout();
+                    if (!input.isMobile) renderer.domElement.requestPointerLock?.();
+                }
+            } else if (duelPhase === 'fight') {
+                duelHud.showTopBar(duelYourScore, duelEnemyScore, Math.max(0, duelTimer));
+                const enemiesAlive = bots.some((b) => b.enabled && b.state.alive && b.state.team !== state.localTeam);
+                const alliesAlive = !playerDead || bots.some((b) => b.enabled && b.state.alive && b.state.team === state.localTeam);
+                if (!enemiesAlive || !alliesAlive || duelTimer <= 0) {
+                    const won = !enemiesAlive || (alliesAlive && duelTimer <= 0);
+                    if (won) duelYourScore += 1;
+                    else duelEnemyScore += 1;
+                    duelPhase = 'round_end';
+                    duelHud.showRoundResult(won);
+                    setTimeout(() => {
+                        if (duelYourScore >= 5 || duelEnemyScore >= 5) {
+                            duelActive = false;
+                            duelHud.hideAll();
+                            podium.show(state.leaderboard.slice(0, 3).map((e) => ({
+                                ...e,
+                                avatarConfig: e.isLocal ? localAvatarCfg : undefined,
+                            })));
+                        } else {
+                            startDuelRound();
+                        }
+                    }, 2500);
+                }
+            }
+        }
 
         effects.update(dt);
         hud.update(state, dt, podium.active || playerDead);

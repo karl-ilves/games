@@ -114,11 +114,7 @@ export class MiniDuelsModal {
         }
 
         const updateLabel = () => {
-            if (this.elapsed < 10) {
-                this.searchText.textContent = `Searching for players (${mode})... ${this.elapsed}s`;
-            } else {
-                this.searchText.textContent = `Searching for players (${mode})... ${this.elapsed}s\n(NPCs will join at 37s)`;
-            }
+            this.searchText.textContent = `Searching for players (${mode})... ${this.elapsed}s`;
         };
         updateLabel();
 
