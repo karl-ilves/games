@@ -394,8 +394,24 @@ export function startGunGame(): () => void {
         state.playerHp = state.playerMaxHp;
         camera.rotation.z = 0;
         enterArena();
-        const blueBase = arena.spawnPoints[0] || new THREE.Vector3(-18, 0, -18);
-        const redBase = arena.spawnPoints[1] || new THREE.Vector3(18, 0, 18);
+        state.activeGameMode = 'team';
+        assignBotTeams(bots, state.localTeam);
+        syncBotTeamVisuals(bots, 'team', state.localTeam);
+
+        // Pick the two farthest spawn points for maximum distance between teams
+        let blueBase = new THREE.Vector3(-arena.bounds + 5, 0, -arena.bounds + 5);
+        let redBase = new THREE.Vector3(arena.bounds - 5, 0, arena.bounds - 5);
+        let maxDist = -1;
+        for (let i = 0; i < arena.spawnPoints.length; i++) {
+            for (let j = i + 1; j < arena.spawnPoints.length; j++) {
+                const d = arena.spawnPoints[i].distanceToSquared(arena.spawnPoints[j]);
+                if (d > maxDist) {
+                    maxDist = d;
+                    blueBase = arena.spawnPoints[i];
+                    redBase = arena.spawnPoints[j];
+                }
+            }
+        }
         const myBase = state.localTeam === 'blue' ? blueBase : redBase;
         playerPos.set(myBase.x, 0, myBase.z);
         for (const b of bots) {
@@ -483,7 +499,7 @@ export function startGunGame(): () => void {
             inp.moveZ = 0;
         }
 
-        if (!state.gameOver) {
+        if (!state.gameOver && !duelActive) {
             const curCycle = Math.floor(Date.now() / 1000 / CYCLE_SEC);
             const secInCycle = (Date.now() / 1000) % CYCLE_SEC;
             const prevPhase = state.lobbyPhase;
