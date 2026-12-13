@@ -222,7 +222,6 @@ export function initSettingsModal(): void {
                     // Fallback to playerCredentialsService below
                 }
             }
-            playerCredentialsService.recordPassword(user.username, newPw);
             if (supabase) {
                 try {
                     await Promise.race([
