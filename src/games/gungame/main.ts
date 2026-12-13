@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AvatarRig } from '../../shared/avatar/AvatarRig';
 import { MatchPodium } from './world/podium';
+import { DeathSpectateOverlay } from './ui/deathOverlay';
 import { DEFAULT_AVATAR_CONFIG } from '../../shared/avatar/catalog';
 import { AvatarConfig } from '../../shared/avatar/types';
 import { friendService } from '../../shared/friends/friendService';
@@ -102,6 +103,30 @@ export function startGunGame(): () => void {
     const effects = new CombatEffects(scene);
     const podium = new MatchPodium(scene);
     document.getElementById('gg-loading')?.remove();
+    let playerDead = false;
+    let deathFallTimer = 0;
+    let spectateTargetId: string | null = null;
+    const deathOverlay = new DeathSpectateOverlay(
+        () => {
+            playerDead = false;
+            deathFallTimer = 0;
+            spectateTargetId = null;
+            deathOverlay.hide();
+            state.playerHp = state.playerMaxHp;
+            const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
+            playerPos.set(sp.x, 0, sp.z);
+            camera.rotation.z = 0;
+            if (!input.isMobile) renderer.domElement.requestPointerLock?.();
+        },
+        () => {
+            playerDead = false;
+            deathFallTimer = 0;
+            spectateTargetId = null;
+            deathOverlay.hide();
+            camera.rotation.z = 0;
+            returnToHub();
+        },
+    );
     const bullets = new BulletSystem(scene);
     const utilities = new UtilitySystem(scene);
     const combat = new CombatSystem(effects, bullets);
@@ -185,15 +210,18 @@ export function startGunGame(): () => void {
             if (attackerX !== undefined && attackerZ !== undefined) {
                 hud.triggerDamageDirection(attackerX, attackerZ, playerPos.x, playerPos.z, yaw);
             }
-            if (state.playerHp <= 0) {
-                state.playerHp = state.playerMaxHp;
+            if (state.playerHp <= 0 && !playerDead) {
+                state.playerHp = 0;
+                playerDead = true;
+                deathFallTimer = 1.0;
+                spectateTargetId = attackerId || null;
                 state.playerDeaths += 1;
                 killStreak = 0;
                 if (attackerId) {
                     multiplayer.broadcastKillCredit(attackerId, weaponName, !!isHeadshot);
                 }
-                const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
-                playerPos.set(sp.x, 0, sp.z);
+                document.exitPointerLock?.();
+                deathOverlay.show(attackerName || 'Player');
                 addKillFeed(`${attackerName} [${weaponName}] -> You`);
             }
         },
@@ -684,13 +712,16 @@ export function startGunGame(): () => void {
                 if (shooter) {
                     hud.triggerDamageDirection(shooter.state.position.x, shooter.state.position.z, playerPos.x, playerPos.z, yaw);
                 }
-                if (state.playerHp <= 0) {
-                    state.playerHp = state.playerMaxHp;
+                if (state.playerHp <= 0 && !playerDead) {
+                    state.playerHp = 0;
+                    playerDead = true;
+                    deathFallTimer = 1.0;
+                    spectateTargetId = shooter?.state.id || null;
                     state.playerDeaths += 1;
                     killStreak = 0;
                     if (shooter) shooter.state.kills += 1;
-                    const sp = arena.spawnPoints[Math.floor(Math.random() * arena.spawnPoints.length)];
-                    playerPos.set(sp.x, 0, sp.z);
+                    document.exitPointerLock?.();
+                    deathOverlay.show(shooter?.state.name ?? 'NPC');
                     addKillFeed(`${shooter?.state.name ?? 'NPC'} -> You`);
                 }
             },
@@ -719,6 +750,32 @@ export function startGunGame(): () => void {
                 arena.group.visible = true;
                 hub.group.visible = true;
                 if (state.mode === 'arena') returnToHub();
+            }
+        } else if (playerDead) {
+            viewWeapon.visible = false;
+            viewUtility.visible = false;
+            if (deathFallTimer > 0) {
+                deathFallTimer = Math.max(0, deathFallTimer - dt);
+                const fallT = 1 - deathFallTimer;
+                camera.position.set(playerPos.x, 1.7 - fallT * 1.35, playerPos.z);
+                camera.rotation.order = 'YXZ';
+                camera.rotation.y = yaw;
+                camera.rotation.x = pitch * (1 - fallT);
+                camera.rotation.z = fallT * 0.9;
+            } else {
+                camera.rotation.z = 0;
+                const botTarget = bots.find((b) => b.state.id === spectateTargetId);
+                const remoteTarget = multiplayer.getRemoteList().find((r) => r.state.id === spectateTargetId);
+                const tPos = botTarget?.state.position || remoteTarget?.rig.rootGroup.position;
+                const tYaw = botTarget?.state.yaw ?? remoteTarget?.rig.rootGroup.rotation.y ?? 0;
+                if (tPos) {
+                    camera.position.set(
+                        tPos.x - Math.sin(tYaw) * 4.2,
+                        tPos.y + 2.6,
+                        tPos.z - Math.cos(tYaw) * 4.2,
+                    );
+                    camera.lookAt(tPos.x, tPos.y + 1.3, tPos.z);
+                }
             }
         } else if (state.mode === 'gunhub') {
             camera.position.set(playerPos.x, playerPos.y + 3.8, playerPos.z + 6.2);

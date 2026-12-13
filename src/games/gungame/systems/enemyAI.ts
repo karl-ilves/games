@@ -1,11 +1,14 @@
 import * as THREE from 'three';
-import { BOT_COLORS, BOT_NAMES } from '../catalog';
+import { BOT_COLORS, BOT_NAMES, WEAPON_CATALOG } from '../catalog';
 import { AvatarRig } from '../../../shared/avatar/AvatarRig';
+import { buildViewWeapon } from '../models/weaponModels';
 import { ArenaObstacle, EnemyState, GameModeType, TeamId } from '../types';
 
 export interface BotEntity {
     state: EnemyState;
     mesh: THREE.Group;
+    rig: AvatarRig;
+    walkPhase: number;
     enabled: boolean;
 }
 
@@ -19,6 +22,15 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
         const rig = new AvatarRig();
         const mesh = rig.rootGroup;
         mesh.scale.setScalar(0.65);
+        const rigAny = rig as any;
+        const rArm = rigAny.rightArm || rigAny.rightArmPivot;
+        if (rArm) {
+            const gun = buildViewWeapon(WEAPON_CATALOG[0]);
+            gun.scale.setScalar(0.85);
+            gun.position.set(0, -0.65, 0.25);
+            rArm.add(gun);
+            rArm.rotation.x = -Math.PI * 0.42;
+        }
         const sp = spawnPoints[(i + 1) % spawnPoints.length];
         mesh.position.set(sp.x, 0, sp.z);
 
@@ -55,7 +67,7 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
             color,
         };
 
-        bots.push({ state, mesh, enabled: true });
+        bots.push({ state, mesh, rig, walkPhase: 0, enabled: true });
     }
 
     return bots;
@@ -203,6 +215,19 @@ export function updateBots(
         }
 
         bot.mesh.position.copy(s.position);
+
+        const moving = move.lengthSq() > 0.00001;
+        bot.walkPhase = moving ? bot.walkPhase + dt * 9.0 : 0;
+        const swing = moving ? Math.sin(bot.walkPhase) * 0.55 : 0;
+        const rigAny = bot.rig as any;
+        const lLeg = rigAny.leftLeg || rigAny.leftLegPivot;
+        const rLeg = rigAny.rightLeg || rigAny.rightLegPivot;
+        const lArm = rigAny.leftArm || rigAny.leftArmPivot;
+        const rArm = rigAny.rightArm || rigAny.rightArmPivot;
+        if (lLeg) lLeg.rotation.x = swing;
+        if (rLeg) rLeg.rotation.x = -swing;
+        if (lArm) lArm.rotation.x = -swing * 0.6;
+        if (rArm) rArm.rotation.x = -Math.PI * 0.42 + (moving ? Math.cos(bot.walkPhase) * 0.08 : 0);
 
         s.fireCooldown -= dt;
         if (hasShootTarget && s.fireCooldown <= 0 && dist < 60) {
