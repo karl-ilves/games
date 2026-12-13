@@ -1,0 +1,55 @@
+import * as THREE from 'three';
+import { MaterialKind, StudioObject } from '../types';
+
+function makeMaterial(colorHex: string, kind: MaterialKind): THREE.Material {
+    const color = new THREE.Color(colorHex);
+    if (kind === 'neon') {
+        return new THREE.MeshStandardMaterial({
+            color,
+            emissive: color,
+            emissiveIntensity: 0.75,
+            roughness: 0.25,
+        });
+    }
+    if (kind === 'metal') {
+        return new THREE.MeshStandardMaterial({ color, metalness: 0.8, roughness: 0.25 });
+    }
+    if (kind === 'glass') {
+        return new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.1 });
+    }
+    if (kind === 'wood') {
+        return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.05 });
+    }
+    return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.15 });
+}
+
+export function buildStudioObjectMesh(obj: StudioObject, isSelected: boolean): THREE.Mesh {
+    let geo: THREE.BufferGeometry;
+    if (obj.kind === 'sphere') {
+        geo = new THREE.SphereGeometry(Math.max(obj.w, obj.h, obj.d) * 0.5, 18, 16);
+    } else if (obj.kind === 'cylinder' || obj.kind === 'coin') {
+        geo = new THREE.CylinderGeometry(obj.w * 0.5, obj.w * 0.5, obj.h, 18);
+    } else {
+        geo = new THREE.BoxGeometry(obj.w, obj.h, obj.d);
+    }
+
+    const mat = makeMaterial(obj.color, obj.material);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(obj.x, obj.y, obj.z);
+    mesh.rotation.y = (obj.rotY * Math.PI) / 180;
+    if (obj.kind === 'ramp') {
+        mesh.rotation.x = -0.32;
+    } else if (obj.kind === 'coin') {
+        mesh.rotation.x = Math.PI / 2;
+    }
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.studioId = obj.id;
+
+    if (isSelected) {
+        const edges = new THREE.EdgesGeometry(geo);
+        const wire = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+        mesh.add(wire);
+    }
+    return mesh;
+}

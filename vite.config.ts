@@ -13,6 +13,7 @@ export default defineConfig({
         tetris: resolve(__dirname, 'games/tetris/index.html'),
         gungame: resolve(__dirname, 'games/gungame/index.html'),
         floorislava: resolve(__dirname, 'games/floorislava/index.html'),
+        creator: resolve(__dirname, 'games/creator/index.html'),
         play: resolve(__dirname, 'games/play/index.html')
       },
       output: {
