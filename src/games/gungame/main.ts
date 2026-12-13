@@ -6,7 +6,7 @@ import { friendService } from '../../shared/friends/friendService';
 import { MATCH_DURATION_SEC, UTILITY_CATALOG, WEAPON_CATALOG } from './catalog';
 import { CombatEffects } from './effects/combatEffects';
 import { buildViewUtility, buildViewWeapon } from './models/weaponModels';
-import { advancePlayerWeapon, computeNpcCount, createInitialGameState, pushKillFeed, saveWeaponProgress } from './state/gameState';
+import { advancePlayerWeapon, computeKillReward, computeNpcCount, createInitialGameState, pushKillFeed, saveWeaponProgress } from './state/gameState';
 import { BulletSystem } from './systems/bulletSystem';
 import { CombatSystem } from './systems/combatSystem';
 import { assignBotTeams, BotEntity, collidesWithObstacles, killBot, spawnBots, syncBotTeamVisuals, syncNpcCount, updateBots } from './systems/enemyAI';
@@ -230,13 +230,7 @@ export function startGunGame(): () => void {
             pushKillFeed(state, text);
         },
         (victimName, weaponName, isHeadshot) => {
-            effects.playStreakSound(killStreak + 1);
-            state.playerKills += 1;
-            state.money += isHeadshot ? 100 : 50;
-            saveWeaponProgress(state);
-            killStreak += 1;
-            addKillFeed(`You [${weaponName}${isHeadshot ? ' HS' : ''}] -> ${victimName}`);
-            hud.showKillPopup(isHeadshot, killStreak);
+            recordPlayerKill(weaponName, victimName, isHeadshot);
         },
         (cycleIdx, mapId, gameMode) => {
             const curCycle = Math.floor(Date.now() / 1000 / CYCLE_SEC);
@@ -264,6 +258,15 @@ export function startGunGame(): () => void {
     const addKillFeed = (text: string) => {
         pushKillFeed(state, text);
         multiplayer.broadcastKillFeed(text);
+    };
+    const recordPlayerKill = (weaponLabel: string, victimName: string, isHeadshot: boolean) => {
+        killStreak += 1;
+        effects.playStreakSound(killStreak);
+        state.playerKills += 1;
+        state.money += computeKillReward(isHeadshot, killStreak);
+        saveWeaponProgress(state);
+        addKillFeed(`You [${weaponLabel}${isHeadshot ? ' HS' : ''}] -> ${victimName}`);
+        hud.showKillPopup(isHeadshot, killStreak);
     };
 
     const crateModal = new WeaponsCrateModal(
@@ -592,13 +595,7 @@ export function startGunGame(): () => void {
             }
 
             utilities.update(dt, state, playerPos, camera, bots, multiplayer, (bot, weaponLabel) => {
-                effects.playStreakSound(killStreak + 1);
-                state.playerKills += 1;
-                state.money += 50;
-                saveWeaponProgress(state);
-                killStreak += 1;
-                addKillFeed(`You [${weaponLabel}] -> ${bot.state.name}`);
-                hud.showKillPopup(false, killStreak);
+                recordPlayerKill(weaponLabel, bot.state.name, false);
             });
 
             updateBots(bots, playerPos, state.mode === 'arena', arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
@@ -633,13 +630,7 @@ export function startGunGame(): () => void {
                 bot.state.hp -= dmg;
                 if (bot.state.hp <= 0) {
                     killBot(bot);
-                    effects.playStreakSound(killStreak + 1);
-                    state.playerKills += 1;
-                    state.money += isHeadshot ? 100 : 50;
-                    saveWeaponProgress(state);
-                    killStreak += 1;
-                    addKillFeed(`You [${bullet.weaponName}${isHeadshot ? ' HS' : ''}] -> ${bot.state.name}`);
-                    hud.showKillPopup(isHeadshot, killStreak);
+                    recordPlayerKill(bullet.weaponName, bot.state.name, isHeadshot);
                 }
             },
             (rp, bullet, isHeadshot) => {

@@ -104,3 +104,9 @@ export function advancePlayerWeapon(state: GameState): void {
         state.reloadProgress = 0;
     }
 }
+
+export function computeKillReward(isHeadshot: boolean, streak: number): number {
+    const base = isHeadshot ? 100 : 50;
+    const effectiveStreak = Math.max(1, streak);
+    return Math.round(base * Math.pow(1.15, effectiveStreak - 1));
+}

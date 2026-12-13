@@ -1,4 +1,5 @@
 import { GAME_MODE_CATALOG, MAP_CATALOG, RARITY_META, UTILITY_CATALOG, WEAPON_CATALOG } from '../catalog';
+import { computeKillReward } from '../state/gameState';
 import { GameModeType, GameState, MapId } from '../types';
 
 export class GunGameHUD {
@@ -232,13 +233,15 @@ export class GunGameHUD {
     }
 
     public showKillPopup(isHeadshot: boolean, streak: number): void {
-        const reward = isHeadshot ? 100 : 50;
+        const reward = computeKillReward(isHeadshot, streak);
+        const bonusPct = Math.round((Math.pow(1.15, Math.max(1, streak) - 1) - 1) * 100);
+        const bonusTag = bonusPct > 0 ? ` (+${bonusPct}%)` : '';
         const title = isHeadshot
             ? '<div style="font-size:18px;font-weight:900;color:#ef4444;">HEADSHOT</div>'
             : '<div style="font-size:18px;font-weight:900;color:#facc15;">KILL</div>';
         this.killPopupEl.innerHTML = `
             ${title}
-            <div style="font-size:14px;font-weight:800;color:#4ade80;">+${reward}€</div>
+            <div style="font-size:14px;font-weight:800;color:#4ade80;">+${reward}€${bonusTag}</div>
             <div style="font-size:13px;font-weight:800;color:#fb923c;">streak ${streak} 🔥</div>
         `;
         this.killPopupTimer = 1.6;
