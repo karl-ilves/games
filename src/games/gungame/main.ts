@@ -265,6 +265,14 @@ export function startGunGame(): () => void {
         if (state.activeGameMode === 'team' && team === state.localTeam) return;
         utilities.applyRemoteFlashbang(pos, camera, playerPos);
     };
+    multiplayer.onRemotePodium = (top3) => {
+        podium.show(top3.map((e) => ({
+            name: e.name,
+            kills: e.kills,
+            isLocal: e.name === localName,
+            avatarConfig: e.name === localName ? localAvatarCfg : undefined,
+        })));
+    };
 
     let killStreak = 0;
     const addKillFeed = (text: string) => {
@@ -394,10 +402,12 @@ export function startGunGame(): () => void {
                 state.lobbyPhase = 'intermission';
                 state.phaseTimeRemainingSec = 30 - secInCycle;
                 if (prevPhase === 'match_active') {
-                    podium.show(state.leaderboard.slice(0, 3).map((e) => ({
+                    const top3 = state.leaderboard.slice(0, 3);
+                    podium.show(top3.map((e) => ({
                         ...e,
                         avatarConfig: e.isLocal ? localAvatarCfg : undefined,
                     })));
+                    multiplayer.broadcastPodium(top3.map((e) => ({ name: e.name, kills: e.kills })));
                     state.playerKills = 0;
                     killStreak = 0;
                     for (const b of bots) {
@@ -700,11 +710,15 @@ export function startGunGame(): () => void {
         localRig.rootGroup.rotation.y = state.mode === 'gunhub' ? hubAvatarYaw : yaw + Math.PI;
 
         if (podium.active) {
+            arena.group.visible = false;
+            hub.group.visible = false;
             viewWeapon.visible = false;
             viewUtility.visible = false;
             const stillShowing = podium.update(dt, camera);
-            if (!stillShowing && state.mode === 'arena') {
-                returnToHub();
+            if (!stillShowing) {
+                arena.group.visible = true;
+                hub.group.visible = true;
+                if (state.mode === 'arena') returnToHub();
             }
         } else if (state.mode === 'gunhub') {
             camera.position.set(playerPos.x, playerPos.y + 3.8, playerPos.z + 6.2);

@@ -155,6 +155,11 @@ export class GunGameMultiplayer {
                     );
                 }
             })
+            .on('broadcast', { event: 'podium' }, ({ payload }) => {
+                if (payload?.top3 && Array.isArray(payload.top3) && this.onRemotePodium) {
+                    this.onRemotePodium(payload.top3);
+                }
+            })
             .subscribe(async (status) => {
                 if (status === 'SUBSCRIBED') {
                     this.isSubscribed = true;
@@ -492,6 +497,17 @@ export class GunGameMultiplayer {
             type: 'broadcast',
             event: 'flashbang',
             payload: { senderId: this.localId, x: pos.x, y: pos.y, z: pos.z, team: senderTeam },
+        });
+    }
+
+    public onRemotePodium?: (top3: { name: string; kills: number }[]) => void;
+
+    public broadcastPodium(top3: { name: string; kills: number }[]): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'podium',
+            payload: { top3 },
         });
     }
 
