@@ -1,5 +1,7 @@
 import { getCurrentUserProfile, saveProfileToSupabase } from '../auth';
-import { saveUser2FaConfigToSupabase } from '../shared/ownerLoginApproval';
+import { supabase } from '../lib/supabase';
+import { getUser2FaConfigFromSupabase, saveUser2FaConfigToSupabase } from '../shared/ownerLoginApproval';
+import { playerCredentialsService } from '../shared/playerCredentials';
 
 export function initSettingsModal(): void {
     const openBtn = document.getElementById('btn-open-settings');
@@ -151,5 +153,89 @@ export function initSettingsModal(): void {
         showStatus('Saving...', false);
         const ok = await saveProfileToSupabase(user);
         showStatus(ok ? 'Name updated successfully!' : 'Saved locally!', false);
+    });
+
+    const openPwBtn = document.getElementById('btn-settings-open-pw');
+    const pwBox = document.getElementById('settings-pw-box') as HTMLDivElement | null;
+    const pwCurrentInp = document.getElementById('settings-pw-current') as HTMLInputElement | null;
+    const pwNewInp = document.getElementById('settings-pw-new') as HTMLInputElement | null;
+    const pwConfirmInp = document.getElementById('settings-pw-confirm') as HTMLInputElement | null;
+    const pwSubmitBtn = document.getElementById('btn-settings-pw-submit');
+
+    openPwBtn?.addEventListener('click', () => {
+        if (!pwBox) return;
+        pwBox.style.display = pwBox.style.display === 'none' ? 'block' : 'none';
+    });
+
+    pwSubmitBtn?.addEventListener('click', async () => {
+        const user = getCurrentUserProfile();
+        if (!user) {
+            showStatus('Please log in first to change your password.', true);
+            return;
+        }
+        const curPw = pwCurrentInp?.value || '';
+        const newPw = pwNewInp?.value || '';
+        const confPw = pwConfirmInp?.value || '';
+
+        if (!curPw || !newPw || !confPw) {
+            showStatus('Please fill in all password fields.', true);
+            return;
+        }
+        if (newPw.length < 6) {
+            showStatus('New password must be at least 6 characters.', true);
+            return;
+        }
+        if (newPw !== confPw) {
+            showStatus('New passwords do not match!', true);
+            return;
+        }
+
+        showStatus('Verifying current password...', false);
+
+        let curOk = false;
+        if (supabase && user.email) {
+            try {
+                const { error } = await supabase.auth.signInWithPassword({ email: user.email, password: curPw });
+                if (!error) curOk = true;
+            } catch { /* fallback below */ }
+        }
+        if (!curOk) {
+            const saved = playerCredentialsService.getPassword(user.username);
+            if (saved && saved === curPw) curOk = true;
+        }
+        if (!curOk) {
+            showStatus('Current password is incorrect!', true);
+            return;
+        }
+
+        showStatus('Updating password in database...', false);
+        if (supabase) {
+            try {
+                await supabase.auth.updateUser({ password: newPw });
+            } catch (e) {
+                console.warn('Supabase password update warning:', e);
+            }
+        }
+        await playerCredentialsService.savePassword(user.username, newPw);
+
+        // Send security alert to both Forgot Password email and 2FA email (deduplicated)
+        const emailsToNotify = new Set<string>();
+        if (user.email && user.email.includes('@') && !user.email.endsWith('@playard.com')) {
+            emailsToNotify.add(user.email.trim().toLowerCase());
+        }
+        const local2fa = localStorage.getItem(get2FaEmailKey(user.username));
+        if (local2fa && local2fa.includes('@')) emailsToNotify.add(local2fa.trim().toLowerCase());
+        const cloud2fa = await getUser2FaConfigFromSupabase(user.username);
+        if (cloud2fa?.email && cloud2fa.email.includes('@')) emailsToNotify.add(cloud2fa.email.trim().toLowerCase());
+
+        for (const target of emailsToNotify) {
+            fetch(`/api/send_forgot?to=${encodeURIComponent(target)}&type=changed&user=${encodeURIComponent(user.username)}`).catch(() => {});
+        }
+
+        if (pwCurrentInp) pwCurrentInp.value = '';
+        if (pwNewInp) pwNewInp.value = '';
+        if (pwConfirmInp) pwConfirmInp.value = '';
+        if (pwBox) pwBox.style.display = 'none';
+        showStatus('Password changed & security alert sent!', false);
     });
 }
