@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BOT_COLORS, BOT_NAMES } from '../catalog';
-import { buildBotMesh } from '../models/targetModels';
+import { AvatarRig } from '../../../shared/avatar/AvatarRig';
 import { ArenaObstacle, EnemyState, GameModeType, TeamId } from '../types';
 
 export interface BotEntity {
@@ -16,7 +16,8 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
 
     for (let i = 0; i < MAX_NPCS; i++) {
         const color = BOT_COLORS[i % BOT_COLORS.length];
-        const mesh = buildBotMesh(color);
+        const rig = new AvatarRig();
+        const mesh = rig.rootGroup;
         const sp = spawnPoints[(i + 1) % spawnPoints.length];
         mesh.position.set(sp.x, 0, sp.z);
 

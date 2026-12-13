@@ -366,13 +366,8 @@ export class UtilitySystem {
             this.scene.add(grp);
             this.zones.push({ type: 'molotov', group: grp, flames, pos: new THREE.Vector3(t.pos.x, 0, t.pos.z), life: 6.0, maxLife: 6.0, tickTimer: 0 });
         } else if (t.type === 'flashbang') {
-            const camDir = new THREE.Vector3();
-            camera.getWorldDirection(camDir);
-            const toFlash = new THREE.Vector3().subVectors(t.pos, playerPos.clone().add(new THREE.Vector3(0, 1.6, 0)));
-            const dist = toFlash.length();
-            if (dist < 24 && toFlash.normalize().dot(camDir) > 0.2) {
-                this.flashTimer = 6.5; // 5s solid white + 1.5s fade out
-            }
+            this.onFlashbangExplode?.(t.pos);
+            this.applyRemoteFlashbang(t.pos, camera, playerPos);
             for (const bot of bots) {
                 if (!bot.enabled || !bot.state.alive) continue;
                 if (state.activeGameMode === 'team' && bot.state.team === state.localTeam) continue;
@@ -380,6 +375,18 @@ export class UtilitySystem {
                     bot.state.fireCooldown = 4.0;
                 }
             }
+        }
+    }
+
+    public onFlashbangExplode?: (pos: THREE.Vector3) => void;
+
+    public applyRemoteFlashbang(pos: THREE.Vector3, camera: THREE.Camera, playerPos: THREE.Vector3): void {
+        const camDir = new THREE.Vector3();
+        camera.getWorldDirection(camDir);
+        const toFlash = new THREE.Vector3().subVectors(pos, playerPos.clone().add(new THREE.Vector3(0, 1.6, 0)));
+        const dist = toFlash.length();
+        if (dist < 24 && toFlash.normalize().dot(camDir) > 0.2) {
+            this.flashTimer = 6.5; // 5s solid white + 1.5s fade out
         }
     }
 

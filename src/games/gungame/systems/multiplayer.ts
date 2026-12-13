@@ -147,6 +147,14 @@ export class GunGameMultiplayer {
                     this.onKillFeed(String(payload.text));
                 }
             })
+            .on('broadcast', { event: 'flashbang' }, ({ payload }) => {
+                if (payload && payload.senderId !== this.localId && this.onRemoteFlashbang) {
+                    this.onRemoteFlashbang(
+                        new THREE.Vector3(Number(payload.x) || 0, Number(payload.y) || 0, Number(payload.z) || 0),
+                        String(payload.team || ''),
+                    );
+                }
+            })
             .subscribe(async (status) => {
                 if (status === 'SUBSCRIBED') {
                     this.isSubscribed = true;
@@ -473,6 +481,17 @@ export class GunGameMultiplayer {
             type: 'broadcast',
             event: 'kill_feed',
             payload: { text },
+        });
+    }
+
+    public onRemoteFlashbang?: (pos: THREE.Vector3, team: string) => void;
+
+    public broadcastFlashbang(pos: THREE.Vector3, senderTeam: string): void {
+        if (!this.channel || !this.isSubscribed) return;
+        void this.channel.send({
+            type: 'broadcast',
+            event: 'flashbang',
+            payload: { senderId: this.localId, x: pos.x, y: pos.y, z: pos.z, team: senderTeam },
         });
     }
 

@@ -101,6 +101,14 @@ export function startGunGame(): () => void {
     const effects = new CombatEffects(scene);
     const bullets = new BulletSystem(scene);
     const utilities = new UtilitySystem(scene);
+    utilities.onFlashbangExplode = (pos) => {
+        multiplayer.broadcastFlashbang(pos, state.localTeam);
+    };
+    multiplayer.onRemoteFlashbang = (pos, team) => {
+        if (state.mode !== 'arena') return;
+        if (state.activeGameMode === 'team' && team === state.localTeam) return;
+        utilities.applyRemoteFlashbang(pos, camera, playerPos);
+    };
     const combat = new CombatSystem(effects, bullets);
     const input = new GunGameInput(renderer.domElement);
     const bots: BotEntity[] = spawnBots(scene, arena.spawnPoints);
@@ -286,7 +294,6 @@ export function startGunGame(): () => void {
         state.gameOver = false;
         state.winnerName = null;
         state.playerHp = state.playerMaxHp;
-        state.playerKills = 0;
         state.matchTimeRemainingSec = MATCH_DURATION_SEC;
         state.playerWeaponIndex = state.selectedStartWeaponIndex;
         state.ammoInMag = WEAPON_CATALOG[state.playerWeaponIndex].magSize;
