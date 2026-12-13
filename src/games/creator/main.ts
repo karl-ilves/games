@@ -153,14 +153,38 @@ function initCreatorStudio(): void {
             const res = await publishStudioProject(project, getCreatorName());
             ui.setStatus(res.ok ? 'Published to Playard!' : `Error: ${res.error}`, !res.ok);
         },
-        onBackToHub: () => {
-            window.location.href = '/';
-        },
     });
 
     applySky();
     rebuildWorld();
     ui.refresh(project, selectedId);
+
+    // Free Camera controls in Edit mode (Right-drag look + WASD + Q/E + Wheel)
+    let camYaw = -0.6;
+    let camPitch = -0.4;
+    let isRightDragging = false;
+    const keys = new Set<string>();
+    window.addEventListener('keydown', (e) => keys.add(e.code));
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 2) isRightDragging = true;
+    });
+    window.addEventListener('mouseup', (e) => {
+        if (e.button === 2) isRightDragging = false;
+    });
+    window.addEventListener('mousemove', (e) => {
+        if (isRightDragging && !playtest.active) {
+            camYaw -= e.movementX * 0.004;
+            camPitch = Math.max(-1.4, Math.min(1.4, camPitch - e.movementY * 0.004));
+        }
+    });
+    canvas.addEventListener('wheel', (e) => {
+        if (playtest.active) return;
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        camera.position.addScaledVector(dir, -e.deltaY * 0.02);
+    }, { passive: true });
 
     // Click to select 3D object in Edit mode
     const raycaster = new THREE.Raycaster();
@@ -195,6 +219,23 @@ function initCreatorStudio(): void {
         last = now;
         if (playtest.active) {
             playtest.update(dt, project.objects, camera);
+        } else {
+            camera.rotation.order = 'YXZ';
+            camera.rotation.y = camYaw;
+            camera.rotation.x = camPitch;
+            const activeTag = document.activeElement?.tagName;
+            if (activeTag !== 'INPUT' && activeTag !== 'SELECT') {
+                const fwd = new THREE.Vector3();
+                camera.getWorldDirection(fwd);
+                const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+                const speed = 18 * dt;
+                if (keys.has('KeyW') || keys.has('ArrowUp')) camera.position.addScaledVector(fwd, speed);
+                if (keys.has('KeyS') || keys.has('ArrowDown')) camera.position.addScaledVector(fwd, -speed);
+                if (keys.has('KeyD') || keys.has('ArrowRight')) camera.position.addScaledVector(right, speed);
+                if (keys.has('KeyA') || keys.has('ArrowLeft')) camera.position.addScaledVector(right, -speed);
+                if (keys.has('KeyE') || keys.has('Space')) camera.position.y += speed;
+                if (keys.has('KeyQ') || keys.has('ShiftLeft')) camera.position.y -= speed;
+            }
         }
         renderer.render(scene, camera);
     };

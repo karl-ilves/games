@@ -12,7 +12,6 @@ export interface StudioUICallbacks {
     onChangeTitle: (title: string) => void;
     onTogglePlay: () => void;
     onPublish: () => void;
-    onBackToHub: () => void;
 }
 
 export class StudioUI {
@@ -24,17 +23,16 @@ export class StudioUI {
 
     constructor(private project: StudioProject, private cb: StudioUICallbacks) {
         this.root = document.createElement('div');
-        this.root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;display:flex;flex-direction:column;justify-content:space-between;';
+        // Top padding 54px so the global Playard "Back to Hub" pill never overlaps studio buttons
+        this.root.style.cssText = 'position:fixed;inset:0;padding-top:54px;pointer-events:none;z-index:20;display:flex;flex-direction:column;justify-content:space-between;';
 
-        // Top Toolbar (Roblox Studio ribbon)
         const topBar = document.createElement('div');
         topBar.style.cssText = 'pointer-events:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:rgba(15,23,42,0.92);border-bottom:1px solid rgba(56,189,248,0.35);';
 
-        const backBtn = this.makeBtn('← Hub', '#1e293b', '#e2e8f0', cb.onBackToHub);
         const titleInput = document.createElement('input');
         titleInput.value = project.title;
         titleInput.placeholder = 'Game Title...';
-        titleInput.style.cssText = 'padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#f8fafc;font-weight:700;font-size:13px;width:150px;';
+        titleInput.style.cssText = 'padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#f8fafc;font-weight:700;font-size:13px;width:140px;';
         titleInput.addEventListener('input', () => cb.onChangeTitle(titleInput.value));
 
         const tplSelect = document.createElement('select');
@@ -64,23 +62,24 @@ export class StudioUI {
         }
         skySelect.addEventListener('change', () => cb.onChangeSky(skySelect.value as SkyPreset));
 
-        this.playBtn = this.makeBtn('▶ Playtest', '#22c55e', '#052e16', cb.onTogglePlay);
-        const dupBtn = this.makeBtn('Duplicate', '#334155', '#f8fafc', cb.onDuplicateSelected);
-        const delBtn = this.makeBtn('Delete', '#991b1b', '#fecaca', cb.onDeleteSelected);
+        this.playBtn = this.makeBtn('▶ Play', '#22c55e', '#052e16', cb.onTogglePlay);
         const pubBtn = this.makeBtn('🚀 Publish', '#38bdf8', '#082f49', cb.onPublish);
+
+        const camHint = document.createElement('span');
+        camHint.textContent = 'Camera: Right-Drag + WASD + Q/E';
+        camHint.style.cssText = 'font-size:11px;font-weight:700;color:#94a3b8;';
 
         this.statusBadge = document.createElement('span');
         this.statusBadge.style.cssText = 'margin-left:auto;font-size:12px;font-weight:800;color:#4ade80;';
 
-        topBar.append(backBtn, titleInput, tplSelect, skySelect, this.playBtn, dupBtn, delBtn, pubBtn, this.statusBadge);
+        topBar.append(titleInput, tplSelect, skySelect, this.playBtn, pubBtn, camHint, this.statusBadge);
 
-        // Middle Area: Left Toolbox + Right Explorer/Properties
         const midRow = document.createElement('div');
         midRow.style.cssText = 'flex:1;display:flex;justify-content:space-between;align-items:stretch;padding:10px;overflow:hidden;';
 
         const toolbox = document.createElement('div');
-        toolbox.style.cssText = 'pointer-events:auto;width:168px;max-height:100%;overflow-y:auto;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px;';
-        toolbox.innerHTML = '<div style="font-size:11px;font-weight:900;color:#38bdf8;margin-bottom:2px;">🧰 TOOLBOX</div>';
+        toolbox.style.cssText = 'pointer-events:auto;width:155px;max-height:100%;overflow-y:auto;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px;';
+        toolbox.innerHTML = '<div style="font-size:11px;font-weight:900;color:#38bdf8;margin-bottom:2px;">🧰 ADD PART</div>';
         for (const item of TOOLBOX_ITEMS) {
             const b = document.createElement('button');
             b.textContent = `${item.icon} ${item.label}`;
@@ -90,11 +89,11 @@ export class StudioUI {
         }
 
         const rightCol = document.createElement('div');
-        rightCol.style.cssText = 'pointer-events:auto;width:230px;max-height:100%;display:flex;flex-direction:column;gap:8px;';
+        rightCol.style.cssText = 'pointer-events:auto;width:215px;max-height:100%;display:flex;flex-direction:column;gap:8px;';
 
         const explorerBox = document.createElement('div');
-        explorerBox.style.cssText = 'flex:1;min-height:140px;overflow-y:auto;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:8px;';
-        explorerBox.innerHTML = '<div style="font-size:11px;font-weight:900;color:#facc15;margin-bottom:4px;">🌳 EXPLORER</div>';
+        explorerBox.style.cssText = 'flex:0.8;min-height:110px;overflow-y:auto;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:8px;';
+        explorerBox.innerHTML = '<div style="font-size:11px;font-weight:900;color:#facc15;margin-bottom:4px;">🌳 OBJECTS</div>';
         this.explorerList = document.createElement('div');
         this.explorerList.style.cssText = 'display:flex;flex-direction:column;gap:3px;';
         explorerBox.appendChild(this.explorerList);
@@ -122,7 +121,7 @@ export class StudioUI {
     }
 
     public setPlayMode(isPlaying: boolean): void {
-        this.playBtn.textContent = isPlaying ? '⏹ Stop' : '▶ Playtest';
+        this.playBtn.textContent = isPlaying ? '⏹ Stop' : '▶ Play';
         this.playBtn.style.background = isPlaying ? '#ef4444' : '#22c55e';
         this.playBtn.style.color = isPlaying ? '#ffffff' : '#052e16';
     }
@@ -133,98 +132,86 @@ export class StudioUI {
         for (const obj of project.objects) {
             const row = document.createElement('button');
             const sel = obj.id === selectedId;
-            row.textContent = `${obj.name} (${obj.kind})`;
+            row.textContent = obj.name;
             row.style.cssText = `text-align:left;padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#38bdf8' : 'transparent'};background:${sel ? '#0c4a6e' : '#1e293b'};color:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;`;
             row.addEventListener('click', () => this.cb.onSelectObject(obj.id));
             this.explorerList.appendChild(row);
         }
 
-        const selected = project.objects.find((o) => o.id === selectedId) || null;
-        if (!selected) {
-            this.propsPanel.innerHTML = '<div style="color:#94a3b8;font-weight:700;">Select an object in Explorer or 3D view to edit Properties.</div>';
+        const s = project.objects.find((o) => o.id === selectedId) || null;
+        if (!s) {
+            this.propsPanel.innerHTML = '<div style="color:#94a3b8;font-weight:700;">Click any part in 3D or Objects list to edit.</div>';
             return;
         }
 
-        this.propsPanel.innerHTML = '<div style="font-size:11px;font-weight:900;color:#a855f7;margin-bottom:6px;">⚙️ PROPERTIES</div>';
-        this.addTextProp('Name', selected.name, (v) => this.cb.onUpdateObject({ ...selected, name: v }));
-        this.addNumProp('Pos X', selected.x, (v) => this.cb.onUpdateObject({ ...selected, x: v }));
-        this.addNumProp('Pos Y', selected.y, (v) => this.cb.onUpdateObject({ ...selected, y: v }));
-        this.addNumProp('Pos Z', selected.z, (v) => this.cb.onUpdateObject({ ...selected, z: v }));
-        this.addNumProp('Size W', selected.w, (v) => this.cb.onUpdateObject({ ...selected, w: Math.max(0.4, v) }));
-        this.addNumProp('Size H', selected.h, (v) => this.cb.onUpdateObject({ ...selected, h: Math.max(0.2, v) }));
-        this.addNumProp('Size D', selected.d, (v) => this.cb.onUpdateObject({ ...selected, d: Math.max(0.4, v) }));
-        this.addNumProp('Rotate Y', selected.rotY, (v) => this.cb.onUpdateObject({ ...selected, rotY: v }));
-        this.addColorProp('Color', selected.color, (v) => this.cb.onUpdateObject({ ...selected, color: v }));
-        this.addMaterialProp(selected.material, (v) => this.cb.onUpdateObject({ ...selected, material: v }));
-        this.addBoolProp('CanCollide', selected.canCollide, (v) => this.cb.onUpdateObject({ ...selected, canCollide: v }));
-    }
+        this.propsPanel.innerHTML = `<div style="font-size:11px;font-weight:900;color:#a855f7;margin-bottom:6px;">⚙️ ${s.name}</div>`;
 
-    private addTextProp(label: string, val: string, onChange: (v: string) => void): void {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;';
-        row.innerHTML = `<span style="color:#cbd5e1;font-weight:700;">${label}</span>`;
-        const inp = document.createElement('input');
-        inp.value = val;
-        inp.style.cssText = 'width:110px;padding:3px 6px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;font-size:11px;';
-        inp.addEventListener('change', () => onChange(inp.value));
-        row.appendChild(inp);
-        this.propsPanel.appendChild(row);
-    }
+        // Simple Move buttons
+        this.addButtonRow('Move', [
+            ['◀', () => this.cb.onUpdateObject({ ...s, x: s.x - 1 })],
+            ['▶', () => this.cb.onUpdateObject({ ...s, x: s.x + 1 })],
+            ['▲', () => this.cb.onUpdateObject({ ...s, y: s.y + 1 })],
+            ['▼', () => this.cb.onUpdateObject({ ...s, y: s.y - 1 })],
+            ['⬆', () => this.cb.onUpdateObject({ ...s, z: s.z - 1 })],
+            ['⬇', () => this.cb.onUpdateObject({ ...s, z: s.z + 1 })],
+        ]);
 
-    private addNumProp(label: string, val: number, onChange: (v: number) => void): void {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;';
-        row.innerHTML = `<span style="color:#cbd5e1;font-weight:700;">${label}</span>`;
-        const inp = document.createElement('input');
-        inp.type = 'number';
-        inp.step = '0.5';
-        inp.value = String(Number(val.toFixed(2)));
-        inp.style.cssText = 'width:90px;padding:3px 6px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;font-size:11px;';
-        inp.addEventListener('change', () => onChange(parseFloat(inp.value) || 0));
-        row.appendChild(inp);
-        this.propsPanel.appendChild(row);
-    }
+        // Simple Size & Rotate buttons
+        this.addButtonRow('Size', [
+            ['Bigger +', () => this.cb.onUpdateObject({ ...s, w: s.w + 1, d: s.d + 1 })],
+            ['Smaller -', () => this.cb.onUpdateObject({ ...s, w: Math.max(0.5, s.w - 1), d: Math.max(0.5, s.d - 1) })],
+            ['↻ 45°', () => this.cb.onUpdateObject({ ...s, rotY: (s.rotY + 45) % 360 })],
+        ]);
 
-    private addColorProp(label: string, val: string, onChange: (v: string) => void): void {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';
-        row.innerHTML = `<span style="color:#cbd5e1;font-weight:700;">${label}</span>`;
-        const inp = document.createElement('input');
-        inp.type = 'color';
-        inp.value = val;
-        inp.style.cssText = 'width:46px;height:24px;border:none;background:none;cursor:pointer;';
-        inp.addEventListener('input', () => onChange(inp.value));
-        row.appendChild(inp);
-        this.propsPanel.appendChild(row);
-    }
+        // Color & Material
+        const styleRow = document.createElement('div');
+        styleRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;';
+        const colInp = document.createElement('input');
+        colInp.type = 'color';
+        colInp.value = s.color;
+        colInp.style.cssText = 'width:44px;height:26px;border:none;background:none;cursor:pointer;';
+        colInp.addEventListener('input', () => this.cb.onUpdateObject({ ...s, color: colInp.value }));
 
-    private addMaterialProp(val: MaterialKind, onChange: (v: MaterialKind) => void): void {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';
-        row.innerHTML = '<span style="color:#cbd5e1;font-weight:700;">Material</span>';
-        const sel = document.createElement('select');
-        sel.style.cssText = 'width:100px;padding:3px 6px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;font-size:11px;';
+        const matSel = document.createElement('select');
+        matSel.style.cssText = 'flex:1;padding:4px 6px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;font-size:11px;';
         for (const m of MATERIAL_OPTIONS) {
             const opt = document.createElement('option');
             opt.value = m.id;
             opt.textContent = m.label;
-            if (m.id === val) opt.selected = true;
-            sel.appendChild(opt);
+            if (m.id === s.material) opt.selected = true;
+            matSel.appendChild(opt);
         }
-        sel.addEventListener('change', () => onChange(sel.value as MaterialKind));
-        row.appendChild(sel);
-        this.propsPanel.appendChild(row);
+        matSel.addEventListener('change', () => this.cb.onUpdateObject({ ...s, material: matSel.value as MaterialKind }));
+        styleRow.append(colInp, matSel);
+        this.propsPanel.appendChild(styleRow);
+
+        // Quick actions: Duplicate & Delete
+        const actRow = document.createElement('div');
+        actRow.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
+        const dup = this.makeBtn('Duplicate', '#334155', '#f8fafc', this.cb.onDuplicateSelected);
+        dup.style.flex = '1';
+        const del = this.makeBtn('Delete', '#991b1b', '#fecaca', this.cb.onDeleteSelected);
+        del.style.flex = '1';
+        actRow.append(dup, del);
+        this.propsPanel.appendChild(actRow);
     }
 
-    private addBoolProp(label: string, val: boolean, onChange: (v: boolean) => void): void {
-        const row = document.createElement('label');
-        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:4px;cursor:pointer;';
-        row.innerHTML = `<span style="color:#cbd5e1;font-weight:700;">${label}</span>`;
-        const inp = document.createElement('input');
-        inp.type = 'checkbox';
-        inp.checked = val;
-        inp.addEventListener('change', () => onChange(inp.checked));
-        row.appendChild(inp);
-        this.propsPanel.appendChild(row);
+    private addButtonRow(label: string, buttons: [string, () => void][]): void {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'margin-bottom:6px;';
+        const lbl = document.createElement('div');
+        lbl.textContent = label;
+        lbl.style.cssText = 'font-size:10px;font-weight:800;color:#94a3b8;margin-bottom:3px;';
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;';
+        for (const [txt, fn] of buttons) {
+            const b = document.createElement('button');
+            b.textContent = txt;
+            b.style.cssText = 'padding:4px 7px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:11px;font-weight:800;cursor:pointer;';
+            b.addEventListener('click', fn);
+            row.appendChild(b);
+        }
+        wrap.append(lbl, row);
+        this.propsPanel.appendChild(wrap);
     }
 }
