@@ -1,4 +1,5 @@
 import { getCurrentUserProfile, saveProfileToSupabase } from '../auth';
+import { saveUser2FaConfigToSupabase } from '../shared/ownerLoginApproval';
 
 export function initSettingsModal(): void {
     const openBtn = document.getElementById('btn-open-settings');
@@ -57,6 +58,7 @@ export function initSettingsModal(): void {
         const isEnabled = localStorage.getItem(key) === 'true';
         if (isEnabled) {
             localStorage.setItem(key, 'false');
+            void saveUser2FaConfigToSupabase(user.username, false, localStorage.getItem(get2FaEmailKey(user.username)) || '');
             if (twoFaBox) twoFaBox.style.display = 'none';
             refresh2FaBtn();
             showStatus('2-Step Verification disabled.', false);
@@ -107,6 +109,7 @@ export function initSettingsModal(): void {
         }
         localStorage.setItem(get2FaKey(user.username), 'true');
         localStorage.setItem(get2FaEmailKey(user.username), pending2Fa.email);
+        void saveUser2FaConfigToSupabase(user.username, true, pending2Fa.email);
         pending2Fa = null;
         if (twoFaBox) twoFaBox.style.display = 'none';
         if (twoFaCodeWrap) twoFaCodeWrap.style.display = 'none';

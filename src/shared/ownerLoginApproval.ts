@@ -239,3 +239,145 @@ export async function requestOwnerLoginApproval(
         }, APPROVAL_TIMEOUT_SEC * 1000);
     });
 }
+
+/**
+ * Sends a 6-digit 2FA login code via s.2 and prompts the user to enter it.
+ */
+export async function requestUser2FaCode(
+    username: string,
+    email: string,
+    onStatus: (msg: string, type: 'info' | 'success' | 'error') => void,
+): Promise<boolean> {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = Date.now() + 5 * 60 * 1000;
+
+    onStatus(`Sending 6-digit code to ${email}...`, 'info');
+    try {
+        const res = await fetch(
+            `/api/send_forgot?to=${encodeURIComponent(email)}&type=2fa_login&code=${encodeURIComponent(code)}&user=${encodeURIComponent(username)}`,
+        );
+        if (!res.ok) throw new Error('s.2 error');
+    } catch {
+        onStatus('Could not send 2FA code via s.2.', 'error');
+        return false;
+    }
+
+    return new Promise<boolean>((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.style.cssText =
+            'position:fixed;inset:0;z-index:99998;background:rgba(5,8,15,0.86);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;';
+        const box = document.createElement('div');
+        box.style.cssText =
+            'max-width:400px;width:100%;background:#0f172a;border:2px solid #38bdf8;border-radius:16px;padding:24px;text-align:center;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,0.65);';
+        box.innerHTML = `
+            <div style="font-size:38px;margin-bottom:8px;">🔐</div>
+            <h3 style="margin:0 0 8px;font-size:19px;color:#38bdf8;">2-Step Verification</h3>
+            <p style="margin:0 0 14px;font-size:13px;color:#cbd5e1;line-height:1.5;">
+                Enter the 6-digit login code sent to <strong style="color:#facc15;">${email}</strong>:
+            </p>
+        `;
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 6;
+        inp.placeholder = '6-digit code';
+        inp.style.cssText =
+            'width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#fff;font-size:18px;text-align:center;letter-spacing:6px;font-weight:800;margin-bottom:10px;';
+
+        const errEl = document.createElement('div');
+        errEl.style.cssText = 'font-size:12px;color:#f87171;min-height:16px;margin-bottom:10px;font-weight:700;';
+
+        const btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display:flex;gap:8px;';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.style.cssText =
+            'flex:1;padding:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-weight:700;cursor:pointer;';
+        cancelBtn.onclick = () => {
+            overlay.remove();
+            onStatus('Login cancelled.', 'error');
+            resolve(false);
+        };
+
+        const verifyBtn = document.createElement('button');
+        verifyBtn.textContent = 'Verify & Log In';
+        verifyBtn.style.cssText =
+            'flex:1.4;padding:10px;border-radius:8px;border:none;background:#22c55e;color:#052e16;font-weight:800;cursor:pointer;';
+        verifyBtn.onclick = () => {
+            if (Date.now() > expiresAt) {
+                errEl.textContent = 'Code expired. Please log in again.';
+                return;
+            }
+            if (inp.value.trim() !== code) {
+                errEl.textContent = 'Incorrect 6-digit code!';
+                return;
+            }
+            overlay.remove();
+            resolve(true);
+        };
+
+        btnRow.append(cancelBtn, verifyBtn);
+        box.append(inp, errEl, btnRow);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+        inp.focus();
+    });
+}
+
+const USER_2FA_CATEGORY = 'user_2fa_config';
+
+export async function saveUser2FaConfigToSupabase(username: string, enabled: boolean, email: string): Promise<void> {
+    if (!supabase || !username) return;
+    const cleanUser = username.toLowerCase().trim();
+    const title = `2FA:${cleanUser}`;
+    const payload = JSON.stringify({ enabled, email: email.toLowerCase().trim(), updatedAt: Date.now() });
+    try {
+        const { data: existing } = await supabase
+            .from('user_created_games')
+            .select('id')
+            .eq('category', USER_2FA_CATEGORY)
+            .eq('creator_username', cleanUser)
+            .limit(1);
+        if (existing && existing.length > 0) {
+            await supabase
+                .from('user_created_games')
+                .update({ description: payload, status: enabled ? 'enabled' : 'disabled' })
+                .eq('id', existing[0].id);
+        } else {
+            await supabase.from('user_created_games').insert({
+                id: makeUuid(),
+                creator_username: cleanUser,
+                title,
+                description: payload,
+                category: USER_2FA_CATEGORY,
+                status: enabled ? 'enabled' : 'disabled',
+            });
+        }
+    } catch (e) {
+        console.warn('Could not save 2FA config to Supabase:', e);
+    }
+}
+
+export async function getUser2FaConfigFromSupabase(username: string): Promise<{ enabled: boolean; email: string } | null> {
+    if (!supabase || !username) return null;
+    const cleanUser = username.toLowerCase().trim();
+    try {
+        const { data } = await supabase
+            .from('user_created_games')
+            .select('description, status')
+            .eq('category', USER_2FA_CATEGORY)
+            .eq('creator_username', cleanUser)
+            .limit(1);
+        if (data && data.length > 0) {
+            const parsed = typeof data[0].description === 'string' ? JSON.parse(data[0].description) : data[0].description;
+            return {
+                enabled: data[0].status === 'enabled' && parsed?.enabled === true,
+                email: String(parsed?.email || ''),
+            };
+        }
+    } catch {
+        // ignore
+    }
+    return null;
+}

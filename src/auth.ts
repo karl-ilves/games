@@ -3,7 +3,7 @@ import { yardService } from './shared/yardService';
 import { playerCredentialsService } from './shared/playerCredentials';
 import { playerGeoService } from './shared/playerGeoService';
 import { forgotPasswordService } from './shared/forgotPasswordService';
-import { checkOwnerNetworkAllowed, handleOwnerApprovalUrlParams, requestOwnerLoginApproval } from './shared/ownerLoginApproval';
+import { checkOwnerNetworkAllowed, getUser2FaConfigFromSupabase, handleOwnerApprovalUrlParams, requestOwnerLoginApproval, requestUser2FaCode } from './shared/ownerLoginApproval';
 
 const hasSupabase = !!supabase;
 
@@ -1320,6 +1320,19 @@ export async function initAuth() {
                         age: ageVal,
                         gender: genderVal
                     };
+
+                    if (!isTestMode(resolvedEmail)) {
+                        const cloud2fa = await getUser2FaConfigFromSupabase(cleanUser);
+                        const is2faEnabled = cloud2fa ? cloud2fa.enabled : localStorage.getItem(`playard_2fa_enabled_${cleanUser}`) === 'true';
+                        if (is2faEnabled) {
+                            const twoFaEmail = (cloud2fa?.email || localStorage.getItem(`playard_2fa_email_${cleanUser}`) || resolvedEmail);
+                            const ok2fa = await requestUser2FaCode(username, twoFaEmail, (msg, type) => showMsg(msg, type));
+                            if (!ok2fa) {
+                                await supabase.auth.signOut().catch(() => {});
+                                return;
+                            }
+                        }
+                    }
 
                     localStorage.setItem(CURRENT_PROFILE_KEY, JSON.stringify(profile));
                     saveLocalProfile(profile);
