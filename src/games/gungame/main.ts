@@ -438,6 +438,9 @@ export function startGunGame(): () => void {
             state.selectedUtilityId = uId;
             refreshWeaponModel();
             refreshUtilityModel();
+            if (!input.isMobile) {
+                Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {});
+            }
         });
     };
 
@@ -498,10 +501,6 @@ export function startGunGame(): () => void {
         lastTime = now;
 
         const inp = input.poll();
-        if (duelActive && duelPhase === 'loadout') {
-            inp.moveX = 0;
-            inp.moveZ = 0;
-        }
 
         if (!state.gameOver && !duelActive) {
             const curCycle = Math.floor(Date.now() / 1000 / CYCLE_SEC);
