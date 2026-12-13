@@ -491,7 +491,7 @@ export function startGunGame(): () => void {
             if (secInCycle < 30) {
                 state.lobbyPhase = 'intermission';
                 state.phaseTimeRemainingSec = 30 - secInCycle;
-                if (prevPhase === 'match_active') {
+                if (prevPhase === 'match_active' && !duelActive) {
                     const top3 = state.leaderboard.slice(0, 3);
                     podium.show(top3.map((e) => ({
                         ...e,
@@ -721,9 +721,11 @@ export function startGunGame(): () => void {
                 recordPlayerKill(weaponLabel, bot.state.name, false);
             });
 
-            updateBots(bots, playerPos, state.mode === 'arena' && !podium.active && !playerDead && !(duelActive && duelPhase === 'loadout'), arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
-                bullets.spawnBullet(origin, dir, 48, 0xff3b30, bot.state.id, false, 10, 'NPC');
-            }, state.activeGameMode, state.localTeam);
+            if (!(duelActive && duelPhase === 'loadout')) {
+                updateBots(bots, playerPos, state.mode === 'arena' && !podium.active && !playerDead, arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
+                    bullets.spawnBullet(origin, dir, 48, 0xff3b30, bot.state.id, false, 10, 'NPC');
+                }, state.activeGameMode, state.localTeam);
+            }
         }
 
         bullets.update(
