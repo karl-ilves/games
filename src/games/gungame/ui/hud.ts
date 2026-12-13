@@ -234,7 +234,8 @@ export class GunGameHUD {
 
     public showKillPopup(isHeadshot: boolean, streak: number): void {
         const reward = computeKillReward(isHeadshot, streak);
-        const bonusPct = Math.round((Math.pow(1.15, Math.max(1, streak) - 1) - 1) * 100);
+        const multiplier = Math.min(2.0, Math.pow(1.15, Math.max(1, streak) - 1));
+        const bonusPct = Math.round((multiplier - 1) * 100);
         const bonusTag = bonusPct > 0 ? ` (+${bonusPct}%)` : '';
         const title = isHeadshot
             ? '<div style="font-size:18px;font-weight:900;color:#ef4444;">HEADSHOT</div>'

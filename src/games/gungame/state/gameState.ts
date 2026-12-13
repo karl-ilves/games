@@ -108,5 +108,6 @@ export function advancePlayerWeapon(state: GameState): void {
 export function computeKillReward(isHeadshot: boolean, streak: number): number {
     const base = isHeadshot ? 100 : 50;
     const effectiveStreak = Math.max(1, streak);
-    return Math.round(base * Math.pow(1.15, effectiveStreak - 1));
+    const multiplier = Math.min(2.0, Math.pow(1.15, effectiveStreak - 1));
+    return Math.round(base * multiplier);
 }
