@@ -90,11 +90,10 @@ export class MatchPodium {
 
         for (const item of this.rigs) {
             const t = this.time * 5.0;
-            const rigAny = item.rig as any;
-            const lArm = rigAny.leftArm || rigAny.leftArmPivot;
-            const rArm = rigAny.rightArm || rigAny.rightArmPivot;
-            const lLeg = rigAny.leftLeg || rigAny.leftLegPivot;
-            const rLeg = rigAny.rightLeg || rigAny.rightLegPivot;
+            const lArm = item.rig.bones.leftArm;
+            const rArm = item.rig.bones.rightArm;
+            const lLeg = item.rig.bones.leftLeg;
+            const rLeg = item.rig.bones.rightLeg;
 
             if (item.danceType === 0) {
                 // 1st place: energetic jump + arm wave

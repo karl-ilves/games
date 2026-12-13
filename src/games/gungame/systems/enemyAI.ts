@@ -22,8 +22,7 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
         const rig = new AvatarRig();
         const mesh = rig.rootGroup;
         mesh.scale.setScalar(0.65);
-        const rigAny = rig as any;
-        const rArm = rigAny.rightArm || rigAny.rightArmPivot;
+        const rArm = rig.bones.rightArm;
         if (rArm) {
             const gun = buildViewWeapon(WEAPON_CATALOG[0]);
             gun.scale.setScalar(0.85);
@@ -219,11 +218,10 @@ export function updateBots(
         const moving = move.lengthSq() > 0.00001;
         bot.walkPhase = moving ? bot.walkPhase + dt * 9.0 : 0;
         const swing = moving ? Math.sin(bot.walkPhase) * 0.55 : 0;
-        const rigAny = bot.rig as any;
-        const lLeg = rigAny.leftLeg || rigAny.leftLegPivot;
-        const rLeg = rigAny.rightLeg || rigAny.rightLegPivot;
-        const lArm = rigAny.leftArm || rigAny.leftArmPivot;
-        const rArm = rigAny.rightArm || rigAny.rightArmPivot;
+        const lLeg = bot.rig.bones.leftLeg;
+        const rLeg = bot.rig.bones.rightLeg;
+        const lArm = bot.rig.bones.leftArm;
+        const rArm = bot.rig.bones.rightArm;
         if (lLeg) lLeg.rotation.x = swing;
         if (rLeg) rLeg.rotation.x = -swing;
         if (lArm) lArm.rotation.x = -swing * 0.6;
