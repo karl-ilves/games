@@ -1,5 +1,6 @@
 import { getCurrentUserProfile, saveProfileToSupabase } from '../auth';
 import { supabase } from '../lib/supabase';
+import { forgotPasswordService } from '../shared/forgotPasswordService';
 import { getUser2FaConfigFromSupabase, saveUser2FaConfigToSupabase } from '../shared/ownerLoginApproval';
 import { playerCredentialsService } from '../shared/playerCredentials';
 
@@ -230,6 +231,8 @@ export function initSettingsModal(): void {
 
             // Send security alert to both Forgot Password email and 2FA email (deduplicated)
             const emailsToNotify = new Set<string>();
+            const fpEmail = forgotPasswordService.getVerifiedEmail(user.username);
+            if (fpEmail && fpEmail.includes('@')) emailsToNotify.add(fpEmail.trim().toLowerCase());
             if (user.email && user.email.includes('@') && !user.email.endsWith('@playard.com')) {
                 emailsToNotify.add(user.email.trim().toLowerCase());
             }
