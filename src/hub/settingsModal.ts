@@ -211,9 +211,14 @@ export function initSettingsModal(): void {
         showStatus('Updating password in database...', false);
         if (supabase) {
             try {
-                await supabase.auth.updateUser({ password: newPw });
-            } catch (e) {
-                console.warn('Supabase password update warning:', e);
+                const { error: updateErr } = await supabase.auth.updateUser({ password: newPw });
+                if (updateErr) {
+                    showStatus(`Password update failed: ${updateErr.message}`, true);
+                    return;
+                }
+            } catch (e: any) {
+                showStatus(`Password update failed: ${e?.message || 'Unknown error'}`, true);
+                return;
             }
         }
         await playerCredentialsService.savePassword(user.username, newPw);
