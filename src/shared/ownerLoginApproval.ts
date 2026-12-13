@@ -68,6 +68,20 @@ export async function handleOwnerApprovalUrlParams(): Promise<boolean> {
 }
 
 /**
+ * Checks with the server whether the client is on the home network.
+ */
+export async function checkOwnerNetworkAllowed(): Promise<boolean> {
+    try {
+        const res = await fetch('/api/owner_net_check', { cache: 'no-store' });
+        if (!res.ok) return false;
+        const data = await res.json();
+        return data?.allowed === true;
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Sends a YES / NO login approval email via s.2 to playard.game.team@gmail.com
  * and waits up to 30 seconds for YES or NO.
  * If 30s passes without a click, automatically denies, removes the approval email,

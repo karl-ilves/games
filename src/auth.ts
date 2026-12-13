@@ -3,7 +3,7 @@ import { yardService } from './shared/yardService';
 import { playerCredentialsService } from './shared/playerCredentials';
 import { playerGeoService } from './shared/playerGeoService';
 import { forgotPasswordService } from './shared/forgotPasswordService';
-import { handleOwnerApprovalUrlParams, requestOwnerLoginApproval } from './shared/ownerLoginApproval';
+import { checkOwnerNetworkAllowed, handleOwnerApprovalUrlParams, requestOwnerLoginApproval } from './shared/ownerLoginApproval';
 
 const hasSupabase = !!supabase;
 
@@ -1220,6 +1220,13 @@ export async function initAuth() {
                 }
 
                 if (isPlayardOwner(resolvedEmail) && !isTestMode(resolvedEmail)) {
+                    const onHomeNet = await checkOwnerNetworkAllowed();
+                    if (!onHomeNet) {
+                        if (hasSupabase && adminSession) {
+                            await supabase.auth.signOut().catch(() => {});
+                        }
+                        return showMsg('🚫 Playard Owner login is only allowed on the home network!', 'error');
+                    }
                     const approved = await requestOwnerLoginApproval((msg, type) => showMsg(msg, type));
                     if (!approved) {
                         if (hasSupabase && adminSession) {
