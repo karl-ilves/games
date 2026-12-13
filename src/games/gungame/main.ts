@@ -807,7 +807,7 @@ export function startGunGame(): () => void {
         );
 
         effects.update(dt);
-        hud.update(state, dt);
+        hud.update(state, dt, podium.active || playerDead);
         renderer.render(scene, camera);
     };
 

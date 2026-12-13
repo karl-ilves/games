@@ -266,9 +266,9 @@ export class GunGameHUD {
         this.bannerTimer = 2.0;
     }
 
-    public update(state: GameState, dt: number): void {
+    public update(state: GameState, dt: number, hideCrosshair = false): void {
         const isArena = state.mode === 'arena';
-        this.crosshairEl.style.display = isArena && !state.gameOver ? 'block' : 'none';
+        this.crosshairEl.style.display = isArena && !state.gameOver && !hideCrosshair ? 'block' : 'none';
         this.timerEl.style.display = isArena && !state.gameOver ? 'block' : 'none';
         this.arenaTopBar.style.display = isArena ? 'flex' : 'none';
         this.ammoBox.style.display = isArena && !state.gameOver ? 'block' : 'none';
