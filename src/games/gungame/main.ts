@@ -900,6 +900,8 @@ export function startGunGame(): () => void {
                     duelTimer = 90;
                     duelHud.hideLoadout();
                     input.setMode('arena');
+                    renderer.domElement.tabIndex = 0;
+                    renderer.domElement.focus();
                 }
             } else if (duelPhase === 'fight') {
                 duelHud.showTopBar(duelYourScore, duelEnemyScore, Math.max(0, duelTimer));
