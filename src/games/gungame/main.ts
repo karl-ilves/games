@@ -417,11 +417,11 @@ export function startGunGame(): () => void {
             }
         }
         const myBase = state.localTeam === 'blue' ? blueBase : redBase;
-        playerPos.set(myBase.x * 0.85, 0, myBase.z * 0.85);
+        playerPos.set(myBase.x, 0, myBase.z);
         for (const b of bots) {
             if (!b.enabled) continue;
             const bBase = b.state.team === 'blue' ? blueBase : redBase;
-            b.state.position.set(bBase.x * 0.85 + (Math.random() - 0.5) * 3, 0, bBase.z * 0.85 + (Math.random() - 0.5) * 3);
+            b.state.position.set(bBase.x, 0, bBase.z);
             b.state.hp = b.state.maxHp;
             b.state.alive = true;
             b.state.dying = false;
@@ -845,7 +845,7 @@ export function startGunGame(): () => void {
             if (deathFallTimer > 0) {
                 deathFallTimer = Math.max(0, deathFallTimer - dt);
             }
-            if (duelActive && deathFallTimer <= 0) {
+            if (deathFallTimer <= 0) {
                 camera.rotation.z = 0;
                 const botTarget = bots.find((b) => b.state.id === spectateTargetId);
                 const remoteTarget = multiplayer.getRemoteList().find((r) => r.state.id === spectateTargetId);
