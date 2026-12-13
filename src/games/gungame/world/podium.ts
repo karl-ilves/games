@@ -88,26 +88,32 @@ export class MatchPodium {
 
         for (const item of this.rigs) {
             const t = this.time * 5.0;
+            const rigAny = item.rig as any;
+            const lArm = rigAny.leftArm || rigAny.leftArmPivot;
+            const rArm = rigAny.rightArm || rigAny.rightArmPivot;
+            const lLeg = rigAny.leftLeg || rigAny.leftLegPivot;
+            const rLeg = rigAny.rightLeg || rigAny.rightLegPivot;
+
             if (item.danceType === 0) {
                 // 1st place: energetic jump + arm wave
                 item.rig.rootGroup.position.y = item.baseY + Math.abs(Math.sin(t)) * 0.35;
                 item.rig.rootGroup.rotation.y = Math.sin(t * 0.5) * 0.4;
-                item.rig.leftArmPivot.rotation.x = -Math.PI * 0.7 + Math.sin(t) * 0.4;
-                item.rig.rightArmPivot.rotation.x = -Math.PI * 0.7 - Math.sin(t) * 0.4;
+                if (lArm) lArm.rotation.x = -Math.PI * 0.7 + Math.sin(t) * 0.4;
+                if (rArm) rArm.rotation.x = -Math.PI * 0.7 - Math.sin(t) * 0.4;
             } else if (item.danceType === 1) {
                 // 2nd place: side-to-side groove
                 item.rig.rootGroup.position.y = item.baseY + Math.abs(Math.sin(t * 0.8)) * 0.15;
                 item.rig.rootGroup.rotation.z = Math.sin(t * 0.8) * 0.12;
-                item.rig.leftArmPivot.rotation.z = 0.5 + Math.sin(t) * 0.4;
-                item.rig.rightArmPivot.rotation.z = -0.5 - Math.sin(t) * 0.4;
+                if (lArm) lArm.rotation.z = 0.5 + Math.sin(t) * 0.4;
+                if (rArm) rArm.rotation.z = -0.5 - Math.sin(t) * 0.4;
             } else {
                 // 3rd place: spin & clap
                 item.rig.rootGroup.rotation.y = this.time * 2.2;
-                item.rig.leftArmPivot.rotation.x = -1.2 + Math.sin(t * 1.5) * 0.3;
-                item.rig.rightArmPivot.rotation.x = -1.2 + Math.sin(t * 1.5) * 0.3;
+                if (lArm) lArm.rotation.x = -1.2 + Math.sin(t * 1.5) * 0.3;
+                if (rArm) rArm.rotation.x = -1.2 + Math.sin(t * 1.5) * 0.3;
             }
-            item.rig.leftLegPivot.rotation.x = Math.sin(t) * 0.3;
-            item.rig.rightLegPivot.rotation.x = -Math.sin(t) * 0.3;
+            if (lLeg) lLeg.rotation.x = Math.sin(t) * 0.3;
+            if (rLeg) rLeg.rotation.x = -Math.sin(t) * 0.3;
         }
 
         if (this.timer <= 0) {
