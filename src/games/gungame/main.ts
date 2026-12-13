@@ -386,7 +386,7 @@ export function startGunGame(): () => void {
     const startDuelRound = () => {
         duelActive = true;
         duelPhase = 'loadout';
-        duelTimer = 20;
+        duelTimer = 15;
         playerDead = false;
         deathFallTimer = 0;
         spectateTargetId = null;
@@ -405,6 +405,8 @@ export function startGunGame(): () => void {
             b.state.hp = b.state.maxHp;
             b.state.alive = true;
             b.state.dying = false;
+            b.state.fallProgress = 0;
+            b.mesh.rotation.set(0, b.state.yaw, 0);
             b.mesh.position.copy(b.state.position);
             b.mesh.visible = true;
         }
@@ -821,12 +823,28 @@ export function startGunGame(): () => void {
             if (deathFallTimer > 0) {
                 deathFallTimer = Math.max(0, deathFallTimer - dt);
             }
-            const fallT = 1 - deathFallTimer;
-            camera.position.set(playerPos.x, 1.7 - fallT * 1.35, playerPos.z);
-            camera.rotation.order = 'YXZ';
-            camera.rotation.y = yaw;
-            camera.rotation.x = pitch * (1 - fallT);
-            camera.rotation.z = fallT * 0.9;
+            if (duelActive && deathFallTimer <= 0) {
+                camera.rotation.z = 0;
+                const botTarget = bots.find((b) => b.state.id === spectateTargetId);
+                const remoteTarget = multiplayer.getRemoteList().find((r) => r.state.id === spectateTargetId);
+                const tPos = botTarget?.state.position || remoteTarget?.rig.rootGroup.position;
+                const tYaw = botTarget?.state.yaw ?? remoteTarget?.rig.rootGroup.rotation.y ?? 0;
+                if (tPos) {
+                    camera.position.set(
+                        tPos.x - Math.sin(tYaw) * 4.2,
+                        tPos.y + 2.6,
+                        tPos.z - Math.cos(tYaw) * 4.2,
+                    );
+                    camera.lookAt(tPos.x, tPos.y + 1.3, tPos.z);
+                }
+            } else {
+                const fallT = 1 - deathFallTimer;
+                camera.position.set(playerPos.x, 1.7 - fallT * 1.35, playerPos.z);
+                camera.rotation.order = 'YXZ';
+                camera.rotation.y = yaw;
+                camera.rotation.x = pitch * (1 - fallT);
+                camera.rotation.z = fallT * 0.9;
+            }
         } else if (state.mode === 'gunhub') {
             camera.position.set(playerPos.x, playerPos.y + 3.8, playerPos.z + 6.2);
             camera.lookAt(playerPos.x, playerPos.y + 1.3, playerPos.z);
