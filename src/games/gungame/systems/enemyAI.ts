@@ -18,6 +18,7 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
         const color = BOT_COLORS[i % BOT_COLORS.length];
         const rig = new AvatarRig();
         const mesh = rig.rootGroup;
+        mesh.scale.setScalar(0.65);
         const sp = spawnPoints[(i + 1) % spawnPoints.length];
         mesh.position.set(sp.x, 0, sp.z);
 
