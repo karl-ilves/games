@@ -659,7 +659,7 @@ export function startGunGame(): () => void {
                 recordPlayerKill(weaponLabel, bot.state.name, false);
             });
 
-            updateBots(bots, playerPos, state.mode === 'arena' && !podium.active, arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
+            updateBots(bots, playerPos, state.mode === 'arena' && !podium.active && !playerDead, arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
                 bullets.spawnBullet(origin, dir, 48, 0xff3b30, bot.state.id, false, 10, 'NPC');
             }, state.activeGameMode, state.localTeam);
         }
@@ -702,7 +702,7 @@ export function startGunGame(): () => void {
                 const dmg = isHeadshot ? bullet.damage * 2 : bullet.damage;
                 multiplayer.broadcastHit(rp.state.id, dmg, bullet.weaponName, playerPos.x, playerPos.z, isHeadshot);
             },
-            state.mode === 'arena' ? playerPos : undefined,
+            (state.mode === 'arena' && !playerDead) ? playerPos : undefined,
             (bullet) => {
                 if (state.mode !== 'arena' || state.gameOver) return;
                 const shooter = bots.find((b) => b.state.id === bullet.ownerId);
@@ -756,13 +756,27 @@ export function startGunGame(): () => void {
             viewUtility.visible = false;
             if (deathFallTimer > 0) {
                 deathFallTimer = Math.max(0, deathFallTimer - dt);
+                const fallT = 1 - deathFallTimer;
+                camera.position.set(playerPos.x, 1.7 - fallT * 1.35, playerPos.z);
+                camera.rotation.order = 'YXZ';
+                camera.rotation.y = yaw;
+                camera.rotation.x = pitch * (1 - fallT);
+                camera.rotation.z = fallT * 0.9;
+            } else {
+                camera.rotation.z = 0;
+                const botTarget = bots.find((b) => b.state.id === spectateTargetId);
+                const remoteTarget = multiplayer.getRemoteList().find((r) => r.state.id === spectateTargetId);
+                const tPos = botTarget?.state.position || remoteTarget?.rig.rootGroup.position;
+                const tYaw = botTarget?.state.yaw ?? remoteTarget?.rig.rootGroup.rotation.y ?? 0;
+                if (tPos) {
+                    camera.position.set(
+                        tPos.x - Math.sin(tYaw) * 4.2,
+                        tPos.y + 2.6,
+                        tPos.z - Math.cos(tYaw) * 4.2,
+                    );
+                    camera.lookAt(tPos.x, tPos.y + 1.3, tPos.z);
+                }
             }
-            const fallT = 1 - deathFallTimer;
-            camera.position.set(playerPos.x, 1.7 - fallT * 1.35, playerPos.z);
-            camera.rotation.order = 'YXZ';
-            camera.rotation.y = yaw;
-            camera.rotation.x = pitch * (1 - fallT);
-            camera.rotation.z = fallT * 0.9;
         } else if (state.mode === 'gunhub') {
             camera.position.set(playerPos.x, playerPos.y + 3.8, playerPos.z + 6.2);
             camera.lookAt(playerPos.x, playerPos.y + 1.3, playerPos.z);
