@@ -83,6 +83,8 @@ export class MatchPodium {
 
         // Position podium high above arena so no obstacles block the view
         this.group.position.set(0, 60, 0);
+        camera.rotation.order = 'XYZ';
+        camera.rotation.z = 0;
         camera.position.set(0, 63.6, 8.2);
         camera.lookAt(0, 62.2, 0);
 
