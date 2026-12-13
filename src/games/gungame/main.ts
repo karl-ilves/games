@@ -369,7 +369,7 @@ export function startGunGame(): () => void {
     };
 
     renderer.domElement.addEventListener('click', () => {
-        if (state.mode === 'arena' && !input.isMobile && document.pointerLockElement !== renderer.domElement) {
+        if (state.mode === 'arena' && !podium.active && !playerDead && !input.isMobile && document.pointerLockElement !== renderer.domElement) {
             renderer.domElement.requestPointerLock?.();
         }
     });
