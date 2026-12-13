@@ -343,6 +343,7 @@ export class GunGameMultiplayer {
         pitch = 0,
         isReloading = false,
         isMoving = false,
+        kills = 0,
     ): void {
         if (!this.channel || !this.isSubscribed) return;
         const now = performance.now();
@@ -363,6 +364,7 @@ export class GunGameMultiplayer {
             alive,
             isReloading,
             isMoving,
+            kills,
             team,
             avatarConfig: this.localAvatarConfig,
         };

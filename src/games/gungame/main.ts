@@ -669,8 +669,9 @@ export function startGunGame(): () => void {
 
         state.leaderboard = [
             { name: localName, kills: state.playerKills, isLocal: true },
+            ...multiplayer.getRemoteList().map((r) => ({ name: r.state.name || 'Player', kills: r.state.kills ?? 0, isLocal: false })),
             ...bots.filter((b) => b.enabled).map((b) => ({ name: b.state.name, kills: b.state.kills, isLocal: false })),
-        ].sort((a, b) => b.kills - a.kills);
+        ].sort((a, b) => b.kills - a.kills || a.name.localeCompare(b.name));
 
         localRig.rootGroup.position.copy(playerPos);
         localRig.rootGroup.rotation.y = state.mode === 'gunhub' ? hubAvatarYaw : yaw + Math.PI;
@@ -697,6 +698,7 @@ export function startGunGame(): () => void {
             pitch,
             state.isReloading,
             localMoving,
+            state.playerKills,
         );
 
         effects.update(dt);

@@ -79,6 +79,7 @@ export interface RemotePlayerState {
     alive: boolean;
     isReloading?: boolean;
     isMoving?: boolean;
+    kills?: number;
     team?: TeamId;
     avatarConfig?: AvatarConfig;
 }
