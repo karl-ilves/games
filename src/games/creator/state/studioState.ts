@@ -22,8 +22,8 @@ export function loadStudioProject(): StudioProject {
     }
     return {
         title: 'My Crate Game',
-        sky: 'cyber',
-        objects: createTemplateObjects('obby'),
+        sky: 'day',
+        objects: createTemplateObjects('baseplate'),
     };
 }
 
