@@ -39,3 +39,13 @@
 ## 6. Logged-In Profile Sync Across All Games (Mandatory)
 - Every game MUST read the logged-in user profile from `localStorage.getItem('playard_current_user_profile')` (with fallback to `playard_current_user` / `playard_username`) so that username, avatar, and `role === 'owner'` / `Playard Owner` perks work identically on both PC and mobile.
 
+## 7. Production Server & Deployment (`playardgames.com`)
+- **Live Site**: `https://playardgames.com`
+- **Production Server**: `karl@192.168.1.9`
+- **Web Root**: `/var/www/prod/dist/`
+- **Deploy Workflow**:
+  1. Run `npm run build` to generate `dist/`.
+  2. Commit & push to GitHub (`git add . && git commit -m "..." && git push`).
+  3. Upload the updated `dist/` files (HTML + hashed JS assets) to `karl@192.168.1.9:/var/www/prod/dist/` via `scp` or `tar` over `ssh`.
+- **Note**: `http://192.168.1.10/p/` is a separate local speaker/control page outside this repository.
+
