@@ -138,20 +138,26 @@ export function updateBots(
 
         if (!s.alive) continue;
 
-        const isTeammate = activeGameMode === 'team' && s.team === localTeam;
-        let targetPos = playerInArena && !isTeammate ? playerPos : new THREE.Vector3(0, 0, 0);
-        let hasShootTarget = playerInArena && !isTeammate;
+        const isTeam = activeGameMode === 'team';
+        const isTeammate = isTeam && s.team === localTeam;
+        let targetPos = new THREE.Vector3(0, 0, 0);
+        let hasShootTarget = false;
+        let bestDistSq = Infinity;
 
-        if (isTeammate) {
-            let bestDist = Infinity;
-            for (const other of bots) {
-                if (!other.enabled || !other.state.alive || other.state.team === s.team) continue;
-                const d = s.position.distanceToSquared(other.state.position);
-                if (d < bestDist) {
-                    bestDist = d;
-                    targetPos = other.state.position;
-                    hasShootTarget = true;
-                }
+        if (playerInArena && !isTeammate) {
+            bestDistSq = s.position.distanceToSquared(playerPos);
+            targetPos = playerPos;
+            hasShootTarget = true;
+        }
+
+        for (const other of bots) {
+            if (other === bot || !other.enabled || !other.state.alive || other.state.dying) continue;
+            if (isTeam && other.state.team === s.team) continue;
+            const d = s.position.distanceToSquared(other.state.position);
+            if (d < bestDistSq) {
+                bestDistSq = d;
+                targetPos = other.state.position;
+                hasShootTarget = true;
             }
         }
 
