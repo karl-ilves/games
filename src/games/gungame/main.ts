@@ -101,6 +101,7 @@ export function startGunGame(): () => void {
     const hub = buildGunHub(scene);
     const effects = new CombatEffects(scene);
     const podium = new MatchPodium(scene);
+    document.getElementById('gg-loading')?.remove();
     const bullets = new BulletSystem(scene);
     const utilities = new UtilitySystem(scene);
     const combat = new CombatSystem(effects, bullets);
