@@ -394,6 +394,20 @@ export function startGunGame(): () => void {
         state.playerHp = state.playerMaxHp;
         camera.rotation.z = 0;
         enterArena();
+        const blueBase = arena.spawnPoints[0] || new THREE.Vector3(-18, 0, -18);
+        const redBase = arena.spawnPoints[1] || new THREE.Vector3(18, 0, 18);
+        const myBase = state.localTeam === 'blue' ? blueBase : redBase;
+        playerPos.set(myBase.x, 0, myBase.z);
+        for (const b of bots) {
+            if (!b.enabled) continue;
+            const bBase = b.state.team === 'blue' ? blueBase : redBase;
+            b.state.position.set(bBase.x + (Math.random() - 0.5) * 3, 0, bBase.z + (Math.random() - 0.5) * 3);
+            b.state.hp = b.state.maxHp;
+            b.state.alive = true;
+            b.state.dying = false;
+            b.mesh.position.copy(b.state.position);
+            b.mesh.visible = true;
+        }
         document.exitPointerLock?.();
         duelHud.showWeaponPicker(state, (wIdx, uId) => {
             state.playerWeaponIndex = wIdx;
@@ -598,7 +612,7 @@ export function startGunGame(): () => void {
                 grounded = true;
             }
 
-            if (state.mode === 'arena' && !podium.active) {
+            if (state.mode === 'arena' && !podium.active && !(duelActive && duelPhase === 'loadout')) {
                 if (inp.reload) combat.startReload(state);
                 let shouldFire = inp.firing;
                 if (!shouldFire && inp.autoFire) {
@@ -701,7 +715,7 @@ export function startGunGame(): () => void {
                 recordPlayerKill(weaponLabel, bot.state.name, false);
             });
 
-            updateBots(bots, playerPos, state.mode === 'arena' && !podium.active && !playerDead, arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
+            updateBots(bots, playerPos, state.mode === 'arena' && !podium.active && !playerDead && !(duelActive && duelPhase === 'loadout'), arena.obstacles, arena.spawnPoints, arena.bounds, dt, (bot, origin, dir) => {
                 bullets.spawnBullet(origin, dir, 48, 0xff3b30, bot.state.id, false, 10, 'NPC');
             }, state.activeGameMode, state.localTeam);
         }
@@ -842,7 +856,9 @@ export function startGunGame(): () => void {
                     duelPhase = 'fight';
                     duelTimer = 90;
                     duelHud.hideLoadout();
-                    if (!input.isMobile) renderer.domElement.requestPointerLock?.();
+                    if (!input.isMobile) {
+                        Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {});
+                    }
                 }
             } else if (duelPhase === 'fight') {
                 duelHud.showTopBar(duelYourScore, duelEnemyScore, Math.max(0, duelTimer));

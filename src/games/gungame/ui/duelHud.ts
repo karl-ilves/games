@@ -85,8 +85,9 @@ export class DuelHUD {
         this.loadoutTitle.textContent = 'Choose Your Weapon';
         this.loadoutGrid.innerHTML = '';
 
+        const unlockedW: number[] = (state as any).unlockedWeaponIndices || (state as any).unlockedWeapons || [0];
         WEAPON_CATALOG.forEach((w, idx) => {
-            if (!state.unlockedWeapons.includes(idx)) return;
+            if (!unlockedW.includes(idx)) return;
             const btn = document.createElement('button');
             btn.textContent = w.name;
             btn.style.cssText = 'padding:12px 18px;border:none;border-radius:10px;background:#1e293b;color:#f8fafc;border:1px solid #38bdf8;font-weight:800;font-size:14px;cursor:pointer;';
@@ -99,8 +100,9 @@ export class DuelHUD {
         this.loadoutTitle.textContent = 'Choose Your Utility';
         this.loadoutGrid.innerHTML = '';
 
+        const unlockedU: string[] = (state as any).unlockedUtilities || ['grenade', 'medkit', 'smoke', 'molotov', 'flashbang'];
         UTILITY_CATALOG.forEach((u) => {
-            if (!state.unlockedUtilities.includes(u.id)) return;
+            if (!unlockedU.includes(u.id)) return;
             const btn = document.createElement('button');
             btn.textContent = `${u.icon} ${u.name}`;
             btn.style.cssText = 'padding:12px 18px;border:none;border-radius:10px;background:#1e293b;color:#f8fafc;border:1px solid #facc15;font-weight:800;font-size:14px;cursor:pointer;';
