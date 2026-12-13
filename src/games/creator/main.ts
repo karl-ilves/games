@@ -43,6 +43,12 @@ function initCreatorStudio(): void {
 
     let project = loadStudioProject();
     let selectedId: string | null = project.objects[0]?.id ?? null;
+    const history: StudioObject[][] = [];
+    let snapEnabled = true;
+    const pushHistory = () => {
+        history.push(project.objects.map((o) => ({ ...o })));
+        if (history.length > 30) history.shift();
+    };
     const playtest = new StudioPlaytest(scene);
 
     const applySky = () => {
@@ -153,6 +159,20 @@ function initCreatorStudio(): void {
             const res = await publishStudioProject(project, getCreatorName());
             ui.setStatus(res.ok ? 'Published to Playard!' : `Error: ${res.error}`, !res.ok);
         },
+        onUndo: () => {
+            if (history.length === 0) return;
+            const prev = history.pop()!;
+            project.objects = prev;
+            selectedId = project.objects[0]?.id ?? null;
+            saveStudioProject(project);
+            rebuildWorld();
+            ui.refresh(project, selectedId);
+            ui.setStatus('Undid last change');
+        },
+        onToggleSnap: () => {
+            snapEnabled = !snapEnabled;
+            return snapEnabled;
+        },
     });
 
     applySky();
@@ -222,8 +242,8 @@ function initCreatorStudio(): void {
         if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
             const obj = project.objects.find((o) => o.id === selectedId);
             if (obj) {
-                obj.x = Math.round(dragHit.x);
-                obj.z = Math.round(dragHit.z);
+                obj.x = snapEnabled ? Math.round(dragHit.x) : Number(dragHit.x.toFixed(2));
+                obj.z = snapEnabled ? Math.round(dragHit.z) : Number(dragHit.z.toFixed(2));
                 rebuildWorld();
             }
         }

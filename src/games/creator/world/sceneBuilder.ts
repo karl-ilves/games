@@ -41,6 +41,11 @@ export function buildStudioObjectMesh(obj: StudioObject, isSelected: boolean): T
         ? new THREE.MeshStandardMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.65, roughness: 0.1 })
         : makeMaterial(obj.color, obj.material);
 
+    if (obj.transparency && obj.transparency > 0 && mat instanceof THREE.MeshStandardMaterial) {
+        mat.transparent = true;
+        mat.opacity = Math.max(0.1, 1 - obj.transparency);
+    }
+
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(obj.x, obj.y, obj.z);
     mesh.rotation.y = (obj.rotY * Math.PI) / 180;

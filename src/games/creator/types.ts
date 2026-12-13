@@ -37,6 +37,7 @@ export interface StudioObject {
     color: string;
     material: MaterialKind;
     canCollide: boolean;
+    transparency?: number;
     behavior?: BehaviorKind;
     script?: string;
 }

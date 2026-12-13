@@ -12,6 +12,8 @@ export interface StudioUICallbacks {
     onChangeTitle: (title: string) => void;
     onTogglePlay: () => void;
     onPublish: () => void;
+    onUndo: () => void;
+    onToggleSnap: () => boolean;
 }
 
 export class StudioUI {
@@ -63,6 +65,11 @@ export class StudioUI {
         skySelect.addEventListener('change', () => cb.onChangeSky(skySelect.value as SkyPreset));
 
         this.playBtn = this.makeBtn('▶ Play', '#22c55e', '#052e16', cb.onTogglePlay);
+        const undoBtn = this.makeBtn('↩ Undo', '#334155', '#f8fafc', cb.onUndo);
+        const snapBtn = this.makeBtn('🧲 Snap: 1m', '#1e293b', '#38bdf8', () => {
+            const on = cb.onToggleSnap();
+            snapBtn.textContent = on ? '🧲 Snap: 1m' : '🧲 Snap: Off';
+        });
         const pubBtn = this.makeBtn('🚀 Publish', '#38bdf8', '#082f49', cb.onPublish);
 
         const camHint = document.createElement('span');
@@ -72,7 +79,7 @@ export class StudioUI {
         this.statusBadge = document.createElement('span');
         this.statusBadge.style.cssText = 'margin-left:auto;font-size:12px;font-weight:800;color:#4ade80;';
 
-        topBar.append(titleInput, tplSelect, skySelect, this.playBtn, pubBtn, camHint, this.statusBadge);
+        topBar.append(titleInput, tplSelect, skySelect, this.playBtn, undoBtn, snapBtn, pubBtn, camHint, this.statusBadge);
 
         const midRow = document.createElement('div');
         midRow.style.cssText = 'flex:1;display:flex;justify-content:space-between;align-items:stretch;padding:10px;overflow:hidden;';
@@ -202,15 +209,54 @@ export class StudioUI {
         behRow.appendChild(behSel);
         this.propsPanel.appendChild(behRow);
 
-        // Quick actions: Duplicate & Delete
+        // Transparency slider
+        const transRow = document.createElement('div');
+        transRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0;';
+        transRow.innerHTML = '<span style="font-size:10px;font-weight:800;color:#94a3b8;">Transparency</span>';
+        const transInp = document.createElement('input');
+        transInp.type = 'range';
+        transInp.min = '0';
+        transInp.max = '0.9';
+        transInp.step = '0.1';
+        transInp.value = String(s.transparency ?? 0);
+        transInp.style.cssText = 'flex:1;cursor:pointer;';
+        transInp.addEventListener('input', () => this.cb.onUpdateObject({ ...s, transparency: parseFloat(transInp.value) }));
+        transRow.appendChild(transInp);
+        this.propsPanel.appendChild(transRow);
+
+        // Quick actions: Script, Duplicate & Delete
         const actRow = document.createElement('div');
-        actRow.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
-        const dup = this.makeBtn('Duplicate', '#334155', '#f8fafc', this.cb.onDuplicateSelected);
-        dup.style.flex = '1';
+        actRow.style.cssText = 'display:flex;gap:4px;margin-top:8px;';
+        const scr = this.makeBtn('📜 Script', '#4338ca', '#e0e7ff', () => this.openScriptModal(s));
+        const dup = this.makeBtn('Copy', '#334155', '#f8fafc', this.cb.onDuplicateSelected);
         const del = this.makeBtn('Delete', '#991b1b', '#fecaca', this.cb.onDeleteSelected);
+        scr.style.flex = '1';
+        dup.style.flex = '1';
         del.style.flex = '1';
-        actRow.append(dup, del);
+        actRow.append(scr, dup, del);
         this.propsPanel.appendChild(actRow);
+    }
+
+    private openScriptModal(obj: StudioObject): void {
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(2,6,23,0.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+        const card = document.createElement('div');
+        card.style.cssText = 'width:100%;max-width:480px;background:#0f172a;border:2px solid #6366f1;border-radius:14px;padding:16px;color:#f8fafc;';
+        card.innerHTML = `<h3 style="margin:0 0 8px;color:#818cf8;">📜 Script: ${obj.name}</h3><p style="margin:0 0 8px;font-size:12px;color:#94a3b8;">Write custom JS/Lua-style logic for this part:</p>`;
+        const ta = document.createElement('textarea');
+        ta.value = obj.script || '// Example:\n// part.onTouch = () => giveCoins(10);\n';
+        ta.style.cssText = 'width:100%;height:150px;background:#020617;color:#4ade80;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:12px;';
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;margin-top:10px;';
+        const cancel = this.makeBtn('Cancel', '#334155', '#f8fafc', () => modal.remove());
+        const save = this.makeBtn('Save Script', '#22c55e', '#052e16', () => {
+            this.cb.onUpdateObject({ ...obj, script: ta.value });
+            modal.remove();
+        });
+        btns.append(cancel, save);
+        card.append(ta, btns);
+        modal.appendChild(card);
+        document.body.appendChild(modal);
     }
 
     private addButtonRow(label: string, buttons: [string, () => void][]): void {
