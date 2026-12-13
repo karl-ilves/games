@@ -26,7 +26,7 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
             new THREE.BoxGeometry(0.32, 0.32, 0.32),
             new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
         );
-        teamSquare.position.set(0, 2.25, 0);
+        teamSquare.position.set(0, 3.6, 0);
         teamSquare.visible = false;
         mesh.add(teamSquare);
         mesh.userData.teamSquare = teamSquare;

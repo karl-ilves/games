@@ -136,11 +136,10 @@ export class MatchPodium {
         canvas.height = 110;
         const ctx = canvas.getContext('2d')!;
         ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.roundRect(8, 8, 304, 94, 16);
-        ctx.fill();
+        ctx.fillRect(8, 8, 304, 94);
         ctx.strokeStyle = rank === '1ST' ? '#facc15' : rank === '2ND' ? '#cbd5e1' : '#d97706';
         ctx.lineWidth = 4;
-        ctx.stroke();
+        ctx.strokeRect(8, 8, 304, 94);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 26px sans-serif';
