@@ -413,11 +413,11 @@ export function startGunGame(): () => void {
             }
         }
         const myBase = state.localTeam === 'blue' ? blueBase : redBase;
-        playerPos.set(myBase.x, 0, myBase.z);
+        playerPos.set(myBase.x * 0.85, 0, myBase.z * 0.85);
         for (const b of bots) {
             if (!b.enabled) continue;
             const bBase = b.state.team === 'blue' ? blueBase : redBase;
-            b.state.position.set(bBase.x + (Math.random() - 0.5) * 3, 0, bBase.z + (Math.random() - 0.5) * 3);
+            b.state.position.set(bBase.x * 0.85 + (Math.random() - 0.5) * 3, 0, bBase.z * 0.85 + (Math.random() - 0.5) * 3);
             b.state.hp = b.state.maxHp;
             b.state.alive = true;
             b.state.dying = false;
