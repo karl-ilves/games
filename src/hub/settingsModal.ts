@@ -224,11 +224,18 @@ export function initSettingsModal(): void {
             }
             if (supabase) {
                 try {
-                    await Promise.race([
+                    const res: any = await Promise.race([
                         supabase.from('profiles').update({ password: newPw }).ilike('username', user.username),
-                        new Promise((r) => setTimeout(r, 2500)),
+                        new Promise((r) => setTimeout(() => r({ error: { message: 'Database timeout' } }), 4000)),
                     ]);
-                } catch { /* ignore */ }
+                    if (res?.error) {
+                        showStatus(`DB save failed: ${res.error.message}`, true);
+                        return;
+                    }
+                } catch (e: any) {
+                    showStatus(`DB save error: ${e?.message || 'Unknown error'}`, true);
+                    return;
+                }
             }
 
             // Send security alert to both Forgot Password email and 2FA email (deduplicated)
