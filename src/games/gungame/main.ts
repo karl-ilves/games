@@ -856,9 +856,6 @@ export function startGunGame(): () => void {
                     duelPhase = 'fight';
                     duelTimer = 90;
                     duelHud.hideLoadout();
-                    if (!input.isMobile) {
-                        Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {});
-                    }
                 }
             } else if (duelPhase === 'fight') {
                 duelHud.showTopBar(duelYourScore, duelEnemyScore, Math.max(0, duelTimer));
