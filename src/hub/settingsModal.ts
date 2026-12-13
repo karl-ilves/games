@@ -212,13 +212,12 @@ export function initSettingsModal(): void {
         if (supabase) {
             try {
                 const { error: updateErr } = await supabase.auth.updateUser({ password: newPw });
-                if (updateErr) {
+                if (updateErr && !String(updateErr.message || '').toLowerCase().includes('session missing')) {
                     showStatus(`Password update failed: ${updateErr.message}`, true);
                     return;
                 }
-            } catch (e: any) {
-                showStatus(`Password update failed: ${e?.message || 'Unknown error'}`, true);
-                return;
+            } catch {
+                // Fallback to playerCredentialsService below
             }
         }
         await playerCredentialsService.savePassword(user.username, newPw);
