@@ -4,9 +4,9 @@ export const MAX_SERVER_PLAYERS = 20;
 export const MATCH_DURATION_SEC = 300; // 5 minutit
 
 export const MAP_CATALOG: MapDef[] = [
-    { id: 'neon_arena', name: '1. Neoon Küberareen', description: 'Klassikaline neoon-küber areen', color: '#38bdf8' },
-    { id: 'desert_base', name: '2. Kõrbe Baas', description: 'Liivakarva taktikaline baas', color: '#f59e0b' },
-    { id: 'night_lab', name: '3. Öine Labor', description: 'Tume lilla-tsüaan küberlabor', color: '#a855f7' },
+    { id: 'neon_arena', name: '1. Neon Cyber Arena', description: 'Symmetrical cyber monolith & flank shields', color: '#38bdf8' },
+    { id: 'desert_base', name: '2. Desert Military Base', description: 'Shipping containers, watchtowers & crates', color: '#f59e0b' },
+    { id: 'night_lab', name: '3. Night Cyber Lab', description: 'Reactor pods, lab rooms & server racks', color: '#a855f7' },
 ];
 
 export const GAME_MODE_CATALOG: { id: 'ffa' | 'team' | 'random'; name: string; color: string }[] = [
