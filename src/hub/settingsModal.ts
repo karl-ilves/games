@@ -9,10 +9,19 @@ export function initSettingsModal(): void {
     const statusEl = document.getElementById('settings-status-msg');
 
     const twoFaBtn = document.getElementById('btn-settings-2fa') as HTMLButtonElement | null;
+    const twoFaBox = document.getElementById('settings-2fa-setup-box') as HTMLDivElement | null;
+    const twoFaEmailInp = document.getElementById('settings-2fa-email') as HTMLInputElement | null;
+    const twoFaSendBtn = document.getElementById('btn-settings-2fa-send') as HTMLButtonElement | null;
+    const twoFaCodeWrap = document.getElementById('settings-2fa-code-wrap') as HTMLDivElement | null;
+    const twoFaCodeInp = document.getElementById('settings-2fa-code') as HTMLInputElement | null;
+    const twoFaVerifyBtn = document.getElementById('btn-settings-2fa-verify') as HTMLButtonElement | null;
 
     if (!openBtn || !modal || !closeBtn || !nameInput || !saveBtn || !statusEl) return;
 
     const get2FaKey = (username: string) => `playard_2fa_enabled_${username.toLowerCase().trim()}`;
+    const get2FaEmailKey = (username: string) => `playard_2fa_email_${username.toLowerCase().trim()}`;
+    let pending2Fa: { code: string; email: string; expiresAt: number } | null = null;
+
     const refresh2FaBtn = () => {
         if (!twoFaBtn) return;
         const user = getCurrentUserProfile();
@@ -32,6 +41,8 @@ export function initSettingsModal(): void {
         const user = getCurrentUserProfile();
         nameInput.value = user?.displayName || '';
         statusEl.textContent = '';
+        if (twoFaBox) twoFaBox.style.display = 'none';
+        if (twoFaCodeWrap) twoFaCodeWrap.style.display = 'none';
         refresh2FaBtn();
         modal.style.display = 'flex';
     });
@@ -43,14 +54,65 @@ export function initSettingsModal(): void {
             return;
         }
         const key = get2FaKey(user.username);
-        const next = localStorage.getItem(key) !== 'true';
-        try {
-            localStorage.setItem(key, next ? 'true' : 'false');
-        } catch {
-            // ignore
+        const isEnabled = localStorage.getItem(key) === 'true';
+        if (isEnabled) {
+            localStorage.setItem(key, 'false');
+            if (twoFaBox) twoFaBox.style.display = 'none';
+            refresh2FaBtn();
+            showStatus('2-Step Verification disabled.', false);
+            return;
         }
+        if (twoFaBox) {
+            twoFaBox.style.display = twoFaBox.style.display === 'none' ? 'block' : 'none';
+            if (twoFaEmailInp && !twoFaEmailInp.value) {
+                twoFaEmailInp.value = user.email && !user.email.endsWith('@playard.com') ? user.email : '';
+            }
+        }
+    });
+
+    twoFaSendBtn?.addEventListener('click', async () => {
+        const user = getCurrentUserProfile();
+        if (!user || !twoFaEmailInp) return;
+        const email = twoFaEmailInp.value.trim().toLowerCase();
+        if (!email || !email.includes('@') || !email.includes('.')) {
+            showStatus('Please enter a valid Gmail address.', true);
+            return;
+        }
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        pending2Fa = { code, email, expiresAt: Date.now() + 5 * 60 * 1000 };
+        showStatus('Sending 6-digit code...', false);
+        try {
+            const res = await fetch(
+                `/api/send_forgot?to=${encodeURIComponent(email)}&type=2fa_setup&code=${encodeURIComponent(code)}&user=${encodeURIComponent(user.username)}`,
+            );
+            if (!res.ok) throw new Error('s.2 error');
+            if (twoFaCodeWrap) twoFaCodeWrap.style.display = 'block';
+            showStatus(`Code sent to ${email}! Check your inbox.`, false);
+        } catch {
+            showStatus('Could not send code via s.2.', true);
+        }
+    });
+
+    twoFaVerifyBtn?.addEventListener('click', () => {
+        const user = getCurrentUserProfile();
+        if (!user || !twoFaCodeInp || !pending2Fa) return;
+        const entered = twoFaCodeInp.value.trim();
+        if (Date.now() > pending2Fa.expiresAt) {
+            showStatus('Code expired. Please send a new code.', true);
+            return;
+        }
+        if (entered !== pending2Fa.code) {
+            showStatus('Incorrect 6-digit code!', true);
+            return;
+        }
+        localStorage.setItem(get2FaKey(user.username), 'true');
+        localStorage.setItem(get2FaEmailKey(user.username), pending2Fa.email);
+        pending2Fa = null;
+        if (twoFaBox) twoFaBox.style.display = 'none';
+        if (twoFaCodeWrap) twoFaCodeWrap.style.display = 'none';
+        if (twoFaCodeInp) twoFaCodeInp.value = '';
         refresh2FaBtn();
-        showStatus(next ? '2-Step Verification enabled!' : '2-Step Verification disabled.', false);
+        showStatus('2-Step Verification enabled!', false);
     });
 
     closeBtn.addEventListener('click', () => {

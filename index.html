@@ -1043,6 +1043,14 @@
             <div style="font-size: 0.88rem; font-weight: 800; color: #cbd5e1; margin-bottom: 6px;">🔐 2-Step Verification</div>
             <p style="margin: 0 0 10px; font-size: 0.8rem; color: #94a3b8; line-height: 1.4;">When enabled, logging in to your account will require a 6-digit verification code sent to your Gmail.</p>
             <button id="btn-settings-2fa" style="width: 100%; padding: 10px 14px; background: #1e293b; color: #94a3b8; font-weight: 800; border: 1.5px solid #475569; border-radius: 8px; cursor: pointer; font-size: 0.9rem;">2-Step Verification: OFF</button>
+            <div id="settings-2fa-setup-box" style="display: none; margin-top: 10px; padding: 10px; background: #101720; border: 1px solid #334155; border-radius: 10px;">
+                <input id="settings-2fa-email" type="email" placeholder="Enter your Gmail..." style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.88rem; margin-bottom: 8px;">
+                <button id="btn-settings-2fa-send" style="width: 100%; padding: 8px 12px; background: #38bdf8; color: #05080f; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem;">Send 6-Digit Code</button>
+                <div id="settings-2fa-code-wrap" style="display: none; margin-top: 8px;">
+                    <input id="settings-2fa-code" type="text" maxlength="6" placeholder="Enter 6-digit code..." style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.95rem; text-align: center; letter-spacing: 4px; font-weight: 800; margin-bottom: 8px;">
+                    <button id="btn-settings-2fa-verify" style="width: 100%; padding: 8px 12px; background: #22c55e; color: #052e16; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem;">Verify & Enable</button>
+                </div>
+            </div>
             <div id="settings-status-msg" style="margin-top: 10px; font-size: 0.85rem; min-height: 18px; font-weight: 600;"></div>
         </div>
     </div>
