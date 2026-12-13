@@ -679,6 +679,10 @@ export function startGunGame(): () => void {
                     if (bot.state.hp <= 0) {
                         killBot(bot);
                         if (shooter) shooter.state.kills += 1;
+                        if (playerDead && spectateTargetId === bot.state.id && shooter) {
+                            spectateTargetId = shooter.state.id;
+                            deathOverlay.show(shooter.state.name);
+                        }
                         addKillFeed(`${shooter?.state.name ?? 'NPC'} -> ${bot.state.name}`);
                     }
                     return;
