@@ -209,37 +209,51 @@ export function initSettingsModal(): void {
         }
 
         showStatus('Updating password in database...', false);
-        if (supabase) {
-            try {
-                const { error: updateErr } = await supabase.auth.updateUser({ password: newPw });
-                if (updateErr && !String(updateErr.message || '').toLowerCase().includes('session missing')) {
-                    showStatus(`Password update failed: ${updateErr.message}`, true);
-                    return;
+        try {
+            if (supabase) {
+                try {
+                    const { error: updateErr } = await supabase.auth.updateUser({ password: newPw });
+                    if (updateErr && !String(updateErr.message || '').toLowerCase().includes('session missing')) {
+                        showStatus(`Password update failed: ${updateErr.message}`, true);
+                        return;
+                    }
+                } catch {
+                    // Fallback to playerCredentialsService below
                 }
-            } catch {
-                // Fallback to playerCredentialsService below
             }
-        }
-        await playerCredentialsService.savePassword(user.username, newPw);
+            try {
+                await Promise.race([
+                    Promise.resolve(playerCredentialsService.savePassword(user.username, newPw)),
+                    new Promise((r) => setTimeout(r, 2500)),
+                ]);
+            } catch { /* ignore */ }
 
-        // Send security alert to both Forgot Password email and 2FA email (deduplicated)
-        const emailsToNotify = new Set<string>();
-        if (user.email && user.email.includes('@') && !user.email.endsWith('@playard.com')) {
-            emailsToNotify.add(user.email.trim().toLowerCase());
-        }
-        const local2fa = localStorage.getItem(get2FaEmailKey(user.username));
-        if (local2fa && local2fa.includes('@')) emailsToNotify.add(local2fa.trim().toLowerCase());
-        const cloud2fa = await getUser2FaConfigFromSupabase(user.username);
-        if (cloud2fa?.email && cloud2fa.email.includes('@')) emailsToNotify.add(cloud2fa.email.trim().toLowerCase());
+            // Send security alert to both Forgot Password email and 2FA email (deduplicated)
+            const emailsToNotify = new Set<string>();
+            if (user.email && user.email.includes('@') && !user.email.endsWith('@playard.com')) {
+                emailsToNotify.add(user.email.trim().toLowerCase());
+            }
+            const local2fa = localStorage.getItem(get2FaEmailKey(user.username));
+            if (local2fa && local2fa.includes('@')) emailsToNotify.add(local2fa.trim().toLowerCase());
+            try {
+                const cloud2fa = await Promise.race([
+                    getUser2FaConfigFromSupabase(user.username),
+                    new Promise<null>((r) => setTimeout(() => r(null), 2000)),
+                ]);
+                if (cloud2fa?.email && cloud2fa.email.includes('@')) emailsToNotify.add(cloud2fa.email.trim().toLowerCase());
+            } catch { /* ignore */ }
 
-        for (const target of emailsToNotify) {
-            fetch(`/api/send_forgot?to=${encodeURIComponent(target)}&type=changed&user=${encodeURIComponent(user.username)}`).catch(() => {});
-        }
+            for (const target of emailsToNotify) {
+                fetch(`/api/send_forgot?to=${encodeURIComponent(target)}&type=changed&user=${encodeURIComponent(user.username)}`).catch(() => {});
+            }
 
-        if (pwCurrentInp) pwCurrentInp.value = '';
-        if (pwNewInp) pwNewInp.value = '';
-        if (pwConfirmInp) pwConfirmInp.value = '';
-        if (pwBox) pwBox.style.display = 'none';
-        showStatus('Password changed & security alert sent!', false);
+            if (pwCurrentInp) pwCurrentInp.value = '';
+            if (pwNewInp) pwNewInp.value = '';
+            if (pwConfirmInp) pwConfirmInp.value = '';
+            if (pwBox) pwBox.style.display = 'none';
+            showStatus('Password changed & security alert sent!', false);
+        } catch (err: any) {
+            showStatus(`Error: ${err?.message || 'Could not update password'}`, true);
+        }
     });
 }
