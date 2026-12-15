@@ -38,6 +38,8 @@
 - **Playard Cluster Servers**:
   - **s.1** (Server 1 / Master): `192.168.1.10` (RPi 3B — Nginx, Tunnel, Deploy, Thermal Guard `playard-thermal-guard.service`).
   - **s.2** (Server 2 / Worker Node): `192.168.1.6` (RPi 3B — SSH Mesh, Team Partner).
+- **Home Speaker, Radio & Songs Control (`http://192.168.1.10/`)**:
+  - Served from `/var/www/html/index.html` on `s.1` (*KÕLARI, RAADIO & LAULUDE JUHTIMINE · Server 1*), open to the home network (`192.168.1.0/24`) for controlling the home speaker, radio, and songs via `/speaker-api`.
 - **Home Tablet & Speaker Control (`http://192.168.1.10/p/`)**:
   - Belongs to Playard: the home tablet Playard control and home speaker control system.
   - **Access Restriction (DO NOT CHANGE)**: Open ONLY to `s.1` and the home tablet. AI **MUST NOT** modify what/who this page is exposed/open to (access rules, IP allowlists, firewall, or exposure settings).
