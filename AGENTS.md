@@ -31,13 +31,20 @@
 ## 6. Logged-In Profile Sync Across All Games (Mandatory)
 - Every game MUST read the logged-in user profile from `localStorage.getItem('playard_current_user_profile')` (with fallback to `playard_current_user` / `playard_username`) so that username, avatar, and `role === 'owner'` / `Playard Owner` perks work identically on both PC and mobile.
 
-## 7. Production Server & Deployment (`playardgames.com`)
+## 7. Production Server & Playard Cluster (`playardgames.com`)
 - **Live Site**: `https://playardgames.com`
 - **Production Server**: `karl@192.168.1.9`
 - **Web Root**: `/var/www/prod/dist/`
+- **Playard Cluster Servers**:
+  - **s.1** (Server 1 / Master): `192.168.1.10` (RPi 3B — Nginx, Tunnel, Deploy, Thermal Guard `playard-thermal-guard.service`).
+  - **s.2** (Server 2 / Worker Node): `192.168.1.6` (RPi 3B — SSH Mesh, Team Partner).
+- **Home Tablet & Speaker Control (`http://192.168.1.10/p/`)**:
+  - Belongs to Playard: the home tablet Playard control and home speaker control system.
+  - **Access Restriction (DO NOT CHANGE)**: Open ONLY to `s.1` and the home tablet. AI **MUST NOT** modify what/who this page is exposed/open to (access rules, IP allowlists, firewall, or exposure settings).
+  - **Code/UI Changes Allowed**: AI **MAY** make code/feature modifications inside the `/p/` page itself when requested.
 - **Deploy Workflow**:
   1. Run `npm run build` to generate `dist/`.
   2. Commit & push to GitHub (`git add . && git commit -m "..." && git push`).
   3. Upload the updated `dist/` files (HTML + hashed JS assets) to `karl@192.168.1.9:/var/www/prod/dist/` via `scp` or `tar` over `ssh`.
-- **Note**: `http://192.168.1.10/p/` is a separate local speaker/control page outside this repository.
+
 
