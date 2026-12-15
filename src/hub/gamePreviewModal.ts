@@ -36,16 +36,6 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
         badgeColor: '#ffd700',
         creatorName: 'Playard Games'
     },
-    racing: {
-        id: 'racing',
-        title: '🏎️ Racing Simulator',
-        description: 'Race sports cars and motorcycles on the circuit, earn Playbux, and unlock new supercars!',
-        url: './games/racing/index.html',
-        icon: '🏎️',
-        badgeText: 'Circuit Racing',
-        badgeColor: '#ffd32a',
-        creatorName: 'Playard Games'
-    },
     flight: {
         id: 'flight',
         title: '✈️ 3D Flight Simulator',

@@ -72,11 +72,7 @@ export function renderRecentlyPlayed() {
         let badgeText = game.badgeText || 'Playard';
 
         if (!isEt) {
-            if (game.id === 'racing') {
-                gameTitle = '🏎️ Racing Simulator';
-                gameDesc = 'Race high-speed sports cars and motorcycles on challenging circuits against opponents.';
-                badgeText = 'Circuit Racing';
-            } else if (game.id === 'cooking') {
+            if (game.id === 'cooking') {
                 gameTitle = '🍳 3D Master Chef';
                 gameDesc = 'Cook burgers, pizzas, and pasta dishes as master chef, satisfy customer orders, and earn Yards!';
                 badgeText = '💎 +20Y to +40Y';
@@ -122,11 +118,7 @@ export function renderRecentlyPlayed() {
                 badgeText = '👥 20 PLAYERS';
             }
         } else {
-            if (game.id === 'racing') {
-                gameTitle = '🏎️ Racing Simulator';
-                gameDesc = 'Race high-speed sports cars and motorcycles on challenging circuits against opponents.';
-                badgeText = 'Circuit Racing';
-            } else if (game.id === 'cooking') {
+            if (game.id === 'cooking') {
                 gameTitle = '🍳 3D Master Chef';
                 gameDesc = 'Cook burgers, pizzas, and pasta dishes as master chef, satisfy customer orders, and earn Yards!';
                 badgeText = '💎 +20Y to +40Y';
@@ -243,15 +235,6 @@ export function setupGameCardTracking() {
             icon: '👑',
             badgeText: '🏆 50 Stages Obby',
             badgeColor: '#ffd700'
-        },
-        './games/racing/index.html': {
-            id: 'racing',
-            title: '🏎️ Racing Simulator',
-            description: 'Race high-speed sports cars and motorcycles on challenging circuits against opponents.',
-            url: './games/racing/index.html',
-            icon: '🏎️',
-            badgeText: 'Circuit Racing',
-            badgeColor: '#00f2fe'
         },
         './games/cooking/index.html': {
             id: 'cooking',

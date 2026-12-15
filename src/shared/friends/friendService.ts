@@ -581,9 +581,7 @@ export class FriendService {
         const path = window.location.pathname.toLowerCase();
         let gameInfo: { id: string; title: string; url: string } | null = null;
 
-        if (path.includes('/games/racing/')) {
-            gameInfo = { id: 'racing', title: '🏎️ Racing Simulator', url: '/games/racing/index.html' };
-        } else if (path.includes('/games/flight/')) {
+        if (path.includes('/games/flight/')) {
             gameInfo = { id: 'flight', title: '✈️ 3D Flight Simulator', url: '/games/flight/index.html' };
         } else if (path.includes('/games/mmp1/')) {
             gameInfo = { id: 'mmp1', title: '⚔️ MMP1: Multi-Map Battle Arena', url: '/games/mmp1/index.html' };
