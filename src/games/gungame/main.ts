@@ -435,7 +435,7 @@ export function startGunGame(): () => void {
             state.playerWeaponIndex = wIdx;
             state.selectedStartWeaponIndex = wIdx;
             state.ammoInMag = WEAPON_CATALOG[wIdx].magSize;
-            state.selectedUtilityId = uId;
+            (state as any).selectedUtilityId = uId;
             refreshWeaponModel();
             refreshUtilityModel();
             if (!input.isMobile) {
@@ -564,11 +564,11 @@ export function startGunGame(): () => void {
                     } else {
                         const mEntries = Object.entries(state.modeVotes) as [typeof state.activeGameMode, number][];
                         mEntries.sort((a, b) => b[1] - a[1]);
-                        let chosenMode = mEntries[0]?.[0] ?? 'ffa';
+                        let chosenMode: string = mEntries[0]?.[0] ?? 'ffa';
                         if (chosenMode === 'random') {
                             chosenMode = curCycle % 2 === 0 ? 'ffa' : 'team';
                         }
-                        state.activeGameMode = chosenMode;
+                        state.activeGameMode = chosenMode as typeof state.activeGameMode;
                     }
                     state.localTeam = multiplayer.localId.charCodeAt(multiplayer.localId.length - 1) % 2 === 0 ? 'blue' : 'red';
                     state.npcCount = state.activeGameMode === 'team'
@@ -829,13 +829,13 @@ export function startGunGame(): () => void {
 
         if (podium.active) {
             arena.group.visible = false;
-            hub.visible = false;
+            (hub as any).visible = false;
             viewWeapon.visible = false;
             viewUtility.visible = false;
             const stillShowing = podium.update(dt, camera);
             if (!stillShowing) {
                 arena.group.visible = true;
-                hub.visible = true;
+                (hub as any).visible = true;
                 if (state.mode === 'arena') returnToHub();
             }
         } else if (playerDead) {

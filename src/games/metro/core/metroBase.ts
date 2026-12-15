@@ -13,6 +13,7 @@ const _moveDir = new THREE.Vector3();
 const _upAxis = new THREE.Vector3(0, 1, 0);
 
 export class MetroBase {
+    [key: string]: any;
     private container: HTMLElement;
     private scene: THREE.Scene;
     private camera: THREE.PerspectiveCamera;

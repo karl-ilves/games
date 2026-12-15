@@ -57,15 +57,22 @@ export interface ShopItem {
 
 export interface ClueItem {
     id: string;
-    nameEt: string;
-    nameEn: string;
-    descEt: string;
-    descEn: string;
-    secretEt: string;
-    secretEn: string;
-    type: 'document' | 'photo' | 'cassette' | 'disk' | 'newspaper' | 'blueprint' | 'keycard';
-    discoveredInCarriage: number;
-    hintEt: string;
-    hintEn: string;
-    unlocked: boolean;
+    nameEt?: string;
+    nameEn?: string;
+    titleEt?: string;
+    titleEn?: string;
+    textEt?: string;
+    textEn?: string;
+    placement?: string;
+    descEt?: string;
+    descEn?: string;
+    secretEt?: string;
+    secretEn?: string;
+    type: 'document' | 'photo' | 'cassette' | 'disk' | 'newspaper' | 'blueprint' | 'keycard' | 'ticket' | 'map' | 'note' | 'plate' | 'list' | 'watch';
+    icon?: string;
+    discoveredInCarriage?: number;
+    carIndex?: number;
+    hintEt?: string;
+    hintEn?: string;
+    unlocked?: boolean;
 }

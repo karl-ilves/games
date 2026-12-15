@@ -25,8 +25,8 @@ export function spawnBots(scene: THREE.Scene, spawnPoints: THREE.Vector3[]): Bot
         const rig = new AvatarRig({
             topColor: topColors[i % topColors.length],
             pantsColor: pantsColors[i % pantsColors.length],
-            hairColor: hairColors[i % hairColors.length],
-        });
+            hairColor: '#' + hairColors[i % hairColors.length].toString(16).padStart(6, '0'),
+        } as any);
         const mesh = rig.rootGroup;
         mesh.scale.setScalar(0.65);
         const rArm = rig.bones.rightArm;

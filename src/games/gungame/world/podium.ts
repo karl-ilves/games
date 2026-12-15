@@ -64,7 +64,7 @@ export class MatchPodium {
             tower.position.set(slot.x, slot.h / 2 + 0.2, 0);
             this.group.add(tower);
 
-            const rig = new AvatarRig(entry.avatarConfig);
+            const rig = new AvatarRig(entry.avatarConfig as any);
             rig.rootGroup.position.set(slot.x, slot.h + 0.2, 0);
             this.group.add(rig.rootGroup);
             this.rigs.push({ rig, danceType: slot.dance, baseY: slot.h + 0.2 });

@@ -1,4 +1,4 @@
-import { MaterialKind, PartKind, SkyPreset, StudioObject, TemplateId } from '../types';
+import { MaterialKind, PartKind, SkyPreset, StudioObject, TemplateId } from './types';
 
 export const TOOLBOX_ITEMS: { kind: PartKind; label: string; icon: string; defaultColor: string; w: number; h: number; d: number }[] = [
     { kind: 'box', label: 'Part (Box)', icon: '🧱', defaultColor: '#64748b', w: 4, h: 1, d: 4 },
