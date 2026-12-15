@@ -56,15 +56,6 @@ export const GAME_SERVER_RULES: Record<string, GameServerRule> = {
         icon: '🚗',
         ruleDescription: 'Max 5 players / server'
     },
-    racing: {
-        gameId: 'racing',
-        gameTitle: '3D Racing Simulator',
-        gameUrl: '/games/racing/index.html',
-        maxPlayers: 5,
-        category: 'racing',
-        icon: '🏎️',
-        ruleDescription: 'Max 5 players / server'
-    },
     snake: {
         gameId: 'snake',
         gameTitle: '3D Snake',

@@ -25,12 +25,6 @@ export function setupAdRewardModal() {
 
     const AD_SLIDES = [
         {
-            icon: '🏎️',
-            title: '3D City Car & Racing Simulator',
-            subtitle: 'Race through the streets, tune supercars, and pull off stunts!',
-            pill: '🚗 3D Physics · ⚡ Nitro Boost · 🌃 Night City'
-        },
-        {
             icon: '⚔️',
             title: 'MMP1 Multi-Map Battle Arena',
             subtitle: 'Battle other players and unlock legendary crates!',
