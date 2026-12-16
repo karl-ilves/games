@@ -99,7 +99,6 @@ export const estToEngDict: Record<string, string> = {
     "Tagasi Redigeerima": "Back to Edit",
     "Mängi Uuesti": "Play Again",
     "Istu autosse ja sõida": "Enter vehicle and drive",
-    "Kutsed": "Requests",
     "Kutsu": "Invite",
     "Kinnitatud": "Confirmed",
     "Vajab kinnitamist": "Needs Confirmation"

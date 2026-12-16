@@ -20,6 +20,8 @@ export class AvatarViewer {
     private rotationY = 0;
     private targetRotationY = 0;
     private targetCenter = new THREE.Vector3(0, 1.6, 0);
+    private targetZoom: number;
+    private currentZoom: number;
 
     constructor(container: HTMLElement, config?: AvatarConfig, isMini: boolean = false) {
         this.container = container;

@@ -405,7 +405,7 @@ function getOrCreateTooltip(): HTMLElement {
 
 function renderSingleChartSvg(
     points: ChartDayPoint[],
-    chartType: 'accounts' | 'games',
+    chartType: 'accounts' | 'games' | 'emails',
     primaryColor: string,
     accentGrad: string
 ): string {
