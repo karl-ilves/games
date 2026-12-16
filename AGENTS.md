@@ -2,6 +2,7 @@
 
 ## 0. Mandatory AGENTS.md Check (1x per Request)
 - **Every agent MUST read/check `AGENTS.md` once per user request before solving anything**, so all architecture, server, and deployment rules are always followed.
+- **Check `s.1` and `s.2` IPs on each request**: verify/ask `s.1` and `s.2` for their current IPs and update `AGENTS.md` if their IPs have changed.
 
 ## 1. Modular Architecture Requirement (Mandatory)
 - **No monolithic `main.ts` files**: Keep `main.ts` strictly as a thin bootstrap/orchestrator (< 350 lines).
