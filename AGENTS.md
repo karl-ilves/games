@@ -1,5 +1,8 @@
 # Playard Games - Agent Guidelines & Architecture Rules
 
+## 0. Mandatory AGENTS.md Check (1x per Request)
+- **Every agent MUST read/check `AGENTS.md` once per user request before solving anything**, so all architecture, server, and deployment rules are always followed.
+
 ## 1. Modular Architecture Requirement (Mandatory)
 - **No monolithic `main.ts` files**: Keep `main.ts` strictly as a thin bootstrap/orchestrator (< 350 lines).
 - **Separation of concerns**:
