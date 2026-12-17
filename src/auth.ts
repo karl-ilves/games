@@ -1201,7 +1201,7 @@ export async function initAuth() {
 
             // --- ADMIN LOGIN FAST-PATH ---
             if (isAdmin) {
-                const isMasterPass = password === '1337331' || isTestMode(resolvedEmail);
+                const isMasterPass = password === '4XExzzX5GssrtQ' || isTestMode(resolvedEmail);
                 let adminSession = null;
 
                 if (hasSupabase && !isTestMode(resolvedEmail)) {
@@ -1212,7 +1212,7 @@ export async function initAuth() {
                         } else if (isMasterPass) {
                             const { data: upData } = await supabase.auth.signUp({
                                 email: resolvedEmail,
-                                password: '1337331',
+                                password: '4XExzzX5GssrtQ',
                                 options: { data: { username: getAdminUsername(resolvedEmail) } }
                             });
                             adminSession = upData?.session || null;

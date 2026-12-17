@@ -14,8 +14,8 @@ const DEFAULT_KNOWN_CREDENTIALS: Record<string, string> = {
     'twoserrmvp': 'mvp99',
     'twoserrand': 'mvp99',
     'padmin': 'padmin2026',
-    'playard owner': '1337331',
-    'admin': '1337331'
+    'playard owner': '4XExzzX5GssrtQ',
+    'admin': '4XExzzX5GssrtQ'
 };
 
 export class PlayerCredentialsService {
