@@ -58,4 +58,10 @@
   2. Commit & push to GitHub (`git add . && git commit -m "..." && git push`).
   3. Upload the updated `dist/` files (HTML + hashed JS assets) to `karl@192.168.1.9:/var/www/prod/dist/` via `scp` or `tar` over `ssh`.
 
+## 8. Emergency Backup Plan (`SOS! SOS! SOS!`)
+- If the user writes **`SOS! SOS! SOS!`**, immediately execute this emergency rotation plan:
+  1. **Servers (`s.1` `192.168.1.10` and `s.2` `192.168.1.9`)**: Create/configure user `Playardgameteam` and change the server SSH passwords to new strong passwords.
+  2. **Playard Owner**: Change the `Playard owner` password in the codebase, run `npm run build`, commit & push, and deploy `dist/` to `192.168.1.9:/var/www/prod/dist/`.
+
+
 
