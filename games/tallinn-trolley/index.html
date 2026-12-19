@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tallinn Trolley</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; overflow: hidden; background: #0b1120; color: #f8fafc; user-select: none; }
+  #world { position: fixed; inset: 0; z-index: 0; }
+  .panel {
+    position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; padding: 20px;
+    background: rgba(11, 17, 32, 0.88); backdrop-filter: blur(8px); overflow-y: auto;
+  }
+  .panel[hidden] { display: none; }
+  h1 { margin: 0 0 4px; font-size: 28px; color: #38bdf8; }
+  .group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; max-width: 720px; }
+  button {
+    padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.3);
+    background: #1e293b; color: #f8fafc; cursor: pointer; font-weight: 600; font-size: 13px;
+  }
+  button.active { background: #0284c7; border-color: #38bdf8; }
+  button.go { background: #22c55e; color: #052e16; border-color: #4ade80; font-size: 15px; padding: 11px 22px; font-weight: 800; }
+  .keys { font-size: 12px; color: #94a3b8; text-align: center; max-width: 640px; margin: 4px 0; }
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: none; }
+  #hud button { pointer-events: auto; }
+  #next {
+    position: absolute; top: 14px; left: 14px; background: rgba(15,23,42,0.85);
+    padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.35);
+    display: flex; align-items: center; gap: 12px;
+  }
+  #lineBadge { background: #0284c7; padding: 4px 10px; border-radius: 8px; font-size: 18px; }
+  #score {
+    position: absolute; top: 14px; right: 14px; background: rgba(15,23,42,0.85);
+    padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.3); text-align: right;
+  }
+  .meter { width: 120px; height: 6px; background: #334155; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .meter i { display: block; height: 100%; background: #22c55e; width: 85%; }
+  #speed {
+    position: absolute; bottom: 18px; right: 18px; background: rgba(15,23,42,0.85);
+    padding: 12px 18px; border-radius: 14px; text-align: center; border: 1px solid rgba(56,189,248,0.3);
+  }
+  #kmh { font-size: 28px; display: block; }
+  #power { font-size: 11px; color: #38bdf8; font-style: normal; font-weight: 700; }
+  #actions { position: absolute; bottom: 18px; left: 18px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 420px; }
+  #actions kbd { background: #0f172a; padding: 2px 5px; border-radius: 4px; margin-right: 4px; font-size: 11px; }
+  #message {
+    position: absolute; top: 82px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.9); padding: 6px 14px; border-radius: 999px; font-size: 13px; color: #facc15;
+  }
+  #tools { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  #pedals { position: absolute; bottom: 90px; right: 18px; display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<div id="world"></div>
+
+<section id="hud">
+  <div id="next">
+    <b id="lineBadge">81</b>
+    <div><small style="color:#94a3b8;display:block;font-size:11px;">Next stop</small><strong id="stop">-</strong></div>
+    <div style="font-size:12px;color:#38bdf8;"><span id="far">0 m</span> · Curb <span id="gap">0.0 m</span></div>
+  </div>
+  <div id="tools">
+    <button data-tool="pause">Pause</button>
+    <button data-tool="leave" style="background:#991b1b;">Exit</button>
+  </div>
+  <div id="score">
+    <strong id="points">100</strong> pts
+    <div style="font-size:12px;color:#94a3b8;"><span id="aboard">12</span> passengers</div>
+    <div class="meter"><i id="mood"></i></div>
+  </div>
+  <div id="message"></div>
+  <div id="speed"><strong id="kmh">0</strong><span style="font-size:11px;color:#94a3b8;">km/h</span><br><em id="power">WIRE</em></div>
+  <div id="pedals">
+    <button data-hold="brake" style="background:#b91c1c;">Brake</button>
+    <button data-hold="gas" style="background:#15803d;">Gas</button>
+  </div>
+  <div id="actions">
+    <button data-do="doors"><kbd>E</kbd>Doors</button>
+    <button data-do="poles"><kbd>P</kbd>Poles</button>
+    <button data-do="gear"><kbd>T</kbd>Reverse</button>
+    <button data-do="camera"><kbd>C</kbd>Camera</button>
+    <button data-do="wiper"><kbd>V</kbd>Wipers</button>
+    <button data-do="horn"><kbd>H</kbd>Horn</button>
+  </div>
+</section>
+
+<section id="title" class="panel">
+  <h1>Tallinn Trolley</h1>
+  <div id="lines" class="group">
+    <button data-line="81" class="active">81 Kaubamaja - Mustamae</button>
+    <button data-line="85">85 Balti jaam - Mustamae</button>
+    <button data-line="84">84 Balti jaam - Keskuse</button>
+    <button data-line="83">83 Kaubamaja - Mustamae</button>
+    <button data-line="72">72 Kopli - Mustamae</button>
+  </div>
+  <div class="group">
+    <span id="route" style="color:#38bdf8;font-weight:700;">Kaubamaja - Mustamae</span>
+    <button id="turn">Reverse Route</button>
+  </div>
+  <div class="group">
+    <button id="start" class="go">Start Driving</button>
+    <button id="demo">Watch Autopilot Demo</button>
+  </div>
+  <div class="group">
+    <span style="color:#94a3b8;font-size:13px;">Weather:</span>
+    <button data-sky="dry" class="active">Dry</button>
+    <button data-sky="rain">Rain</button>
+    <button data-sky="snow">Snow</button>
+    <button data-sky="slush">Slush</button>
+  </div>
+  <div class="group">
+    <span style="color:#94a3b8;font-size:13px;">Trolley:</span>
+    <button data-size="12" class="active">12 m</button>
+    <button data-size="18">18 m Articulated</button>
+    <button data-size="14">Skoda 14Tr</button>
+  </div>
+  <div class="group">
+    <span style="color:#94a3b8;font-size:13px;">Time:</span>
+    <button data-hour="day" class="active">Day</button>
+    <button data-hour="dusk">Dusk</button>
+    <button data-hour="night">Night</button>
+  </div>
+  <label style="font-size:13px;display:flex;align-items:center;gap:8px;">
+    <input type="checkbox" id="assist" checked> Steering Assist (keeps trolley centered in lane)
+  </label>
+  <p class="keys">A/D Steer · W Gas · S Brake · Space Handbrake · E Doors · P Poles · T Reverse · C Camera · H Horn · V Wipers · Esc Pause</p>
+  <p id="best" style="font-size:13px;color:#facc15;"></p>
+  <a href="/index.html" style="color:#94a3b8;font-size:13px;">Back to Playard Hub</a>
+</section>
+
+<section id="end" class="panel" hidden>
+  <h1 id="endTitle">Route Complete!</h1>
+  <p id="endText"></p>
+  <p id="record" style="color:#4ade80;font-weight:700;"></p>
+  <div class="group">
+    <button id="again" class="go">Drive Again</button>
+    <button id="quit">Back to Menu</button>
+  </div>
+</section>
+
+<script type="module" src="/src/games/tallinn-trolley/main.ts"></script>
+</body>
+</html>
