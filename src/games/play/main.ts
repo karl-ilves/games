@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { yardService } from '../../shared/yardService';
+import { friendService } from '../../shared/friends/friendService';
+
+friendService.autoTrackCurrentGame();
 import { getCurrentUserProfile, isPlayardOwner, formatOwnerNametag } from '../../auth';
 import { avatarService } from '../../shared/avatar/AvatarService';
 import { AvatarRig } from '../../shared/avatar/AvatarRig';

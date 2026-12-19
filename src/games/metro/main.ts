@@ -1,5 +1,8 @@
 import { MetroLoop } from './systems/metroLoop';
 import { metroAudio } from './audio';
+import { friendService } from '../../shared/friends/friendService';
+
+friendService.autoTrackCurrentGame();
 
 // Re-exports for test suites and external consumers
 export { GOLDEN_SHOP_ITEMS, CLUES_DATABASE } from './catalog';

@@ -324,12 +324,16 @@ function isRealAllowedPlayerIdent(ident: string, isTestEnv: boolean): boolean {
     return true;
 }
 
+const ACTIVE_PLAYER_WINDOW_MS = 120000;
+
+function isTimestampFresh(ts: number, now: number, windowMs: number = ACTIVE_PLAYER_WINDOW_MS): boolean {
+    if (!Number.isFinite(ts) || ts <= 0) return false;
+    return (now - ts < windowMs) && (ts - now < 600000);
+}
+
 function purgeFakeAndStaleLocalData() {
     if (isTestModeActive()) return;
     const now = Date.now();
-    const isOnHub = typeof window !== 'undefined' && !window.location.pathname.toLowerCase().includes('/games/');
-    const myProf = getCurrentUserProfile();
-    const myUser = myProf?.username?.trim().toLowerCase() || '';
 
     try {
         const keysToRemove: string[] = [];
@@ -337,7 +341,7 @@ function purgeFakeAndStaleLocalData() {
             const key = localStorage.key(i);
             if (key && key.startsWith('playard_active_game_')) {
                 const u = key.replace('playard_active_game_', '').trim().toLowerCase();
-                if (isTestDummyOrFakePlayer(u) || (isOnHub && u === myUser)) {
+                if (isTestDummyOrFakePlayer(u)) {
                     keysToRemove.push(key);
                     continue;
                 }
@@ -345,9 +349,9 @@ function purgeFakeAndStaleLocalData() {
                 if (raw) {
                     try {
                         const parsed = JSON.parse(raw);
-                        const ts = parsed?.timestamp || 0;
-                        // Active game heartbeat must be within the last 45 seconds
-                        if (!parsed || !parsed.url || (now - ts > 45000)) {
+                        const ts = Number(parsed?.timestamp) || 0;
+                        // Active game heartbeat must be within the last 120 seconds
+                        if (!parsed || !parsed.url || !isTimestampFresh(ts, now, ACTIVE_PLAYER_WINDOW_MS)) {
                             keysToRemove.push(key);
                         }
                     } catch (e) {
@@ -432,9 +436,12 @@ export function getGameStats(gameId: string): {
     }
 
     // Scan live active games (`playard_active_game_<username>`)
+    void isOnHub;
     const activePlayerNames: string[] = [];
+    const seenActiveUsers = new Set<string>();
+    let activeGuestCount = 0;
     const now = Date.now();
-    const activeWindowMs = isTestEnv ? 1800000 : 45000;
+    const activeWindowMs = isTestEnv ? 1800000 : ACTIVE_PLAYER_WINDOW_MS;
 
     try {
         for (let i = 0; i < localStorage.length; i++) {
@@ -442,21 +449,37 @@ export function getGameStats(gameId: string): {
             if (key && key.startsWith('playard_active_game_')) {
                 const username = key.replace('playard_active_game_', '').trim();
                 const lowerUser = username.toLowerCase();
-                if (!isRealAllowedPlayerIdent(lowerUser, isTestEnv)) continue;
-                // If the current user is on the Hub menu in real mode, they are not inside a game
-                if (!isTestEnv && isOnHub && lowerUser === me) continue;
+                if (!lowerUser) continue;
+                if (!isTestEnv && isTestDummyOrFakePlayer(lowerUser)) continue;
 
+                const isGuest = lowerUser.startsWith('guest_');
                 const valRaw = localStorage.getItem(key);
                 if (valRaw) {
                     const parsed = JSON.parse(valRaw);
                     if (parsed) {
                         const matchesId = (parsed.id || '').toLowerCase() === cleanId;
                         const matchesUrl = parsed.url && parsed.url.toLowerCase().includes(`/games/${cleanId}/`);
-                        if (matchesId || matchesUrl) {
-                            uniqueSet.add(lowerUser);
-                            const ts = parsed.timestamp || 0;
-                            if (now - ts < activeWindowMs) {
-                                activePlayerNames.push(isOwnerUser(username) ? formatOwnerNametag('Playard Owner', true) : formatOwnerNametag(username));
+                        let matchesQueryId = false;
+                        if (parsed.url && parsed.url.includes('?')) {
+                            try {
+                                const u = new URL(parsed.url, 'https://playardgames.com');
+                                const qId = (u.searchParams.get('id') || '').trim().toLowerCase();
+                                if (qId && qId === cleanId) matchesQueryId = true;
+                            } catch (e) {}
+                        }
+                        if (matchesId || matchesUrl || matchesQueryId) {
+                            if (!isGuest && isRealAllowedPlayerIdent(lowerUser, isTestEnv)) {
+                                uniqueSet.add(lowerUser);
+                            }
+                            const ts = Number(parsed.timestamp) || 0;
+                            if (isTimestampFresh(ts, now, activeWindowMs) && !seenActiveUsers.has(lowerUser)) {
+                                seenActiveUsers.add(lowerUser);
+                                if (isGuest) {
+                                    activeGuestCount++;
+                                    activePlayerNames.push(`Guest #${activeGuestCount}`);
+                                } else {
+                                    activePlayerNames.push(isOwnerUser(username) ? formatOwnerNametag('Playard Owner', true) : formatOwnerNametag(username));
+                                }
                             }
                         }
                     }
@@ -713,42 +736,60 @@ export async function fetchCloudGameStats() {
         try {
             const { data: activeRows } = await supabase
                 .from('user_created_games')
-                .select('creator_username, description, status')
+                .select('creator_username, description, status, updated_at, created_at')
                 .eq('category', 'player_active_game');
 
             if (Array.isArray(activeRows)) {
                 const now = Date.now();
-                const isOnHub = typeof window !== 'undefined' && !window.location.pathname.toLowerCase().includes('/games/');
-                const myProf = getCurrentUserProfile();
-                const myUser = myProf?.username?.trim().toLowerCase() || '';
+                const latestByUser = new Map<string, { ts: number; isPlaying: boolean; parsed: any }>();
 
-                activeRows.forEach(ag => {
+                for (const ag of activeRows) {
                     const pUser = (ag.creator_username || '').trim().toLowerCase();
                     if (!pUser || isTestDummyOrFakePlayer(pUser)) {
-                        localStorage.removeItem(`playard_active_game_${pUser}`);
-                        return;
+                        try { localStorage.removeItem(`playard_active_game_${pUser}`); } catch (e) {}
+                        continue;
                     }
-                    if (isOnHub && pUser === myUser) {
-                        localStorage.removeItem(`playard_active_game_${pUser}`);
-                        return;
-                    }
-                    if (ag.status !== 'playing') {
-                        localStorage.removeItem(`playard_active_game_${pUser}`);
-                        return;
-                    }
+
+                    let parsed: any = null;
                     try {
-                        const parsed = typeof ag.description === 'string' ? JSON.parse(ag.description) : ag.description;
-                        const ts = parsed?.timestamp || 0;
-                        if (parsed && parsed.url && (now - ts < 45000)) {
-                            localStorage.setItem(`playard_active_game_${pUser}`, JSON.stringify(parsed));
-                            if (parsed.id) {
-                                addRealUniquePlayerToGame(String(parsed.id).toLowerCase(), pUser);
-                            }
-                        } else {
-                            localStorage.removeItem(`playard_active_game_${pUser}`);
-                        }
+                        parsed = typeof ag.description === 'string' ? JSON.parse(ag.description) : ag.description;
                     } catch (e) {
-                        localStorage.removeItem(`playard_active_game_${pUser}`);
+                        parsed = null;
+                    }
+
+                    const ts = Number(parsed?.timestamp) || Date.parse((ag as any).updated_at || (ag as any).created_at || '') || 0;
+                    const isPlaying = ag.status === 'playing' && !!parsed?.url && isTimestampFresh(ts, now, ACTIVE_PLAYER_WINDOW_MS);
+
+                    const prev = latestByUser.get(pUser);
+                    if (!prev || ts > prev.ts || (ts === prev.ts && isPlaying && !prev.isPlaying)) {
+                        latestByUser.set(pUser, { ts, isPlaying, parsed });
+                    }
+                }
+
+                latestByUser.forEach((best, pUser) => {
+                    const key = `playard_active_game_${pUser}`;
+                    let localTs = 0;
+                    try {
+                        const existingRaw = localStorage.getItem(key);
+                        if (existingRaw) {
+                            const existingParsed = JSON.parse(existingRaw);
+                            localTs = Number(existingParsed?.timestamp) || 0;
+                        }
+                    } catch (e) {}
+
+                    if (best.isPlaying) {
+                        if (!localTs || best.ts >= localTs) {
+                            try {
+                                localStorage.setItem(key, JSON.stringify({ ...best.parsed, timestamp: best.ts }));
+                            } catch (e) {}
+                        }
+                        if (best.parsed?.id && !pUser.startsWith('guest_')) {
+                            addRealUniquePlayerToGame(String(best.parsed.id).toLowerCase(), pUser);
+                        }
+                    } else {
+                        if (!localTs || !isTimestampFresh(localTs, now, ACTIVE_PLAYER_WINDOW_MS) || best.ts >= localTs) {
+                            try { localStorage.removeItem(key); } catch (e) {}
+                        }
                     }
                 });
             }
@@ -1152,6 +1193,14 @@ export function setupGamePreviewModal() {
     });
 
     fetchCloudGameStats();
+
+    if (typeof window !== 'undefined' && !(window as any).__playardStatsPollTimer) {
+        (window as any).__playardStatsPollTimer = setInterval(() => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                fetchCloudGameStats();
+            }
+        }, 6000);
+    }
 
     // Check URL parameters on hub load (e.g. ?game=breakout or ?game=metro or ?game=snake)
     try {

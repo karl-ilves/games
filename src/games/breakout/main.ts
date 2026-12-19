@@ -1,4 +1,7 @@
 import { yardService } from '../../shared/yardService';
+import { friendService } from '../../shared/friends/friendService';
+
+friendService.autoTrackCurrentGame();
 import { Ball, Paddle, Brick, PowerUp } from './types';
 import { BREAKOUT_CONFIG } from './catalog';
 import { BreakoutAudio } from './audio';

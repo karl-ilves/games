@@ -1,4 +1,7 @@
 import { yardService } from '../../shared/yardService';
+import { friendService } from '../../shared/friends/friendService';
+
+friendService.autoTrackCurrentGame();
 import { SNAKE_CONFIG, getSnakeColorPreset } from './catalog';
 import { SnakeAudio } from './audio';
 import { SnakeState } from './state/snakeState';

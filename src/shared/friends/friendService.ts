@@ -1,5 +1,5 @@
 import { getLocalProfiles, getCurrentUserProfile, isOwnerUser, formatOwnerNametag } from '../../auth';
-import { supabase } from '../../lib/supabase';
+import { supabase, supabaseUrl, supabaseAnonKey } from '../../lib/supabase';
 
 export interface Friend {
     username: string;
@@ -366,28 +366,48 @@ export class FriendService {
         }
     }
 
+    private getTabSessionId(): string {
+        try {
+            let sid = sessionStorage.getItem('playard_tab_sid');
+            if (!sid) {
+                sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+                sessionStorage.setItem('playard_tab_sid', sid);
+            }
+            return sid;
+        } catch {
+            return 'tab_' + Math.random().toString(36).slice(2, 10);
+        }
+    }
+
     public async setPlayerActiveGame(username: string, game: { id: string; title: string; url: string }) {
         if (!username || !game) return;
         const cleanUser = username.toLowerCase().trim();
+        const cleanGameId = (game.id || '').toLowerCase().trim();
+        const isGuest = cleanUser.startsWith('guest_');
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
         const data = {
             ...game,
-            timestamp: Date.now()
+            id: cleanGameId || game.id,
+            timestamp: nowMs
         };
         try {
             localStorage.setItem(`playard_active_game_${cleanUser}`, JSON.stringify(data));
         } catch (e) {}
 
-        this.broadcastAction({
-            type: 'player_active_game',
-            username: cleanUser,
-            game: data
-        });
-        window.dispatchEvent(new CustomEvent('playard_friends_updated', { detail: { username: cleanUser, game: data } }));
+        if (!isGuest) {
+            this.broadcastAction({
+                type: 'player_active_game',
+                username: cleanUser,
+                game: data
+            });
+            window.dispatchEvent(new CustomEvent('playard_friends_updated', { detail: { username: cleanUser, game: data } }));
+        }
 
-        // Persist to Supabase Cloud so friends on any device/browser see it live!
+        // Persist to Supabase Cloud so players & friends on any device/browser see live count!
         const isTestEnv = typeof window !== 'undefined' && ((window as any).__PLAYARD_TEST_MODE__ || navigator.webdriver);
         const dummySet = new Set(['driver_bob', 'playeralpha', 'playerbeta', 'historicalplayer1', 'bantestplayer99', 'kawe1234', 'player9yo', 'minionbanana0_0']);
-        if (supabase && !isTestEnv && !dummySet.has(cleanUser) && !cleanUser.startsWith('test_') && !cleanUser.startsWith('guest_')) {
+        if (supabase && !isTestEnv && !dummySet.has(cleanUser) && !cleanUser.startsWith('test_')) {
             try {
                 const gameTitleKey = `ACTIVE_GAME:${cleanUser}`;
                 const { data: existing } = await supabase
@@ -402,9 +422,16 @@ export class FriendService {
                         .update({
                             title: gameTitleKey,
                             description: JSON.stringify(data),
-                            status: 'playing'
+                            status: 'playing',
+                            updated_at: nowIso
                         })
                         .eq('id', existing[0].id);
+
+                    // Clean up any historical duplicate rows for this user
+                    if (existing.length > 1) {
+                        const extraIds = existing.slice(1).map(r => r.id);
+                        await supabase.from('user_created_games').delete().in('id', extraIds);
+                    }
                 } else {
                     await supabase
                         .from('user_created_games')
@@ -414,14 +441,14 @@ export class FriendService {
                             title: gameTitleKey,
                             description: JSON.stringify(data),
                             category: 'player_active_game',
-                            status: 'playing'
+                            status: 'playing',
+                            updated_at: nowIso
                         });
                 }
 
-                // Also ensure this real player is recorded in GAME_STATS:<game.id> uniquePlayers
-                if (game.id) {
-                    const cleanGid = game.id.toLowerCase().trim();
-                    const statsKey = `GAME_STATS:${cleanGid}`;
+                // Also ensure real logged-in players are recorded in GAME_STATS:<game.id> uniquePlayers
+                if (cleanGameId && !isGuest) {
+                    const statsKey = `GAME_STATS:${cleanGameId}`;
                     const { data: statsRows } = await supabase
                         .from('user_created_games')
                         .select('id, description')
@@ -440,10 +467,10 @@ export class FriendService {
                                 .from('user_created_games')
                                 .update({
                                     description: JSON.stringify({
-                                        gameId: cleanGid,
+                                        gameId: cleanGameId,
                                         likedBy: Array.isArray(parsed?.likedBy) ? parsed.likedBy : [],
                                         uniquePlayers: uList,
-                                        updatedAt: Date.now()
+                                        updatedAt: nowMs
                                     }),
                                     status: 'active'
                                 })
@@ -457,10 +484,10 @@ export class FriendService {
                                 creator_username: 'PlayardStats',
                                 title: statsKey,
                                 description: JSON.stringify({
-                                    gameId: cleanGid,
+                                    gameId: cleanGameId,
                                     likedBy: [],
                                     uniquePlayers: [cleanUser],
-                                    updatedAt: Date.now()
+                                    updatedAt: nowMs
                                 }),
                                 category: 'game_stats_meta',
                                 status: 'active'
@@ -473,26 +500,50 @@ export class FriendService {
         }
     }
 
-    public async clearPlayerActiveGame(username: string) {
+    public async clearPlayerActiveGame(username: string, useKeepalive = false) {
         if (!username) return;
         const cleanUser = username.toLowerCase().trim();
         try {
             localStorage.removeItem(`playard_active_game_${cleanUser}`);
             localStorage.removeItem(`playard_recently_played_${cleanUser}`);
         } catch (e) {}
-        this.broadcastAction({
-            type: 'player_active_game',
-            username: cleanUser,
-            game: null
-        });
-        window.dispatchEvent(new CustomEvent('playard_friends_updated', { detail: { username: cleanUser, game: null } }));
+
+        if (!cleanUser.startsWith('guest_')) {
+            this.broadcastAction({
+                type: 'player_active_game',
+                username: cleanUser,
+                game: null
+            });
+            window.dispatchEvent(new CustomEvent('playard_friends_updated', { detail: { username: cleanUser, game: null } }));
+        }
 
         const isTestEnv = typeof window !== 'undefined' && ((window as any).__PLAYARD_TEST_MODE__ || navigator.webdriver);
-        if (supabase && !isTestEnv) {
+        if (supabase && !isTestEnv && !cleanUser.startsWith('test_')) {
+            const payload = {
+                status: 'idle',
+                description: JSON.stringify({ timestamp: Date.now(), exitedAt: Date.now() }),
+                updated_at: new Date().toISOString()
+            };
+            if (useKeepalive && typeof fetch !== 'undefined' && supabaseUrl && supabaseAnonKey) {
+                try {
+                    const url = `${supabaseUrl}/rest/v1/user_created_games?category=eq.player_active_game&creator_username=eq.${encodeURIComponent(cleanUser)}`;
+                    fetch(url, {
+                        method: 'PATCH',
+                        keepalive: true,
+                        headers: {
+                            apikey: supabaseAnonKey,
+                            Authorization: `Bearer ${supabaseAnonKey}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    }).catch(() => {});
+                    return;
+                } catch {}
+            }
             try {
                 await supabase
                     .from('user_created_games')
-                    .update({ status: 'idle', description: JSON.stringify({ timestamp: Date.now() }) })
+                    .update(payload)
                     .eq('category', 'player_active_game')
                     .eq('creator_username', cleanUser);
             } catch (e) {
@@ -576,7 +627,9 @@ export class FriendService {
     public autoTrackCurrentGame() {
         if (typeof window === 'undefined') return;
         const profile = getCurrentUserProfile();
-        if (!profile || !profile.username) return;
+        const activeIdent = (profile && profile.username && profile.username.trim())
+            ? profile.username.trim()
+            : `guest_${this.getTabSessionId()}`;
 
         const path = window.location.pathname.toLowerCase();
         let gameInfo: { id: string; title: string; url: string } | null = null;
@@ -619,40 +672,72 @@ export class FriendService {
         }
 
         if (gameInfo) {
-            this.setPlayerActiveGame(profile.username, gameInfo);
+            let lastTrackedIdent = activeIdent;
+            const resolveIdent = () => {
+                const prof = getCurrentUserProfile();
+                return (prof && prof.username && prof.username.trim())
+                    ? prof.username.trim()
+                    : activeIdent;
+            };
+
+            try {
+                sessionStorage.setItem('playard_tab_in_game', lastTrackedIdent);
+            } catch (e) {}
+
+            this.setPlayerActiveGame(lastTrackedIdent, gameInfo);
+
             if (!this.heartbeatInterval) {
                 this.heartbeatInterval = setInterval(() => {
-                    const prof = getCurrentUserProfile();
-                    if (prof && prof.username && gameInfo) {
-                        this.setPlayerActiveGame(prof.username, gameInfo);
+                    const ident = resolveIdent();
+                    if (ident !== lastTrackedIdent) {
+                        this.clearPlayerActiveGame(lastTrackedIdent, false);
+                        lastTrackedIdent = ident;
+                        try {
+                            sessionStorage.setItem('playard_tab_in_game', lastTrackedIdent);
+                        } catch (e) {}
+                    }
+                    if (gameInfo) {
+                        this.setPlayerActiveGame(ident, gameInfo);
                     }
                 }, 15000);
             }
+
             if (!this.isTrackingCurrentGame) {
                 this.isTrackingCurrentGame = true;
                 const clearOnExit = () => {
-                    const prof = getCurrentUserProfile();
-                    if (prof && prof.username) {
-                        this.clearPlayerActiveGame(prof.username);
+                    const ident = resolveIdent();
+                    try {
+                        sessionStorage.removeItem('playard_tab_in_game');
+                    } catch (e) {}
+                    this.clearPlayerActiveGame(ident, true);
+                    if (lastTrackedIdent !== ident) {
+                        this.clearPlayerActiveGame(lastTrackedIdent, true);
                     }
                 };
                 window.addEventListener('beforeunload', clearOnExit);
                 window.addEventListener('pagehide', clearOnExit);
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible' && gameInfo) {
+                        const ident = resolveIdent();
+                        this.setPlayerActiveGame(ident, gameInfo);
+                    }
+                });
             }
         } else {
-            // Player is on the Hub menu (not inside a game) -> clear active game status
-            const cleanUser = profile.username.toLowerCase().trim();
+            // Player is on the Hub menu (not inside a game)
+            if (this.heartbeatInterval) {
+                clearInterval(this.heartbeatInterval);
+                this.heartbeatInterval = null;
+            }
+            let prevIdent: string | null = null;
             try {
-                localStorage.removeItem(`playard_active_game_${cleanUser}`);
+                prevIdent = sessionStorage.getItem('playard_tab_in_game');
+                if (prevIdent) {
+                    sessionStorage.removeItem('playard_tab_in_game');
+                }
             } catch (e) {}
-            const isTestEnv = typeof window !== 'undefined' && ((window as any).__PLAYARD_TEST_MODE__ || navigator.webdriver);
-            if (supabase && !isTestEnv) {
-                supabase
-                    .from('user_created_games')
-                    .update({ status: 'idle', description: JSON.stringify({ timestamp: Date.now() }) })
-                    .eq('category', 'player_active_game')
-                    .eq('creator_username', cleanUser)
-                    .then(() => {}, () => {});
+            if (prevIdent) {
+                this.clearPlayerActiveGame(prevIdent, false);
             }
         }
     }
