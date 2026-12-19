@@ -1,17 +1,27 @@
-import { getCurbTargetX, getWireCenterX, TROLLEY_LINES, TROLLEY_SPECS } from '../catalog';
+import { CURB_D, TROLLEY_LINES, TROLLEY_SPECS, WIRE_D } from '../catalog';
 import {
   addDiaryEntry,
-  getActiveStops,
   getBestScore,
   getDiaryEntries,
   getPlayerName,
   saveBestScore,
 } from '../state/trolleyState';
 import { InputState } from '../systems/trolleyPhysics';
-import { CameraMode, LineId, TimeOfDay, TrolleySize, TrolleyState, WeatherType } from '../types';
+import {
+  CameraMode,
+  LineId,
+  RoutePath,
+  RouteSection,
+  TimeOfDay,
+  TrolleySize,
+  TrolleyState,
+  WeatherType,
+} from '../types';
+import { getCachedCityData, sampleRouteAtS } from '../world/routeGeometry';
 import { drawRoutePlan } from './routeCanvas';
 
 export interface HudCallbacks {
+  getRoute: () => RoutePath | null;
   onStart: (demo: boolean) => void;
   onLeave: () => void;
   onPreviewChange: () => void;
@@ -39,13 +49,15 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
     document.getElementById('route')!.textContent = state.reversed
       ? line.route.split(' - ').reverse().join(' - ')
       : line.route;
-    drawRoutePlan(planCanvas, state);
+    drawRoutePlan(planCanvas, getCachedCityData(), callbacks.getRoute());
     refreshBest();
   };
 
   refreshRoute();
   window.addEventListener('resize', () => {
-    if (body.classList.contains('menu')) drawRoutePlan(planCanvas, state);
+    if (body.classList.contains('menu')) {
+      drawRoutePlan(planCanvas, getCachedCityData(), callbacks.getRoute());
+    }
   });
 
   // Lines
@@ -54,13 +66,14 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
       document.querySelectorAll('#lines button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
       btn.setAttribute('aria-pressed', 'true');
       state.lineId = (btn.getAttribute('data-line') || '81') as LineId;
-      refreshRoute();
       callbacks.onPreviewChange();
+      refreshRoute();
     });
   });
 
   document.getElementById('turn')?.addEventListener('click', () => {
     state.reversed = !state.reversed;
+    callbacks.onPreviewChange();
     refreshRoute();
   });
 
@@ -71,9 +84,11 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
         btn.setAttribute('aria-pressed', 'true');
         onPick(btn.getAttribute(attr)!);
         callbacks.onPreviewChange();
+        refreshRoute();
       });
     });
   };
+  bindGroup('data-part', (v) => { state.section = v as RouteSection; });
   bindGroup('data-sky', (v) => { state.weather = v as WeatherType; });
   bindGroup('data-size', (v) => { state.trolleySize = v as TrolleySize; });
   bindGroup('data-hour', (v) => { state.timeOfDay = v as TimeOfDay; });
@@ -96,7 +111,7 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
     endPanel.hidden = true;
     body.classList.add('menu');
     callbacks.onLeave();
-    drawRoutePlan(planCanvas, state);
+    refreshRoute();
   });
 
   // Diary modal
@@ -129,7 +144,13 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
     state.polesUp = !state.polesUp;
   };
   const callTow = () => {
-    state.x = getWireCenterX(state.z);
+    const route = callbacks.getRoute();
+    if (!route) return;
+    const smp = sampleRouteAtS(route.samples, state.s);
+    state.x = smp.x + smp.rx * WIRE_D;
+    state.z = smp.z + smp.rz * WIRE_D;
+    state.heading = smp.heading;
+    state.d = WIRE_D;
     state.polesUp = true;
     state.speed = 0;
     state.message = 'Service tow aligned trolley back under overhead wire';
@@ -160,11 +181,10 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
   document.querySelector('[data-do="mic"]')?.addEventListener('click', toggleMic);
   document.querySelector('[data-do="horn"]')?.addEventListener('click', callbacks.onHorn);
 
-  // Mic announcements
   document.querySelectorAll('#mic button').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const stops = getActiveStops(state);
-      const nextName = stops[state.nextStopIdx]?.name || 'Terminus';
+      const route = callbacks.getRoute();
+      const nextName = route?.stops[state.nextStopIdx]?.name || 'Terminus';
       const kind = btn.getAttribute('data-say');
       state.caption =
         kind === 'next'
@@ -182,7 +202,6 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
     });
   });
 
-  // Top tools
   document.querySelector('[data-tool="pause"]')?.addEventListener('click', () => { state.paused = !state.paused; });
   document.querySelector('[data-tool="view"]')?.addEventListener('click', cycleCamera);
   document.querySelector('[data-tool="list"]')?.addEventListener('click', toggleList);
@@ -193,10 +212,9 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
   document.querySelector('[data-tool="leave"]')?.addEventListener('click', () => {
     body.classList.add('menu');
     callbacks.onLeave();
-    drawRoutePlan(planCanvas, state);
+    refreshRoute();
   });
 
-  // Touch pedals & SVG Steering Wheel
   const bindHold = (sel: string, key: 'gas' | 'brake') => {
     const el = document.querySelector(sel);
     if (!el) return;
@@ -230,7 +248,6 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
     steerEl.addEventListener('pointercancel', endDrag);
   }
 
-  // Keyboard
   window.addEventListener('keydown', (e) => {
     if (!state.running) return;
     const k = e.key.toLowerCase();
@@ -265,6 +282,9 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
   });
 
   const updateHud = () => {
+    const route = callbacks.getRoute();
+    if (!route) return;
+
     if (state.finished && !endShown) {
       endShown = true;
       const isNew = saveBestScore(state.lineId, state.points);
@@ -283,13 +303,13 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
     }
     if (!state.running) return;
 
-    const stops = getActiveStops(state);
+    const stops = route.stops;
     const next = stops[state.nextStopIdx];
     const kmh = Math.abs(Math.round(state.speed * 3.6));
 
     document.querySelector('#next .line')!.textContent = state.lineId;
     document.getElementById('stop')!.textContent = next ? next.name : 'Terminus';
-    document.getElementById('far')!.textContent = next ? `${Math.max(0, Math.round(next.z - state.z))} m` : '0 m';
+    document.getElementById('far')!.textContent = next ? `${Math.max(0, Math.round(next.s - state.s))} m` : '0 m';
     const eta = next ? Math.round(next.scheduleSec - state.elapsedSec) : 0;
     const dueEl = document.getElementById('due')!;
     dueEl.textContent = eta >= 0 ? `in ${eta}s` : `${Math.abs(eta)}s late`;
@@ -318,13 +338,11 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
     moodBar.style.width = `${state.mood}%`;
     moodBar.className = state.mood < 40 ? 'bad' : state.mood < 70 ? 'warn' : '';
 
-    // Dock bar near stop
     const dockEl = document.getElementById('dock')!;
-    const distToStop = next ? next.z - state.z : 999;
-    if (distToStop < 42 && distToStop > -10) {
+    const distToStop = next ? next.s - state.s : 999;
+    if (distToStop < 44 && distToStop > -10) {
       dockEl.classList.add('on');
-      const curbX = getCurbTargetX(state.z);
-      const gap = Math.max(0, curbX - state.x);
+      const gap = Math.max(0, CURB_D - state.d);
       document.getElementById('gap')!.textContent = `${gap.toFixed(2)} m`;
       const pct = Math.max(5, Math.min(98, 95 - gap * 28));
       (dockEl.querySelector('.bar i') as HTMLElement).style.left = `${pct}%`;
@@ -332,7 +350,6 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
       dockEl.classList.remove('on');
     }
 
-    // Overhead wire alignment bar
     const wireEl = document.getElementById('wire')!;
     if (!state.polesUp || Math.abs(state.wireLateralDiff) > 1.4) {
       wireEl.classList.add('on');
@@ -344,7 +361,6 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
       wireEl.classList.remove('on');
     }
 
-    // Hint, Message, Caption
     const hintEl = document.getElementById('hint')!;
     hintEl.textContent = state.hint;
     hintEl.classList.toggle('on', Boolean(state.hint));
@@ -361,7 +377,6 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
     capEl.textContent = state.caption;
     capEl.classList.toggle('on', Boolean(state.caption));
 
-    // Action button highlights
     document.querySelector('[data-do="doors"]')?.classList.toggle('call', state.doorsOpen);
     document.querySelector('[data-do="poles"]')?.classList.toggle('call', !state.polesUp);
     document.querySelector('[data-do="gear"]')?.classList.toggle('call', state.reverseGear);
@@ -373,21 +388,19 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
       wiperBtn.classList.toggle('call', state.wipersOn);
     }
 
-    // Steering wheel visual rotation
     const svg = steerEl?.querySelector('svg') as SVGElement | null;
     if (svg) svg.style.transform = `rotate(${(-state.steer * 140).toFixed(1)}deg)`;
 
-    // Stop list modal
     if (state.listOpen) {
       const listOl = document.querySelector('#list ol')!;
       listOl.innerHTML = stops
         .map((s, idx) => {
           const cls = state.servedStops.has(idx) ? 'past' : idx === state.nextStopIdx ? 'now' : '';
-          return `<li class="${cls}">${s.name}<span>${Math.round(s.z)}m</span></li>`;
+          return `<li class="${cls}">${s.name}<span>${Math.round(s.s)}m</span></li>`;
         })
         .join('');
     }
   };
 
-  return { updateHud };
+  return { updateHud, refreshRoute };
 }

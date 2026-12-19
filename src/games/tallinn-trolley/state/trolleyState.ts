@@ -1,5 +1,6 @@
-import { getWireCenterX, TROLLEY_LINES, TROLLEY_SPECS } from '../catalog';
-import { DiaryEntry, LineId, TrolleyState } from '../types';
+import { TROLLEY_LINES, TROLLEY_SPECS, WIRE_D } from '../catalog';
+import { DiaryEntry, LineId, RoutePath, TrolleyState } from '../types';
+import { sampleRouteAtS } from '../world/routeGeometry';
 
 const BEST_SCORE_KEY = 'playard_tallinn_trolley_best_v1';
 const DIARY_KEY = 'playard_tallinn_trolley_diary_v1';
@@ -84,17 +85,21 @@ export function createInitialState(): TrolleyState {
 
     lineId: '81',
     reversed: false,
+    section: 'full',
     weather: 'dry',
     trolleySize: '12',
     timeOfDay: 'day',
     steeringAssist: true,
     cameraMode: 'chase',
 
-    x: getWireCenterX(0),
+    x: 0,
     z: 0,
+    s: 0,
+    d: WIRE_D,
     heading: 0,
     speed: 0,
     steer: 0,
+    articulation: 0,
     reverseGear: false,
     doorsOpen: false,
     polesUp: true,
@@ -121,18 +126,27 @@ export function createInitialState(): TrolleyState {
   };
 }
 
-export function resetForRun(state: TrolleyState, demo: boolean): void {
+export function alignStateToRouteStart(state: TrolleyState, route: RoutePath): void {
+  const startS = Math.min(10, route.totalLength * 0.02);
+  const smp = sampleRouteAtS(route.samples, startS);
+  state.s = smp.s;
+  state.d = WIRE_D;
+  state.x = smp.x + smp.rx * WIRE_D;
+  state.z = smp.z + smp.rz * WIRE_D;
+  state.heading = smp.heading;
+}
+
+export function resetForRun(state: TrolleyState, route: RoutePath, demo: boolean): void {
   state.running = true;
   state.paused = false;
   state.demoMode = demo;
   state.finished = false;
   state.listOpen = false;
   state.micOpen = false;
-  state.x = getWireCenterX(0);
-  state.z = 0;
-  state.heading = 0;
+  alignStateToRouteStart(state, route);
   state.speed = 0;
   state.steer = 0;
+  state.articulation = 0;
   state.reverseGear = false;
   state.doorsOpen = false;
   state.polesUp = true;
@@ -141,30 +155,17 @@ export function resetForRun(state: TrolleyState, demo: boolean): void {
   state.battery = 100;
   state.wireConnected = true;
   state.wireLateralDiff = 0;
-  state.nextStopIdx = 1;
+  state.nextStopIdx = route.stops.length > 1 ? 1 : 0;
   state.servedStops = new Set([0]);
   state.elapsedSec = 0;
   state.speedLimitKmh = 50;
   state.points = 100;
   state.passengers = 14;
   state.mood = 88;
-  state.message = demo ? 'Autopilot demo active' : 'Depart toward next stop!';
+  state.message = demo ? 'Autopilot demo active' : 'Depart along Tallinn streets!';
   state.messageType = 'info';
   state.messageTimer = 3.0;
   state.caption = '';
   state.captionTimer = 0;
   state.hint = '';
-}
-
-export function getActiveStops(state: TrolleyState) {
-  const stops = TROLLEY_LINES[state.lineId].stops;
-  if (!state.reversed) return stops;
-  const maxZ = stops[stops.length - 1].z;
-  const maxSched = stops[stops.length - 1].scheduleSec;
-  return [...stops].reverse().map((s) => ({
-    name: s.name,
-    z: maxZ - s.z,
-    xOffset: s.xOffset,
-    scheduleSec: maxSched - s.scheduleSec,
-  }));
 }

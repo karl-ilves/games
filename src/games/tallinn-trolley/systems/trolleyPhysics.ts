@@ -1,14 +1,6 @@
-import {
-  getCurbTargetX,
-  getRoadCenterX,
-  getRoadHeading,
-  getWireCenterX,
-  ROAD_WIDTH,
-  TRAFFIC_LIGHTS,
-  TROLLEY_SPECS,
-} from '../catalog';
-import { getActiveStops } from '../state/trolleyState';
-import { TrolleyState } from '../types';
+import { CURB_D, ROAD_WIDTH, TROLLEY_SPECS, WIRE_D } from '../catalog';
+import { RoutePath, TrolleyState } from '../types';
+import { projectOntoRoute } from '../world/routeGeometry';
 
 export interface InputState {
   gas: boolean;
@@ -27,6 +19,12 @@ export function resetPhysicsTrackers(): void {
   speedWarnCooldown = 0;
 }
 
+function normalizeAngle(a: number): number {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
 function setMsg(state: TrolleyState, text: string, type: 'info' | 'good' | 'bad', sec = 2.6) {
   state.message = text;
   state.messageType = type;
@@ -35,41 +33,44 @@ function setMsg(state: TrolleyState, text: string, type: 'info' | 'good' | 'bad'
 
 export function stepTrolleyPhysics(
   state: TrolleyState,
+  route: RoutePath,
   input: InputState,
   t: number,
   dt: number
 ): void {
-  if (!state.running || state.paused || state.finished) return;
+  if (!state.running || state.paused || state.finished || route.samples.length < 2) return;
 
   state.elapsedSec += dt;
   if (speedWarnCooldown > 0) speedWarnCooldown -= dt;
   if (state.wipersOn) state.wiperPhase += dt * 4.5;
 
   const spec = TROLLEY_SPECS[state.trolleySize];
-  const stops = getActiveStops(state);
-  const nextStop = stops[state.nextStopIdx];
-  const roadX = getRoadCenterX(state.z);
-  const roadHdg = getRoadHeading(state.z);
-  const wireX = getWireCenterX(state.z);
-  const curbX = getCurbTargetX(state.z);
+  const proj = projectOntoRoute(route, state.x, state.z, state.s);
+  state.s = proj.s;
+  state.d = proj.d;
+  const roadHdg = proj.sample.heading;
+  const nextStop = route.stops[state.nextStopIdx];
 
   let gas = input.gas;
   let brake = input.brake;
   let steerInput =
     input.touchSteer !== null ? input.touchSteer : (input.left ? 1 : 0) - (input.right ? 1 : 0);
 
-  // Autopilot Demo mode
+  // Autopilot Demo mode following real Tallinn street curvature
   if (state.demoMode && nextStop) {
-    const dist = nextStop.z - state.z;
-    const desiredX = dist < 40 ? curbX - 0.35 : wireX;
-    steerInput = Math.max(-1, Math.min(1, (desiredX - state.x) * 0.65 + (roadHdg - state.heading) * 2.2));
+    const dist = nextStop.s - state.s;
+    const desiredD = dist < 42 ? CURB_D - 0.35 : WIRE_D;
+    const angErr = normalizeAngle(roadHdg - state.heading);
+    const latErr = desiredD - state.d;
+    // Left is +steer, right is -steer: moving right (+d) requires turning clockwise (-steer)
+    steerInput = Math.max(-1, Math.min(1, angErr * 2.2 - latErr * 0.35));
+
     if (!state.polesUp && Math.abs(state.wireLateralDiff) < 1.2) state.polesUp = true;
 
-    // Check upcoming traffic light
     let redAhead = false;
-    for (const tl of TRAFFIC_LIGHTS) {
-      const d = tl.z - state.z;
-      if (d > 4 && d < 28) {
+    for (const tl of route.trafficLights) {
+      const diff = tl.s - state.s;
+      if (diff > 3 && diff < 26) {
         const cycle = (t + tl.phaseOffset) % 16;
         if (cycle >= 8.5) redAhead = true;
       }
@@ -82,34 +83,34 @@ export function stepTrolleyPhysics(
       gas = false;
       brake = true;
       state.doorsOpen = true;
-    } else if (dist < 22) {
+    } else if (dist < 24) {
       state.doorsOpen = false;
-      gas = state.speed < 4.5;
-      brake = state.speed > 5.5;
+      gas = state.speed < 4.8;
+      brake = state.speed > 5.8;
     } else {
       state.doorsOpen = false;
-      gas = state.speed < 11.8;
+      gas = state.speed < 12.2;
       brake = false;
     }
   }
 
-  // Overhead wire lateral offset & dewire physics
-  state.wireLateralDiff = state.x - wireX;
-  if (state.polesUp && Math.abs(state.wireLateralDiff) > 2.35) {
+  // Overhead wire alignment & dewire check
+  state.wireLateralDiff = state.d - WIRE_D;
+  if (state.polesUp && Math.abs(state.wireLateralDiff) > 2.4) {
     state.polesUp = false;
     state.points = Math.max(0, state.points - 5);
     setMsg(state, 'Poles came off the overhead wire! Align & press [P]', 'bad', 3.0);
   }
 
-  state.wireConnected = state.polesUp && Math.abs(state.wireLateralDiff) <= 2.35;
+  state.wireConnected = state.polesUp && Math.abs(state.wireLateralDiff) <= 2.4;
   if (state.wireConnected) {
     state.battery = Math.min(100, state.battery + 6.5 * dt);
   } else if (Math.abs(state.speed) > 0.2 && spec.hasBattery) {
-    state.battery = Math.max(0, state.battery - 4.0 * dt);
+    state.battery = Math.max(0, state.battery - 3.8 * dt);
   }
 
   const hasPower = state.wireConnected || (spec.hasBattery && state.battery > 0);
-  const slip = state.weather === 'snow' || state.weather === 'slush' ? 0.65 : state.weather === 'rain' ? 0.85 : 1.0;
+  const slip = state.weather === 'snow' || state.weather === 'slush' ? 0.68 : state.weather === 'rain' ? 0.86 : 1.0;
 
   if (state.doorsOpen) {
     gas = false;
@@ -125,7 +126,7 @@ export function stepTrolleyPhysics(
     if (Math.abs(state.speed) < 0.3) {
       state.speed = 0;
     } else {
-      state.speed -= Math.sign(state.speed) * 8.0 * slip * dt;
+      state.speed -= Math.sign(state.speed) * 8.2 * slip * dt;
     }
   } else {
     state.speed *= Math.max(0, 1 - 0.45 * dt);
@@ -134,7 +135,6 @@ export function stepTrolleyPhysics(
   state.speed = Math.max(-5, Math.min(spec.maxSpeed, state.speed));
   const kmh = Math.abs(state.speed * 3.6);
 
-  // Speed limit check (50 km/h)
   if (kmh > state.speedLimitKmh + 5 && speedWarnCooldown <= 0) {
     speedWarnCooldown = 3.5;
     state.points = Math.max(0, state.points - 5);
@@ -142,42 +142,47 @@ export function stepTrolleyPhysics(
     setMsg(state, 'Slow down! Speed limit is 50 km/h (-5 pts)', 'bad', 2.2);
   }
 
-  // Steering & Steering Assist
+  // Steering & curve-aware Steering Assist
   if (steerInput !== 0) {
-    state.steer += (steerInput - state.steer) * Math.min(1, 8 * dt);
+    state.steer += (steerInput - state.steer) * Math.min(1, 8.5 * dt);
   } else if (state.steeringAssist && !state.demoMode) {
-    const laneCenter = wireX;
-    const autoSteer = Math.max(
-      -0.45,
-      Math.min(0.45, (laneCenter - state.x) * 0.28 + (roadHdg - state.heading) * 1.8)
-    );
-    state.steer += (autoSteer - state.steer) * Math.min(1, 4.5 * dt);
+    const angErr = normalizeAngle(roadHdg - state.heading);
+    const latErr = WIRE_D - state.d;
+    const autoSteer = Math.max(-0.7, Math.min(0.7, angErr * 2.0 - latErr * 0.22));
+    state.steer += (autoSteer - state.steer) * Math.min(1, 5.5 * dt);
   } else {
     state.steer *= Math.max(0, 1 - 6 * dt);
   }
 
   if (Math.abs(state.speed) > 0.05) {
-    state.heading += state.steer * (state.speed / 11) * 1.35 * dt;
+    const yawRate = state.steer * (state.speed / 10.5) * 1.45;
+    state.heading = normalizeAngle(state.heading + yawRate * dt);
+    state.articulation += (-state.steer * 0.32 - state.articulation) * Math.min(1, 4 * dt);
+  } else {
+    state.articulation *= Math.max(0, 1 - 2 * dt);
   }
 
   state.x += Math.sin(state.heading) * state.speed * dt;
   state.z += Math.cos(state.heading) * state.speed * dt;
 
-  // Keep within road curbs
+  // Keep trolley safely within road curbs along real Tallinn curve
+  const postProj = projectOntoRoute(route, state.x, state.z, state.s);
   const halfRoad = ROAD_WIDTH / 2 - 1.35;
-  const relX = state.x - roadX;
-  if (relX > halfRoad) {
-    state.x = roadX + halfRoad;
-    state.heading = state.heading * 0.6 + roadHdg * 0.4;
-  } else if (relX < -halfRoad) {
-    state.x = roadX - halfRoad;
-    state.heading = state.heading * 0.6 + roadHdg * 0.4;
+  if (Math.abs(postProj.d) > halfRoad) {
+    const clampedD = Math.sign(postProj.d) * halfRoad;
+    state.x = postProj.sample.x + postProj.sample.rx * clampedD;
+    state.z = postProj.sample.z + postProj.sample.rz * clampedD;
+    state.heading = state.heading + normalizeAngle(postProj.sample.heading - state.heading) * 0.35;
+    state.d = clampedD;
+  } else {
+    state.s = postProj.s;
+    state.d = postProj.d;
   }
 
-  // Traffic light check
-  for (const tl of TRAFFIC_LIGHTS) {
-    if (!passedRedLights.has(tl.z) && state.z > tl.z && state.z < tl.z + 3) {
-      passedRedLights.add(tl.z);
+  // Red traffic light violation
+  for (const tl of route.trafficLights) {
+    if (!passedRedLights.has(tl.s) && state.s > tl.s && state.s < tl.s + 4) {
+      passedRedLights.add(tl.s);
       const cycle = (t + tl.phaseOffset) % 16;
       if (cycle >= 10.5 && state.speed > 1.2) {
         state.points = Math.max(0, state.points - 15);
@@ -190,32 +195,32 @@ export function stepTrolleyPhysics(
   // Contextual hints & stop boarding
   state.hint = '';
   if (!hasPower && !state.polesUp) {
-    state.hint = 'Off overhead wire! Align under wire and press [P]';
-  } else if (state.doorsOpen && (!nextStop || Math.abs(nextStop.z - state.z) >= 8 || state.servedStops.has(state.nextStopIdx))) {
+    state.hint = 'Off overhead wire! Align under wire and press [P] (or [B] Tow)';
+  } else if (state.doorsOpen && (!nextStop || Math.abs(nextStop.s - state.s) >= 9 || state.servedStops.has(state.nextStopIdx))) {
     state.hint = 'Close doors [E] to continue driving';
   }
 
   if (nextStop) {
-    const dist = nextStop.z - state.z;
-    if (Math.abs(dist) < 8) {
+    const dist = nextStop.s - state.s;
+    if (Math.abs(dist) < 9) {
       if (!state.servedStops.has(state.nextStopIdx)) {
-        if (Math.abs(state.speed) >= 0.4) {
+        if (Math.abs(state.speed) >= 0.45) {
           state.hint = `Stop at ${nextStop.name} (${Math.round(dist)} m)`;
         } else if (!state.doorsOpen) {
           state.hint = 'Press [E] to open doors';
         } else {
           state.servedStops.add(state.nextStopIdx);
-          const curbGap = Math.abs(curbX - state.x);
-          const bonus = curbGap < 0.9 ? 20 : 10;
+          const curbGap = Math.abs(CURB_D - state.d);
+          const bonus = curbGap < 0.95 ? 20 : 10;
           state.points += bonus;
-          state.mood = Math.min(100, state.mood + (curbGap < 0.9 ? 6 : 2));
+          state.mood = Math.min(100, state.mood + (curbGap < 0.95 ? 6 : 2));
           const deltaPax = Math.floor(Math.random() * 7) - 2;
           state.passengers = Math.max(2, Math.min(68, state.passengers + deltaPax));
           setMsg(state, `Stop served: ${nextStop.name} (+${bonus} pts)`, 'good', 2.6);
-          state.caption = curbGap < 0.9 ? 'Thank you, smooth stop!' : 'A bit far from the curb!';
+          state.caption = curbGap < 0.95 ? 'Thank you, smooth stop!' : 'A bit far from the curb!';
           state.captionTimer = 2.4;
 
-          if (state.nextStopIdx >= stops.length - 1) {
+          if (state.nextStopIdx >= route.stops.length - 1) {
             state.finished = true;
             state.running = false;
           } else {
@@ -223,13 +228,12 @@ export function stepTrolleyPhysics(
           }
         }
       }
-    } else if (dist < -12 && !state.servedStops.has(state.nextStopIdx)) {
-      // Missed stop!
+    } else if (dist < -14 && !state.servedStops.has(state.nextStopIdx)) {
       state.servedStops.add(state.nextStopIdx);
       state.points = Math.max(0, state.points - 15);
       state.mood = Math.max(0, state.mood - 12);
       setMsg(state, `Missed stop: ${nextStop.name} (-15 pts)`, 'bad', 2.8);
-      if (state.nextStopIdx >= stops.length - 1) {
+      if (state.nextStopIdx >= route.stops.length - 1) {
         state.finished = true;
         state.running = false;
       } else {

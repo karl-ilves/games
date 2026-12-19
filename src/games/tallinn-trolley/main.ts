@@ -1,13 +1,16 @@
 import * as THREE from 'three';
+import { TROLLEY_SPECS } from './catalog';
 import { buildTrolleyMesh, TrolleyRig } from './models/trolleyMesh';
-import { createInitialState, getActiveStops, resetForRun } from './state/trolleyState';
+import { alignStateToRouteStart, createInitialState, resetForRun } from './state/trolleyState';
+import { CityData, RoutePath } from './types';
 import { InputState, resetPhysicsTrackers, stepTrolleyPhysics } from './systems/trolleyPhysics';
 import { bindTrolleyHud } from './ui/trolleyHud';
+import { buildRoutePath, loadTallinnCityData } from './world/routeGeometry';
 import { buildTallinnWorld, WorldHandles } from './world/tallinnWorld';
 
 const worldEl = document.getElementById('world')!;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 420);
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 550);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -23,16 +26,22 @@ const input: InputState = {
   touchSteer: null,
 };
 
+let cityData: CityData | null = null;
+let activeRoute: RoutePath | null = null;
 let worldHandles: WorldHandles | null = null;
 let trolleyRig: TrolleyRig | null = null;
 
-function rebuildScene() {
+function rebuildScene(resetStartPos = true) {
+  if (!cityData) return;
+  activeRoute = buildRoutePath(cityData, state.lineId, state.reversed, state.section);
   if (worldHandles) scene.remove(worldHandles.group);
   if (trolleyRig) scene.remove(trolleyRig.group);
-  const stops = getActiveStops(state);
-  worldHandles = buildTallinnWorld(scene, stops, state.timeOfDay, state.weather);
-  trolleyRig = buildTrolleyMesh(state.trolleySize, state.lineId);
+  worldHandles = buildTallinnWorld(scene, activeRoute, cityData.buildings, state.timeOfDay, state.weather);
+  trolleyRig = buildTrolleyMesh(state.trolleySize, state.lineId, state.reversed);
   scene.add(trolleyRig.group);
+  if (resetStartPos && !state.running) {
+    alignStateToRouteStart(state, activeRoute);
+  }
 }
 
 function playHorn() {
@@ -53,22 +62,33 @@ function playHorn() {
   }
 }
 
-const { updateHud } = bindTrolleyHud(state, input, {
+const { updateHud, refreshRoute } = bindTrolleyHud(state, input, {
+  getRoute: () => activeRoute,
   onStart: (demo) => {
+    rebuildScene(false);
+    if (!activeRoute) return;
     resetPhysicsTrackers();
-    resetForRun(state, demo);
-    rebuildScene();
+    resetForRun(state, activeRoute, demo);
   },
   onLeave: () => {
     state.running = false;
+    rebuildScene(true);
   },
   onPreviewChange: () => {
-    rebuildScene();
+    rebuildScene(true);
   },
   onHorn: playHorn,
 });
 
-rebuildScene();
+loadTallinnCityData()
+  .then((data) => {
+    cityData = data;
+    rebuildScene(true);
+    refreshRoute();
+  })
+  .catch(() => {
+    document.getElementById('best')!.textContent = 'Error loading Tallinn city map.';
+  });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -76,48 +96,83 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+let wheelSpin = 0;
 let last = performance.now();
+
 function animate(now: number) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const t = now / 1000;
 
-  stepTrolleyPhysics(state, input, t, dt);
-  worldHandles?.update(t, dt, state.z);
+  if (activeRoute) {
+    stepTrolleyPhysics(state, activeRoute, input, t, dt);
+    worldHandles?.update(t, dt, state.x, state.z, state.s, state.doorsOpen);
+  }
 
   if (trolleyRig) {
     trolleyRig.group.position.set(state.x, 0, state.z);
     trolleyRig.group.rotation.y = state.heading;
-    trolleyRig.polesGroup.rotation.x = state.polesUp ? 0 : 0.45;
-    trolleyRig.doorsGroup.position.x = state.doorsOpen ? 0.35 : 0;
 
-    // Animated wipers
+    if (trolleyRig.rearGroup) {
+      trolleyRig.rearGroup.rotation.y = state.articulation;
+    }
+
+    // Poles track wire lateral difference & raise/lower cleanly
+    trolleyRig.polesGroup.rotation.x = state.polesUp ? 0 : 0.48;
+    trolleyRig.polesGroup.rotation.y = state.polesUp
+      ? Math.max(-0.45, Math.min(0.45, state.wireLateralDiff * 0.16))
+      : 0;
+
+    trolleyRig.doorsGroup.position.x = state.doorsOpen ? -0.36 : 0;
+
+    // Wheel spin + front steer knuckles + interior steering wheel
+    wheelSpin += (state.speed / 0.49) * dt;
+    for (const w of trolleyRig.allWheelMeshes) w.rotation.x = wheelSpin;
+    for (const fw of trolleyRig.frontWheels) fw.rotation.y = state.steer * 0.45;
+    trolleyRig.steeringWheel.rotation.z = state.steer * 2.2;
+
     const wiperAngle = state.wipersOn ? Math.sin(state.wiperPhase) * 0.75 : -0.8;
     trolleyRig.wiperLeft.rotation.z = wiperAngle;
     trolleyRig.wiperRight.rotation.z = wiperAngle;
 
-    // Brake lights
     const braking = input.brake || input.handbrake || state.doorsOpen;
     for (const bl of trolleyRig.brakeLights) {
       (bl.material as THREE.MeshBasicMaterial).color.setHex(braking ? 0xff3b30 : 0x6b1111);
     }
+    for (const rl of trolleyRig.reverseLights) {
+      (rl.material as THREE.MeshBasicMaterial).color.setHex(state.reverseGear ? 0xf8fafc : 0x475569);
+    }
 
-    // Camera modes (plus subtle orbital preview when in menu)
+    // Camera modes
     const sinH = Math.sin(state.heading);
     const cosH = Math.cos(state.heading);
+    const rightX = -cosH;
+    const rightZ = sinH;
+    const frontLen = state.trolleySize === '18' ? 4.8 : TROLLEY_SPECS[state.trolleySize].length / 2 - 0.9;
+
     if (!state.running) {
-      camera.position.set(state.x + 8, 5.2, state.z - 11);
-      camera.lookAt(state.x, 1.8, state.z + 10);
+      const camBack = 14;
+      const camRight = 7;
+      camera.position.set(
+        state.x - sinH * camBack + rightX * camRight,
+        5.5,
+        state.z - cosH * camBack + rightZ * camRight
+      );
+      camera.lookAt(state.x + sinH * 8, 2.0, state.z + cosH * 8);
     } else if (state.cameraMode === 'cab') {
-      camera.position.set(state.x - 0.5 * cosH + sinH * 4.4, 2.35, state.z + cosH * 4.4);
-      camera.lookAt(state.x + sinH * 28, 1.8, state.z + cosH * 28);
+      camera.position.set(
+        state.x + sinH * frontLen - rightX * 0.62,
+        2.35,
+        state.z + cosH * frontLen - rightZ * 0.62
+      );
+      camera.lookAt(state.x + sinH * 34, 1.85, state.z + cosH * 34);
     } else if (state.cameraMode === 'overhead') {
-      camera.position.set(state.x, 22, state.z - 12);
-      camera.lookAt(state.x, 0, state.z + 10);
+      camera.position.set(state.x - sinH * 10, 28, state.z - cosH * 10);
+      camera.lookAt(state.x + sinH * 14, 0, state.z + cosH * 14);
     } else {
-      camera.position.set(state.x - sinH * 14, 5.4, state.z - cosH * 14);
-      camera.lookAt(state.x + sinH * 10, 1.9, state.z + cosH * 10);
+      camera.position.set(state.x - sinH * 15, 5.6, state.z - cosH * 15);
+      camera.lookAt(state.x + sinH * 12, 2.0, state.z + cosH * 12);
     }
   }
 

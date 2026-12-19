@@ -3,18 +3,69 @@ export type WeatherType = 'dry' | 'rain' | 'snow' | 'slush';
 export type TrolleySize = '12' | '18' | '14';
 export type TimeOfDay = 'day' | 'dusk' | 'night';
 export type CameraMode = 'chase' | 'cab' | 'overhead';
+export type RouteSection = 'full' | 'part1' | 'part2';
 
-export interface StopDef {
+export interface CityStop {
   name: string;
+  x: number;
   z: number;
-  xOffset: number; // bay / street alignment
+  s?: number;
+  scheduleSec?: number;
+}
+
+export interface CityRoute {
+  title: string;
+  stops: CityStop[];
+  path: [number, number][];
+}
+
+// [cx, cz, width, depth, rotationRad, heightMeters, typeCode]
+export type BuildingTuple = [number, number, number, number, number, number, number];
+
+export interface CityData {
+  routes: Record<LineId, CityRoute>;
+  buildings: BuildingTuple[];
+}
+
+export interface RouteSample {
+  x: number;
+  z: number;
+  tx: number;
+  tz: number;
+  rx: number;
+  rz: number;
+  heading: number;
+  s: number;
+}
+
+export interface StopOnRoute {
+  name: string;
+  x: number;
+  z: number;
+  s: number;
   scheduleSec: number;
 }
 
-export interface TrolleyLine {
+export interface TrafficLightOnRoute {
+  s: number;
+  x: number;
+  z: number;
+  heading: number;
+  rx: number;
+  rz: number;
+  phaseOffset: number;
+}
+
+export interface RoutePath {
+  samples: RouteSample[];
+  totalLength: number;
+  stops: StopOnRoute[];
+  trafficLights: TrafficLightOnRoute[];
+}
+
+export interface TrolleyLineMeta {
   id: LineId;
   route: string;
-  stops: StopDef[];
 }
 
 export interface TrolleySpec {
@@ -26,11 +77,6 @@ export interface TrolleySpec {
   color: number;
   accentColor: number;
   hasBattery: boolean;
-}
-
-export interface TrafficLightDef {
-  z: number;
-  phaseOffset: number;
 }
 
 export interface DiaryEntry {
@@ -53,6 +99,7 @@ export interface TrolleyState {
 
   lineId: LineId;
   reversed: boolean;
+  section: RouteSection;
   weather: WeatherType;
   trolleySize: TrolleySize;
   timeOfDay: TimeOfDay;
@@ -61,9 +108,12 @@ export interface TrolleyState {
 
   x: number;
   z: number;
+  s: number; // arc-length progress along current route (m)
+  d: number; // lateral offset right (+) / left (-) of centerline (m)
   heading: number;
   speed: number; // m/s
   steer: number; // -1 to 1
+  articulation: number; // rear trailer angle for 18m
   reverseGear: boolean;
   doorsOpen: boolean;
   polesUp: boolean;
@@ -71,7 +121,7 @@ export interface TrolleyState {
   wiperPhase: number;
   battery: number; // 0 to 100
   wireConnected: boolean;
-  wireLateralDiff: number; // meters from wire centerline
+  wireLateralDiff: number; // meters from wire centerline (+ = right, - = left)
 
   nextStopIdx: number;
   servedStops: Set<number>;
