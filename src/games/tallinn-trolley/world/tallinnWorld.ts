@@ -8,6 +8,40 @@ export interface WorldHandles {
   update: (t: number, dt: number, playerX: number, playerZ: number, playerS: number, doorsOpen: boolean) => void;
 }
 
+function makeAsphaltTexture(weather: WeatherType): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const wet = weather === 'rain' || weather === 'slush';
+  ctx.fillStyle = wet ? '#1e293b' : '#374151';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle tire wear tracks on left & right lanes
+  ctx.fillStyle = wet ? 'rgba(15, 23, 42, 0.45)' : 'rgba(17, 24, 39, 0.28)';
+  ctx.fillRect(46, 0, 22, 256);
+  ctx.fillRect(88, 0, 22, 256);
+  ctx.fillRect(148, 0, 22, 256);
+  ctx.fillRect(190, 0, 22, 256);
+
+  // Granular asphalt noise
+  for (let i = 0; i < 1600; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.06)';
+    ctx.fillRect((i * 73) % 256, (i * 137) % 256, 2, 2);
+  }
+
+  // Painted crisp white outer edge markings
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+  ctx.fillRect(4, 0, 5, 256);
+  ctx.fillRect(247, 0, 5, 256);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function makeStopSignTexture(name: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -26,12 +60,7 @@ function makeStopSignTexture(name: string): THREE.CanvasTexture {
   return new THREE.CanvasTexture(c);
 }
 
-function buildRibbonGeometry(
-  route: RoutePath,
-  dMin: number,
-  dMax: number,
-  y: number
-): THREE.BufferGeometry {
+function buildRibbonGeometry(route: RoutePath, dMin: number, dMax: number, y: number): THREE.BufferGeometry {
   const samples = route.samples;
   const pos: number[] = [];
   const uvs: number[] = [];
@@ -41,7 +70,7 @@ function buildRibbonGeometry(
     const s = samples[i];
     pos.push(s.x + s.rx * dMin, y, s.z + s.rz * dMin);
     pos.push(s.x + s.rx * dMax, y, s.z + s.rz * dMax);
-    uvs.push(0, s.s * 0.1, 1, s.s * 0.1);
+    uvs.push(0, s.s * 0.12, 1, s.s * 0.12);
     if (i < samples.length - 1) {
       const base = i * 2;
       idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
@@ -72,48 +101,52 @@ export function buildTallinnWorld(
   };
   const skyCol = skyColors[timeOfDay];
   scene.background = new THREE.Color(skyCol);
-  scene.fog = new THREE.FogExp2(skyCol, weather === 'snow' || weather === 'slush' ? 0.0055 : 0.0028);
+  scene.fog = new THREE.FogExp2(skyCol, weather === 'snow' || weather === 'slush' ? 0.0052 : 0.0024);
 
-  const ambIntensity = timeOfDay === 'day' ? 0.92 : timeOfDay === 'dusk' ? 0.58 : 0.3;
-  const sunIntensity = timeOfDay === 'day' ? 1.15 : timeOfDay === 'dusk' ? 0.72 : 0.2;
-  group.add(new THREE.AmbientLight(0xffffff, ambIntensity));
-  const sun = new THREE.DirectionalLight(timeOfDay === 'dusk' ? 0xfdba74 : 0xffffff, sunIntensity);
-  sun.position.set(120, 180, 90);
+  const hemiSky = timeOfDay === 'day' ? 0xdbeafe : timeOfDay === 'dusk' ? 0xfdba74 : 0x1e293b;
+  const hemiGround = weather === 'snow' ? 0xe2e8f0 : 0x334155;
+  group.add(new THREE.HemisphereLight(hemiSky, hemiGround, timeOfDay === 'night' ? 0.42 : 0.95));
+
+  const sunIntensity = timeOfDay === 'day' ? 1.25 : timeOfDay === 'dusk' ? 0.85 : 0.22;
+  const sun = new THREE.DirectionalLight(timeOfDay === 'dusk' ? 0xfdba74 : 0xfffbeb, sunIntensity);
+  sun.position.set(140, 200, 100);
+  sun.castShadow = true;
   group.add(sun);
 
-  // Massive Tallinn ground plane covering entire metro area
-  const groundColor = weather === 'snow' ? 0xe2e8f0 : weather === 'slush' ? 0x94a3b8 : 0x3b4938;
+  const groundColor = weather === 'snow' ? 0xe2e8f0 : weather === 'slush' ? 0x94a3b8 : 0x3f4f3c;
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(18000, 18000),
     new THREE.MeshStandardMaterial({ color: groundColor, roughness: 0.95 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(-1400, -0.08, 1200);
+  ground.receiveShadow = true;
   group.add(ground);
 
-  // Continuous curved asphalt road ribbon + sidewalks
   const halfR = ROAD_WIDTH / 2;
-  const roadMat = new THREE.MeshStandardMaterial({
-    color: weather === 'rain' || weather === 'slush' ? 0x1e293b : 0x334155,
-    roughness: weather === 'rain' || weather === 'slush' ? 0.22 : 0.85,
-    metalness: weather === 'rain' ? 0.2 : 0.03,
+  const wet = weather === 'rain' || weather === 'slush';
+  const roadMat = new THREE.MeshPhysicalMaterial({
+    map: makeAsphaltTexture(weather),
+    roughness: wet ? 0.14 : 0.78,
+    metalness: wet ? 0.15 : 0.02,
+    clearcoat: wet ? 0.75 : 0,
     side: THREE.DoubleSide,
   });
-  group.add(new THREE.Mesh(buildRibbonGeometry(route, -halfR, halfR, 0.01), roadMat));
+  const roadMesh = new THREE.Mesh(buildRibbonGeometry(route, -halfR, halfR, 0.01), roadMat);
+  roadMesh.receiveShadow = true;
+  group.add(roadMesh);
 
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, side: THREE.DoubleSide });
-  group.add(new THREE.Mesh(buildRibbonGeometry(route, halfR, halfR + 3.0, 0.14), sidewalkMat));
-  group.add(new THREE.Mesh(buildRibbonGeometry(route, -halfR - 3.0, -halfR, 0.14), sidewalkMat));
+  group.add(new THREE.Mesh(buildRibbonGeometry(route, halfR, halfR + 3.2, 0.14), sidewalkMat));
+  group.add(new THREE.Mesh(buildRibbonGeometry(route, -halfR - 3.2, -halfR, 0.14), sidewalkMat));
 
-  // Centerline dashes & twin overhead contact wires along curved route
   const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
   const wireMat = new THREE.LineBasicMaterial({ color: 0x0f172a });
   const samples = route.samples;
 
   for (const offset of [WIRE_D - 0.35, WIRE_D + 0.35]) {
     const pts = samples.map((s) => new THREE.Vector3(s.x + s.rx * offset, 5.45, s.z + s.rz * offset));
-    const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-    group.add(new THREE.Line(lineGeo, wireMat));
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
   }
 
   for (let i = 0; i < samples.length; i += 2) {
@@ -125,17 +158,18 @@ export function buildTallinnWorld(
     group.add(dash);
   }
 
-  // Street poles, overhead wire crossbars, and avenue trees every ~38m
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.45 });
+  // Round streetlamp poles + layered organic round foliage trees
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.35 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: timeOfDay === 'day' ? 0xf1f5f9 : 0xfef08a });
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: weather === 'snow' ? 0xdbeafe : 0x2d6a4f, roughness: 0.85 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: weather === 'snow' ? 0xe2e8f0 : 0x2d6a4f, roughness: 0.85 });
 
   for (let i = 0; i < samples.length; i += 4) {
     const s = samples[i];
     const poleX = s.x + s.rx * (halfR + 0.85);
     const poleZ = s.z + s.rz * (halfR + 0.85);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.2, 7), poleMat);
-    pole.position.set(poleX, 3.1, poleZ);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 6.4, 10), poleMat);
+    pole.position.set(poleX, 3.2, poleZ);
     group.add(pole);
 
     const arm = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 0.08), poleMat);
@@ -143,33 +177,46 @@ export function buildTallinnWorld(
     arm.position.set(s.x + s.rx * (WIRE_D + 1.6), 5.5, s.z + s.rz * (WIRE_D + 1.6));
     group.add(arm);
 
+    const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), lampMat);
+    lampHead.scale.set(1.4, 0.6, 1.0);
+    lampHead.position.set(s.x + s.rx * (halfR - 0.5), 6.2, s.z + s.rz * (halfR - 0.5));
+    group.add(lampHead);
+
     if (i % 8 === 0) {
       for (const side of [-1, 1]) {
         const tree = new THREE.Group();
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 2.2, 6), trunkMat);
-        trunk.position.y = 1.1;
-        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55), leafMat);
-        crown.position.y = 3.2;
-        tree.add(trunk, crown);
-        tree.position.set(s.x + s.rx * side * (halfR + 4.2), 0, s.z + s.rz * side * (halfR + 4.2));
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 2.3, 8), trunkMat);
+        trunk.position.y = 1.15;
+        const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.45, 12, 10), leafMat);
+        c1.position.set(0, 3.1, 0);
+        const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 8), leafMat);
+        c2.position.set(0.65, 3.6, 0.35);
+        const c3 = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 8), leafMat);
+        c3.position.set(-0.55, 3.5, -0.4);
+        tree.add(trunk, c1, c2, c3);
+        tree.position.set(s.x + s.rx * side * (halfR + 4.4), 0, s.z + s.rz * side * (halfR + 4.4));
         group.add(tree);
       }
     }
   }
 
-  // Real Bus Stops & Shelters
-  const shelterFrameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5 });
-  const shelterGlassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
+  // Real Bus Stops & Shelters with benches
+  const shelterFrameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.55 });
+  const shelterGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38, roughness: 0.1 });
+  const benchMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 });
+
   for (let i = 0; i < route.stops.length; i++) {
     const st = route.stops[i];
     const smpIdx = Math.min(samples.length - 1, Math.max(0, Math.round(st.s / 11)));
     const smp = samples[smpIdx];
     const shGroup = new THREE.Group();
 
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 5.4), shelterFrameMat);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 5.4), shelterFrameMat);
     roof.position.set(0, 2.55, 0);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 5.2), shelterGlassMat);
-    back.position.set(-0.7, 1.25, 0); // glass panel on sidewalk back
+    back.position.set(-0.75, 1.25, 0);
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 3.2), benchMat);
+    bench.position.set(-0.42, 0.52, 0);
     const signBoard = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 0.6),
       new THREE.MeshBasicMaterial({ map: makeStopSignTexture(st.name), side: THREE.DoubleSide })
@@ -177,20 +224,14 @@ export function buildTallinnWorld(
     signBoard.rotation.y = Math.PI;
     signBoard.position.set(0.5, 3.0, 2.4);
 
-    shGroup.add(roof, back, signBoard);
-    shGroup.position.set(smp.x + smp.rx * (halfR + 1.5), 0.12, smp.z + smp.rz * (halfR + 1.5));
+    shGroup.add(roof, back, bench, signBoard);
+    shGroup.position.set(smp.x + smp.rx * (halfR + 1.6), 0.12, smp.z + smp.rz * (halfR + 1.6));
     shGroup.rotation.y = smp.heading;
     group.add(shGroup);
   }
 
-  // Traffic Lights + Zebra Crosswalks
-  const trafficMeshes: {
-    phaseOffset: number;
-    red: THREE.Mesh;
-    amber: THREE.Mesh;
-    green: THREE.Mesh;
-  }[] = [];
-
+  // 3-Aspect Traffic Lights + Crosswalks
+  const trafficMeshes: { phaseOffset: number; red: THREE.Mesh; amber: THREE.Mesh; green: THREE.Mesh }[] = [];
   for (const tl of route.trafficLights) {
     for (let sx = -3.6; sx <= 3.6; sx += 0.9) {
       const cw = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 2.6), dashMat);
@@ -200,22 +241,20 @@ export function buildTallinnWorld(
       group.add(cw);
     }
 
-    const postX = tl.x + tl.rx * (halfR + 0.6);
-    const postZ = tl.z + tl.rz * (halfR + 0.6);
     const tlGroup = new THREE.Group();
-    tlGroup.position.set(postX, 0, postZ);
+    tlGroup.position.set(tl.x + tl.rx * (halfR + 0.6), 0, tl.z + tl.rz * (halfR + 0.6));
     tlGroup.rotation.y = tl.heading;
 
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 4.6, 8), poleMat);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 4.6, 10), poleMat);
     post.position.y = 2.3;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.45, 0.45), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.45, 0.45), shelterFrameMat);
     box.position.y = 4.15;
 
-    const red = new THREE.Mesh(new THREE.SphereGeometry(0.14), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    const red = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
     red.position.set(0, 4.55, -0.23);
-    const amber = new THREE.Mesh(new THREE.SphereGeometry(0.14), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+    const amber = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
     amber.position.set(0, 4.15, -0.23);
-    const green = new THREE.Mesh(new THREE.SphereGeometry(0.14), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    const green = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
     green.position.set(0, 3.75, -0.23);
 
     tlGroup.add(post, box, red, amber, green);
@@ -223,20 +262,18 @@ export function buildTallinnWorld(
     trafficMeshes.push({ phaseOffset: tl.phaseOffset, red, amber, green });
   }
 
-  // Real ETAK Buildings, Landmarks, Moving Cars & Animated Pedestrians
   addRealTallinnBuildings(group, buildings, timeOfDay);
   addTallinnLandmarks(group, weather);
   const actors = addTrafficAndPedestrians(group, route, weather);
 
-  // Weather Particles
   let weatherPoints: THREE.Points | null = null;
   if (weather !== 'dry') {
-    const count = 950;
+    const count = 1000;
     const pos = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 50;
+      pos[i * 3] = (Math.random() - 0.5) * 52;
       pos[i * 3 + 1] = Math.random() * 20;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 50;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 52;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -246,7 +283,7 @@ export function buildTallinnWorld(
         color: weather === 'rain' ? 0x93c5fd : 0xf8fafc,
         size: weather === 'rain' ? 0.14 : 0.22,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.78,
       })
     );
     group.add(weatherPoints);
