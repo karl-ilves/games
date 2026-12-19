@@ -200,10 +200,12 @@ export function buildTallinnWorld(
     }
   }
 
-  // Real Bus Stops & Shelters with benches
+  // Real Bus Stops & Shelters with platforms, yellow tactile edges, benches, and sign poles
   const shelterFrameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.55 });
   const shelterGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38, roughness: 0.1 });
   const benchMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 });
+  const tactileMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.65 });
+  const platMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
 
   for (let i = 0; i < route.stops.length; i++) {
     const st = route.stops[i];
@@ -211,21 +213,34 @@ export function buildTallinnWorld(
     const smp = samples[smpIdx];
     const shGroup = new THREE.Group();
 
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.16, 14.0), platMat);
+    platform.position.set(0.1, 0.08, 0);
+    const tactile = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.17, 14.0), tactileMat);
+    tactile.position.set(1.48, 0.085, 0);
+
     const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 5.4), shelterFrameMat);
-    roof.position.set(0, 2.55, 0);
+    roof.position.set(-0.2, 2.58, 0);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 5.2), shelterGlassMat);
-    back.position.set(-0.75, 1.25, 0);
+    back.position.set(-1.05, 1.3, 0);
+    for (const pz of [-2.4, 2.4]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 8), shelterFrameMat);
+      post.position.set(-1.05, 1.3, pz);
+      shGroup.add(post);
+    }
     const bench = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 3.2), benchMat);
-    bench.position.set(-0.42, 0.52, 0);
+    bench.position.set(-0.7, 0.56, 0);
+
+    const totemPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.4, 8), poleMat);
+    totemPole.position.set(0.9, 1.7, 4.5);
     const signBoard = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 0.6),
       new THREE.MeshBasicMaterial({ map: makeStopSignTexture(st.name), side: THREE.DoubleSide })
     );
     signBoard.rotation.y = Math.PI;
-    signBoard.position.set(0.5, 3.0, 2.4);
+    signBoard.position.set(0.9, 3.2, 4.5);
 
-    shGroup.add(roof, back, bench, signBoard);
-    shGroup.position.set(smp.x + smp.rx * (halfR + 1.6), 0.12, smp.z + smp.rz * (halfR + 1.6));
+    shGroup.add(platform, tactile, roof, back, bench, totemPole, signBoard);
+    shGroup.position.set(smp.x + smp.rx * (halfR + 1.5), 0.06, smp.z + smp.rz * (halfR + 1.5));
     shGroup.rotation.y = smp.heading;
     group.add(shGroup);
   }
@@ -262,7 +277,7 @@ export function buildTallinnWorld(
     trafficMeshes.push({ phaseOffset: tl.phaseOffset, red, amber, green });
   }
 
-  addRealTallinnBuildings(group, buildings, timeOfDay);
+  addRealTallinnBuildings(group, buildings, route, timeOfDay);
   addTallinnLandmarks(group, weather);
   const actors = addTrafficAndPedestrians(group, route, weather);
 

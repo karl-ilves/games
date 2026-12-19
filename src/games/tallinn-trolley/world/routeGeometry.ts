@@ -38,13 +38,11 @@ function resamplePolyline(rawPts: [number, number][], stepM = 12): RouteSample[]
     }
   }
 
-  // Apply gentle Laplacian smoothing for natural corners while preserving street alignment
+  // Gentle single-pass bevel so corners remain faithful to exact Tallinn street coordinates
   const smoothed: [number, number][] = dense.map((p) => [p[0], p[1]]);
-  for (let pass = 0; pass < 2; pass++) {
-    for (let i = 1; i < smoothed.length - 1; i++) {
-      smoothed[i][0] = smoothed[i][0] * 0.6 + (smoothed[i - 1][0] + smoothed[i + 1][0]) * 0.2;
-      smoothed[i][1] = smoothed[i][1] * 0.6 + (smoothed[i - 1][1] + smoothed[i + 1][1]) * 0.2;
-    }
+  for (let i = 1; i < smoothed.length - 1; i++) {
+    smoothed[i][0] = dense[i][0] * 0.8 + (dense[i - 1][0] + dense[i + 1][0]) * 0.1;
+    smoothed[i][1] = dense[i][1] * 0.8 + (dense[i - 1][1] + dense[i + 1][1]) * 0.1;
   }
 
   const samples: RouteSample[] = [];

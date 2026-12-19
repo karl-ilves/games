@@ -56,9 +56,44 @@ function makeFacadeTexture(kind: 'panel' | 'classic' | 'glass', timeOfDay: TimeO
   return tex;
 }
 
+function buildingOverlapsRoute(b: BuildingTuple, route: RoutePath): boolean {
+  const [cx, cz, w, d, ang] = b;
+  const ca = Math.cos(ang);
+  const sa = Math.sin(ang);
+  const samples = route.samples;
+  const minClearSq = 10.6 * 10.6;
+  // Coarse reject if far from every sample
+  let nearAny = false;
+  for (let i = 0; i < samples.length; i += 2) {
+    const dx = cx - samples[i].x;
+    const dz = cz - samples[i].z;
+    if (dx * dx + dz * dz < 80 * 80) {
+      nearAny = true;
+      break;
+    }
+  }
+  if (!nearAny) return false;
+
+  for (const iu of [-0.5, 0, 0.5]) {
+    const u = iu * w;
+    for (const iv of [-0.5, 0, 0.5]) {
+      const v = iv * d;
+      const px = cx + u * ca - v * sa;
+      const pz = cz + u * sa + v * ca;
+      for (let i = 0; i < samples.length; i++) {
+        const dx = px - samples[i].x;
+        const dz = pz - samples[i].z;
+        if (dx * dx + dz * dz < minClearSq) return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function addRealTallinnBuildings(
   group: THREE.Group,
   buildings: BuildingTuple[],
+  route: RoutePath,
   timeOfDay: TimeOfDay
 ): void {
   const buckets: Record<'panel' | 'classic' | 'glass', BuildingTuple[]> = {
@@ -68,6 +103,7 @@ export function addRealTallinnBuildings(
   };
 
   for (const b of buildings) {
+    if (buildingOverlapsRoute(b, route)) continue;
     const h = b[5];
     const tyyp = b[6];
     if (h > 22 || tyyp === 30) buckets.glass.push(b);
@@ -168,85 +204,273 @@ export function addTallinnLandmarks(group: THREE.Group, weather: WeatherType): v
   }
 }
 
-function makeRoundedVehicle(isCityBus: boolean, col: number): THREE.Group {
+type VehicleKind = 'sedan' | 'suv' | 'bus';
+
+function makeRealisticVehicle(kind: VehicleKind, col: number): {
+  group: THREE.Group;
+  wheels: THREE.Mesh[];
+} {
   const g = new THREE.Group();
   const shape = new THREE.Shape();
-  if (isCityBus) {
-    shape.moveTo(-5.0, 0.45);
-    shape.lineTo(5.0, 0.45);
-    shape.quadraticCurveTo(5.25, 0.45, 5.25, 1.0);
-    shape.lineTo(5.1, 2.85);
-    shape.quadraticCurveTo(5.0, 3.15, 4.5, 3.15);
-    shape.lineTo(-4.7, 3.15);
-    shape.quadraticCurveTo(-5.15, 3.15, -5.15, 2.7);
-    shape.lineTo(-5.15, 0.7);
-    shape.quadraticCurveTo(-5.15, 0.45, -5.0, 0.45);
+  const isBus = kind === 'bus';
+  const w = isBus ? 2.46 : kind === 'suv' ? 1.92 : 1.8;
+
+  if (isBus) {
+    shape.moveTo(-5.2, 0.42);
+    shape.lineTo(5.2, 0.42);
+    shape.quadraticCurveTo(5.45, 0.45, 5.4, 1.15);
+    shape.lineTo(5.2, 2.88);
+    shape.quadraticCurveTo(5.1, 3.16, 4.6, 3.16);
+    shape.lineTo(-4.9, 3.16);
+    shape.quadraticCurveTo(-5.3, 3.16, -5.3, 2.75);
+    shape.lineTo(-5.3, 0.65);
+    shape.quadraticCurveTo(-5.3, 0.42, -5.2, 0.42);
+  } else if (kind === 'suv') {
+    shape.moveTo(-2.15, 0.34);
+    shape.lineTo(2.15, 0.34);
+    shape.quadraticCurveTo(2.3, 0.55, 2.22, 0.96);
+    shape.lineTo(1.25, 1.08);
+    shape.lineTo(0.7, 1.72);
+    shape.lineTo(-1.65, 1.7);
+    shape.lineTo(-2.22, 1.05);
+    shape.quadraticCurveTo(-2.28, 0.55, -2.15, 0.34);
   } else {
-    shape.moveTo(-2.05, 0.35);
-    shape.lineTo(2.05, 0.35);
-    shape.quadraticCurveTo(2.2, 0.55, 2.1, 0.92);
-    shape.lineTo(1.15, 1.04);
-    shape.lineTo(0.45, 1.56);
-    shape.lineTo(-0.85, 1.56);
-    shape.lineTo(-1.75, 1.04);
-    shape.lineTo(-2.15, 0.92);
-    shape.quadraticCurveTo(-2.2, 0.55, -2.05, 0.35);
+    shape.moveTo(-2.1, 0.3);
+    shape.lineTo(2.1, 0.3);
+    shape.quadraticCurveTo(2.26, 0.52, 2.16, 0.88);
+    shape.lineTo(1.2, 1.02);
+    shape.lineTo(0.45, 1.52);
+    shape.lineTo(-0.85, 1.52);
+    shape.lineTo(-1.82, 1.02);
+    shape.lineTo(-2.2, 0.88);
+    shape.quadraticCurveTo(-2.25, 0.5, -2.1, 0.3);
   }
 
-  const w = isCityBus ? 2.42 : 1.78;
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: w,
     bevelEnabled: true,
-    bevelSegments: 2,
-    bevelSize: 0.08,
-    bevelThickness: 0.08,
+    bevelSegments: 3,
+    bevelSize: 0.09,
+    bevelThickness: 0.09,
   });
   geo.translate(0, 0, -w / 2);
-  geo.rotateY(-Math.PI / 2); // so +X of shape becomes +Z forward
+  geo.rotateY(-Math.PI / 2);
 
   const body = new THREE.Mesh(
     geo,
-    new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.25, clearcoat: 0.7 })
+    new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.22, metalness: 0.12, clearcoat: 0.8 })
   );
   body.castShadow = true;
   g.add(body);
 
-  // Dark windows
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.4 });
+  // Tinted panoramic glass band
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0a1322, roughness: 0.06, metalness: 0.45, clearcoat: 1 });
   const win = new THREE.Mesh(
-    new THREE.BoxGeometry(w + 0.08, isCityBus ? 1.15 : 0.46, isCityBus ? 9.6 : 1.85),
+    new THREE.BoxGeometry(w + 0.06, isBus ? 1.25 : 0.46, isBus ? 10.1 : kind === 'suv' ? 2.45 : 1.95),
     glassMat
   );
-  win.position.set(0, isCityBus ? 2.15 : 1.25, isCityBus ? 0 : -0.15);
+  win.position.set(0, isBus ? 2.16 : 1.24, isBus ? 0 : -0.15);
   g.add(win);
 
-  // Round tires
+  // Front grille & TLT white-green stripe on city buses
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
+  if (isBus) {
+    const whiteBand = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.19, 0.48, 10.7),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+    );
+    whiteBand.position.set(0, 1.0, 0);
+    g.add(whiteBand);
+  } else {
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 0.08), darkMat);
+    grille.position.set(0, 0.56, 2.25);
+    g.add(grille);
+  }
+
+  // Side mirrors
+  for (const mx of [-w / 2 - 0.14, w / 2 + 0.14]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.16), darkMat);
+    m.position.set(mx, isBus ? 1.95 : 1.05, isBus ? 5.15 : 0.65);
+    g.add(m);
+  }
+
+  // Spinning Tires + Silver Alloy Rims
+  const wheels: THREE.Mesh[] = [];
+  const wheelR = isBus ? 0.47 : kind === 'suv' ? 0.38 : 0.34;
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
-  const tireGeo = new THREE.CylinderGeometry(isCityBus ? 0.46 : 0.34, isCityBus ? 0.46 : 0.34, 0.26, 16);
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.8, roughness: 0.25 });
+  const tireGeo = new THREE.CylinderGeometry(wheelR, wheelR, 0.25, 18);
   tireGeo.rotateZ(Math.PI / 2);
-  const zOffsets = isCityBus ? [3.2, -3.2] : [1.35, -1.35];
+  const rimGeo = new THREE.CylinderGeometry(wheelR * 0.58, wheelR * 0.58, 0.27, 12);
+  rimGeo.rotateZ(Math.PI / 2);
+
+  const zOffsets = isBus ? [3.3, -3.3] : [1.4, -1.4];
   for (const wz of zOffsets) {
-    for (const wx of [-w / 2 + 0.05, w / 2 - 0.05]) {
+    for (const wx of [-w / 2 + 0.04, w / 2 - 0.04]) {
       const wheel = new THREE.Mesh(tireGeo, tireMat);
-      wheel.position.set(wx, isCityBus ? 0.46 : 0.34, wz);
+      wheel.add(new THREE.Mesh(rimGeo, rimMat));
+      wheel.position.set(wx, wheelR, wz);
       g.add(wheel);
+      wheels.push(wheel);
     }
   }
 
-  // Headlights & Taillights
-  const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  // Glowing Headlights, License Plates & Taillights
+  const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
   const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-  const zF = isCityBus ? 5.26 : 2.18;
-  const zB = isCityBus ? -5.2 : -2.18;
+  const zF = isBus ? 5.45 : 2.24;
+  const zB = isBus ? -5.36 : -2.22;
   for (const lx of [-w * 0.36, w * 0.36]) {
-    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), hlMat);
-    hl.position.set(lx, 0.72, zF);
-    const tl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), tlMat);
-    tl.position.set(lx, 0.76, zB);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), hlMat);
+    hl.position.set(lx, isBus ? 0.82 : 0.68, zF);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.05), tlMat);
+    tl.position.set(lx, isBus ? 0.95 : 0.78, zB);
     g.add(hl, tl);
   }
 
-  return g;
+  return { group: g, wheels };
+}
+
+interface HumanRig {
+  group: THREE.Group;
+  upperBody: THREE.Group;
+  leftHip: THREE.Group;
+  leftKnee: THREE.Group;
+  rightHip: THREE.Group;
+  rightKnee: THREE.Group;
+  leftShoulder: THREE.Group;
+  leftElbow: THREE.Group;
+  rightShoulder: THREE.Group;
+  rightElbow: THREE.Group;
+}
+
+function buildDetailedHuman(idx: number): HumanRig {
+  const coatColors = [0x0284c7, 0xbe123c, 0xb45309, 0x1e293b, 0x047857, 0x6d28d9, 0x334155];
+  const skinTones = [0xf3c6a5, 0xe8b490, 0xf7d6bf];
+  const hairColors = [0x291709, 0x713f12, 0xd4a359, 0x1e293b];
+
+  const jacketMat = new THREE.MeshStandardMaterial({ color: coatColors[idx % coatColors.length], roughness: 0.7 });
+  const pantMat = new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? 0x1e293b : 0x334155, roughness: 0.85 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: skinTones[idx % skinTones.length], roughness: 0.62 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: hairColors[idx % hairColors.length], roughness: 0.85 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
+
+  const g = new THREE.Group();
+  const hScale = 0.94 + (idx % 5) * 0.03;
+  g.scale.setScalar(hScale);
+
+  const upperBody = new THREE.Group();
+  upperBody.position.y = 0.9;
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.38, 6, 12), jacketMat);
+  torso.position.y = 0.28;
+  torso.castShadow = true;
+  upperBody.add(torso);
+
+  // Scarf + Head + Hair + Eyes
+  const scarf = new THREE.Mesh(
+    new THREE.TorusGeometry(0.11, 0.045, 8, 14),
+    new THREE.MeshStandardMaterial({ color: coatColors[(idx + 2) % coatColors.length], roughness: 0.8 })
+  );
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 0.56;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 14), skinMat);
+  head.position.y = 0.73;
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.143, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+  hair.position.y = 0.75;
+  upperBody.add(scarf, head, hair);
+
+  // Optional Backpack
+  if (idx % 3 === 0) {
+    const pack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.34, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+    );
+    pack.position.set(0, 0.3, -0.18);
+    upperBody.add(pack);
+  }
+
+  // Two-segment articulated Arms + Palms + Thumb
+  const makeArm = (ax: number) => {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(ax, 0.48, 0);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.22, 5, 10), jacketMat);
+    upper.position.y = -0.12;
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.25;
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.2, 5, 10), jacketMat);
+    fore.position.y = -0.11;
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), skinMat);
+    palm.scale.set(0.85, 1.25, 0.7);
+    palm.position.y = -0.24;
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.03, 4, 6), skinMat);
+    thumb.position.set(ax > 0 ? -0.035 : 0.035, -0.22, 0.025);
+    elbow.add(fore, palm, thumb);
+    shoulder.add(upper, elbow);
+    return { shoulder, elbow };
+  };
+  const la = makeArm(-0.23);
+  const ra = makeArm(0.23);
+  upperBody.add(la.shoulder, ra.shoulder);
+  g.add(upperBody);
+
+  // Two-segment articulated Legs (hip + knee + shoe)
+  const makeLeg = (lx: number) => {
+    const hip = new THREE.Group();
+    hip.position.set(lx, 0.86, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.34, 6, 10), pantMat);
+    thigh.position.y = -0.19;
+    const knee = new THREE.Group();
+    knee.position.y = -0.4;
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.34, 6, 10), pantMat);
+    shin.position.y = -0.19;
+    const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), shoeMat);
+    shoe.scale.set(0.9, 0.65, 1.55);
+    shoe.position.set(0, -0.41, 0.04);
+    knee.add(shin, shoe);
+    hip.add(thigh, knee);
+    return { hip, knee };
+  };
+  const ll = makeLeg(-0.095);
+  const rl = makeLeg(0.095);
+  g.add(ll.hip, rl.hip);
+
+  return {
+    group: g,
+    upperBody,
+    leftHip: ll.hip,
+    leftKnee: ll.knee,
+    rightHip: rl.hip,
+    rightKnee: rl.knee,
+    leftShoulder: la.shoulder,
+    leftElbow: la.elbow,
+    rightShoulder: ra.shoulder,
+    rightElbow: ra.elbow,
+  };
+}
+
+function animateHuman(h: HumanRig, walkPhase: number, walking: boolean, t: number, seed: number) {
+  if (walking) {
+    const s = Math.sin(walkPhase);
+    h.leftHip.rotation.x = s * 0.55;
+    h.rightHip.rotation.x = -s * 0.55;
+    h.leftKnee.rotation.x = Math.max(0, -s * 0.65);
+    h.rightKnee.rotation.x = Math.max(0, s * 0.65);
+    h.leftShoulder.rotation.x = -s * 0.48;
+    h.rightShoulder.rotation.x = s * 0.48;
+    h.leftElbow.rotation.x = -0.35;
+    h.rightElbow.rotation.x = -0.35;
+    h.upperBody.rotation.y = s * 0.08;
+  } else {
+    h.leftHip.rotation.x = 0;
+    h.rightHip.rotation.x = 0;
+    h.leftKnee.rotation.x = 0;
+    h.rightKnee.rotation.x = 0;
+    h.upperBody.rotation.y = Math.sin(t * 0.8 + seed) * 0.06;
+    h.leftShoulder.rotation.x = -0.1 + Math.sin(t * 1.3 + seed) * 0.05;
+    h.leftElbow.rotation.x = -0.25;
+    h.rightShoulder.rotation.x = -0.35 + Math.cos(t * 1.1 + seed) * 0.06;
+    h.rightElbow.rotation.x = -0.65;
+  }
 }
 
 export interface MovingActors {
@@ -258,103 +482,94 @@ export function addTrafficAndPedestrians(
   route: RoutePath,
   weather: WeatherType
 ): MovingActors {
-  const cars: { mesh: THREE.Group; s: number; d: number; dir: 1 | -1; speed: number }[] = [];
-  const carColors = [0xdc2626, 0x2563eb, 0xf59e0b, 0x94a3b8, 0x16a34a, 0x1e293b, 0xe11d48];
-  const carCount = 26;
+  const cars: {
+    mesh: THREE.Group;
+    wheels: THREE.Mesh[];
+    s: number;
+    d: number;
+    dir: 1 | -1;
+    speed: number;
+    spin: number;
+  }[] = [];
+  const carColors = [0xdc2626, 0x2563eb, 0xf59e0b, 0x94a3b8, 0x0f172a, 0xe11d48, 0xe2e8f0];
+  const carCount = 28;
 
   for (let i = 0; i < carCount; i++) {
     const dir: 1 | -1 = i % 3 === 0 ? 1 : -1;
-    const isCityBus = i % 7 === 0;
-    const mesh = makeRoundedVehicle(isCityBus, isCityBus ? 0x16a34a : carColors[i % carColors.length]);
-    group.add(mesh);
+    const kind: VehicleKind = i % 7 === 0 ? 'bus' : i % 3 === 1 ? 'suv' : 'sedan';
+    const col = kind === 'bus' ? 0x16a34a : carColors[i % carColors.length];
+    const v = makeRealisticVehicle(kind, col);
+    group.add(v.group);
 
     cars.push({
-      mesh,
+      mesh: v.group,
+      wheels: v.wheels,
       s: ((i + 0.5) / carCount) * route.totalLength,
       d: dir === 1 ? 2.1 : -2.25,
       dir,
       speed: dir === 1 ? 9.5 + (i % 3) * 1.4 : 11.0 + (i % 4) * 1.5,
+      spin: 0,
     });
   }
 
-  // Realistic articulated 3D Humans (rounded limbs, hands, torso, head, legs)
-  const walkers: {
-    group: THREE.Group;
-    leftLeg: THREE.Group;
-    rightLeg: THREE.Group;
-    leftArm: THREE.Group;
-    rightArm: THREE.Group;
-    s: number;
-    baseD: number;
-    walkDir: number;
-    atStop: boolean;
-    phase: number;
-  }[] = [];
-
-  const jacketColors = [0x0284c7, 0xdc2626, 0xca8a04, 0x1e293b, 0x059669, 0x9333ea];
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3c6a5, roughness: 0.65 });
-  const pantMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
-
-  const spawnPerson = (s: number, baseD: number, walkDir: number, atStop: boolean, idx: number) => {
-    const g = new THREE.Group();
-    const jacketMat = new THREE.MeshStandardMaterial({ color: jacketColors[idx % jacketColors.length], roughness: 0.72 });
-
-    // Rounded torso + pelvis
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.42, 6, 12), jacketMat);
-    torso.position.y = 1.15;
-    torso.castShadow = true;
-
-    // Head + hair/beanie
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), skinMat);
-    head.position.y = 1.63;
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.148, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
-    hair.position.y = 1.65;
-
-    // Articulated Legs
-    const makeLeg = (lx: number) => {
-      const piv = new THREE.Group();
-      piv.position.set(lx, 0.78, 0);
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.58, 5, 10), pantMat);
-      leg.position.y = -0.34;
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), hairMat);
-      shoe.scale.set(0.9, 0.6, 1.5);
-      shoe.position.set(0, -0.72, 0.04);
-      piv.add(leg, shoe);
-      return piv;
-    };
-    const leftLeg = makeLeg(-0.1);
-    const rightLeg = makeLeg(0.1);
-
-    // Articulated Arms + Human Hands!
-    const makeArm = (ax: number) => {
-      const piv = new THREE.Group();
-      piv.position.set(ax, 1.38, 0);
-      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.44, 5, 10), jacketMat);
-      sleeve.position.y = -0.24;
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), skinMat);
-      hand.position.y = -0.52;
-      piv.add(sleeve, hand);
-      return piv;
-    };
-    const leftArm = makeArm(-0.25);
-    const rightArm = makeArm(0.25);
-
-    g.add(torso, head, hair, leftLeg, rightLeg, leftArm, rightArm);
-    group.add(g);
-    walkers.push({ group: g, leftLeg, rightLeg, leftArm, rightArm, s, baseD, walkDir, atStop, phase: idx * 1.1 });
-  };
+  // Stop boarding/alighting passengers + sidewalk walkers
+  interface StopPassenger {
+    rig: HumanRig;
+    stopS: number;
+    mode: 'board' | 'alight';
+    progress: number; // 0 (waiting / inside door) -> 1 (boarded inside / walked onto sidewalk)
+    lateralStart: number;
+    sOffset: number;
+    seed: number;
+  }
+  const stopPax: StopPassenger[] = [];
+  const sideWalkers: { rig: HumanRig; s: number; d: number; dir: number; seed: number }[] = [];
 
   route.stops.forEach((st, idx) => {
-    spawnPerson(st.s + 1.5, 5.2, 0, true, idx);
-    spawnPerson(st.s - 1.2, 5.4, 0, true, idx + 3);
+    // 3 waiting passengers who board when doors open
+    for (let b = 0; b < 3; b++) {
+      const rig = buildDetailedHuman(idx * 5 + b);
+      group.add(rig.group);
+      stopPax.push({
+        rig,
+        stopS: st.s,
+        mode: 'board',
+        progress: 0,
+        lateralStart: 5.5 + (b % 2) * 0.45,
+        sOffset: (b - 1) * 1.6,
+        seed: idx + b * 1.7,
+      });
+    }
+    // 2 alighting passengers who step OFF the trolley when doors open
+    for (let a = 0; a < 2; a++) {
+      const rig = buildDetailedHuman(idx * 5 + a + 3);
+      rig.group.visible = false;
+      group.add(rig.group);
+      stopPax.push({
+        rig,
+        stopS: st.s,
+        mode: 'alight',
+        progress: 0,
+        lateralStart: 3.35,
+        sOffset: a === 0 ? 1.0 : -1.5,
+        seed: idx + a * 2.3 + 4,
+      });
+    }
   });
-  for (let i = 0; i < 24; i++) {
-    const side = i % 2 === 0 ? 5.6 : -5.6;
-    spawnPerson(((i + 0.3) / 24) * route.totalLength, side, i % 2 === 0 ? 1 : -1, false, i + 7);
+
+  for (let i = 0; i < 28; i++) {
+    const rig = buildDetailedHuman(i + 11);
+    group.add(rig.group);
+    sideWalkers.push({
+      rig,
+      s: ((i + 0.25) / 28) * route.totalLength,
+      d: i % 2 === 0 ? 5.9 : -5.9,
+      dir: i % 2 === 0 ? 1 : -1,
+      seed: i * 1.3,
+    });
   }
 
-  const walkSpeed = weather === 'rain' ? 1.8 : 1.3;
+  const walkSpeed = weather === 'rain' ? 1.85 : 1.35;
 
   const update = (t: number, dt: number, playerS: number, doorsOpen: boolean) => {
     for (const c of cars) {
@@ -370,45 +585,60 @@ export function addTrafficAndPedestrians(
         c.s += c.dir * c.speed * dt;
         if (c.s > route.totalLength - 10) c.s = 15;
         if (c.s < 10) c.s = route.totalLength - 15;
+        c.spin += c.speed * 2.5 * dt;
+        for (const wh of c.wheels) wh.rotation.x = c.spin;
       }
       const smp = sampleRouteAtS(route.samples, c.s);
       c.mesh.position.set(smp.x + smp.rx * c.d, 0, smp.z + smp.rz * c.d);
       c.mesh.rotation.y = c.dir === 1 ? smp.heading : smp.heading + Math.PI;
     }
 
-    for (const w of walkers) {
-      if (w.atStop) {
-        const nearPlayer = Math.abs(w.s - playerS) < 8 && doorsOpen;
-        const targetD = nearPlayer ? 4.1 : w.baseD;
-        const smp = sampleRouteAtS(route.samples, w.s);
-        w.group.position.set(smp.x + smp.rx * targetD, 0, smp.z + smp.rz * targetD);
-        w.group.rotation.y = smp.heading + Math.PI / 2;
-        if (nearPlayer) {
-          const swing = Math.sin(t * 7 + w.phase) * 0.45;
-          w.leftLeg.rotation.x = swing;
-          w.rightLeg.rotation.x = -swing;
-          w.leftArm.rotation.x = -swing * 0.85;
-          w.rightArm.rotation.x = swing * 0.85;
+    // Boarding & Alighting animation when doors open at stop!
+    for (const p of stopPax) {
+      const atThisStop = Math.abs(p.stopS - playerS) < 9.5;
+      const activeDoors = atThisStop && doorsOpen;
+      const smp = sampleRouteAtS(route.samples, Math.max(0, Math.min(route.totalLength, p.stopS + p.sOffset)));
+
+      if (p.mode === 'board') {
+        if (activeDoors && p.progress < 1) {
+          p.progress = Math.min(1, p.progress + dt * 0.45);
+        }
+        if (p.progress >= 0.98) {
+          p.rig.group.visible = false;
         } else {
-          // Natural standing idle pose with gentle hand gestures
-          w.leftLeg.rotation.x = 0;
-          w.rightLeg.rotation.x = 0;
-          w.leftArm.rotation.x = Math.sin(t * 1.4 + w.phase) * 0.08 - 0.15;
-          w.rightArm.rotation.x = Math.cos(t * 1.1 + w.phase) * 0.12 - 0.35; // raised phone/hand look
+          p.rig.group.visible = true;
+          const dPos = p.lateralStart + (3.35 - p.lateralStart) * p.progress;
+          const walking = activeDoors && p.progress > 0 && p.progress < 0.98;
+          p.rig.group.position.set(smp.x + smp.rx * dPos, 0.14 * (1 - p.progress), smp.z + smp.rz * dPos);
+          p.rig.group.rotation.y = smp.heading + Math.PI / 2;
+          animateHuman(p.rig, t * 7 + p.seed, walking, t, p.seed);
         }
       } else {
-        w.s += w.walkDir * walkSpeed * dt;
-        if (w.s > route.totalLength - 10) w.s = 15;
-        if (w.s < 15) w.s = route.totalLength - 15;
-        const smp = sampleRouteAtS(route.samples, w.s);
-        w.group.position.set(smp.x + smp.rx * w.baseD, 0, smp.z + smp.rz * w.baseD);
-        w.group.rotation.y = w.walkDir > 0 ? smp.heading : smp.heading + Math.PI;
-        const swing = Math.sin(t * 5.5 + w.phase) * 0.52;
-        w.leftLeg.rotation.x = swing;
-        w.rightLeg.rotation.x = -swing;
-        w.leftArm.rotation.x = -swing * 0.8;
-        w.rightArm.rotation.x = swing * 0.8;
+        // Alighting passenger walks OUT from trolley door onto sidewalk!
+        if (activeDoors && p.progress < 1) {
+          p.progress = Math.min(1, p.progress + dt * 0.42);
+        }
+        if (p.progress <= 0.02) {
+          p.rig.group.visible = false;
+        } else {
+          p.rig.group.visible = true;
+          const dPos = 3.35 + (6.1 - 3.35) * p.progress;
+          const walking = p.progress < 0.98;
+          p.rig.group.position.set(smp.x + smp.rx * dPos, 0.14 * p.progress, smp.z + smp.rz * dPos);
+          p.rig.group.rotation.y = p.progress < 0.85 ? smp.heading - Math.PI / 2 : smp.heading;
+          animateHuman(p.rig, t * 7 + p.seed, walking, t, p.seed);
+        }
       }
+    }
+
+    for (const w of sideWalkers) {
+      w.s += w.dir * walkSpeed * dt;
+      if (w.s > route.totalLength - 10) w.s = 15;
+      if (w.s < 15) w.s = route.totalLength - 15;
+      const smp = sampleRouteAtS(route.samples, w.s);
+      w.rig.group.position.set(smp.x + smp.rx * w.d, 0.14, smp.z + smp.rz * w.d);
+      w.rig.group.rotation.y = w.dir > 0 ? smp.heading : smp.heading + Math.PI;
+      animateHuman(w.rig, t * 5.8 + w.seed, true, t, w.seed);
     }
   };
 
