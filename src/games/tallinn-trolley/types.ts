@@ -93,6 +93,8 @@ export interface TrolleyState {
   paused: boolean;
   demoMode: boolean;
   finished: boolean;
+  crashed: boolean;
+  crashReason: string;
   muted: boolean;
   listOpen: boolean;
   micOpen: boolean;

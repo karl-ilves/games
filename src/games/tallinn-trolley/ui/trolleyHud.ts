@@ -287,11 +287,21 @@ export function bindTrolleyHud(state: TrolleyState, input: InputState, callbacks
 
     if (state.finished && !endShown) {
       endShown = true;
-      const isNew = saveBestScore(state.lineId, state.points);
-      addDiaryEntry(state);
-      document.getElementById('endTitle')!.textContent = 'Route Complete!';
-      document.getElementById('endText')!.textContent = `Line ${state.lineId} (${TROLLEY_SPECS[state.trolleySize].label}) finished with ${Math.round(state.points)} pts.`;
-      document.getElementById('record')!.textContent = isNew ? 'New Personal Best!' : '';
+      const endTitleEl = document.getElementById('endTitle')!;
+      if (state.crashed) {
+        endTitleEl.textContent = 'Crash! Game Over';
+        endTitleEl.style.color = '#ff5b45';
+        document.getElementById('endText')!.textContent =
+          state.crashReason || 'You collided with traffic in Tallinn!';
+        document.getElementById('record')!.textContent = '';
+      } else {
+        const isNew = saveBestScore(state.lineId, state.points);
+        addDiaryEntry(state);
+        endTitleEl.textContent = 'Route Complete!';
+        endTitleEl.style.color = '';
+        document.getElementById('endText')!.textContent = `Line ${state.lineId} (${TROLLEY_SPECS[state.trolleySize].label}) finished with ${Math.round(state.points)} pts.`;
+        document.getElementById('record')!.textContent = isNew ? 'New Personal Best!' : '';
+      }
       document.getElementById('marks')!.innerHTML = `
         <li><span>Passengers aboard</span><b>${state.passengers}</b></li>
         <li><span>Passenger mood</span><b>${Math.round(state.mood)}%</b></li>

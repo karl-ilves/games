@@ -490,6 +490,7 @@ function animateHuman(h: HumanRig, walkPhase: number, walking: boolean, t: numbe
 
 export interface MovingActors {
   update: (t: number, dt: number, playerS: number, doorsOpen: boolean) => void;
+  checkVehicleCrash: (px: number, pz: number, pHeading: number, trolleyLen: number) => boolean;
 }
 
 export function addTrafficAndPedestrians(
@@ -505,6 +506,11 @@ export function addTrafficAndPedestrians(
     dir: 1 | -1;
     speed: number;
     spin: number;
+    x: number;
+    z: number;
+    heading: number;
+    hw: number;
+    hl: number;
   }[] = [];
   const carColors = [0xdc2626, 0x2563eb, 0xf59e0b, 0x94a3b8, 0x0f172a, 0xe11d48, 0xe2e8f0];
   const carCount = 28;
@@ -516,14 +522,26 @@ export function addTrafficAndPedestrians(
     const v = makeRealisticVehicle(kind, col);
     group.add(v.group);
 
+    let initS = 26 + i * 11.5;
+    if (dir === 1 && initS < 42) initS += 38;
+    const smp = sampleRouteAtS(route.samples, Math.min(route.totalLength - 15, initS));
+    const dLane = dir === 1 ? 2.1 : -2.35;
+    const cx = smp.x + smp.rx * dLane;
+    const cz = smp.z + smp.rz * dLane;
+
     cars.push({
       mesh: v.group,
       wheels: v.wheels,
-      s: Math.min(route.totalLength - 15, 22 + i * 11.5),
-      d: dir === 1 ? 2.1 : -2.25,
+      s: Math.min(route.totalLength - 15, initS),
+      d: dLane,
       dir,
       speed: dir === 1 ? 9.5 + (i % 3) * 1.4 : 11.0 + (i % 4) * 1.5,
       spin: 0,
+      x: cx,
+      z: cz,
+      heading: dir === 1 ? smp.heading : smp.heading + Math.PI,
+      hw: kind === 'bus' ? 1.15 : 0.85,
+      hl: kind === 'bus' ? 5.1 : 2.05,
     });
   }
 
@@ -611,8 +629,11 @@ export function addTrafficAndPedestrians(
       }
 
       const smp = sampleRouteAtS(route.samples, c.s);
-      c.mesh.position.set(smp.x + smp.rx * c.d, 0, smp.z + smp.rz * c.d);
-      c.mesh.rotation.y = c.dir === 1 ? smp.heading : smp.heading + Math.PI;
+      c.x = smp.x + smp.rx * c.d;
+      c.z = smp.z + smp.rz * c.d;
+      c.heading = c.dir === 1 ? smp.heading : smp.heading + Math.PI;
+      c.mesh.position.set(c.x, 0, c.z);
+      c.mesh.rotation.y = c.heading;
     }
 
     for (const p of stopPax) {
@@ -665,5 +686,30 @@ export function addTrafficAndPedestrians(
     }
   };
 
-  return { update };
+  const checkVehicleCrash = (px: number, pz: number, pHeading: number, trolleyLen: number): boolean => {
+    const sinH = Math.sin(pHeading);
+    const cosH = Math.cos(pHeading);
+    const offsets = [trolleyLen * 0.38, 0, -trolleyLen * 0.38];
+
+    for (const c of cars) {
+      if (Math.abs(px - c.x) > 22 || Math.abs(pz - c.z) > 22) continue;
+      const sinC = Math.sin(c.heading);
+      const cosC = Math.cos(c.heading);
+      for (const off of offsets) {
+        const tx = px + sinH * off;
+        const tz = pz + cosH * off;
+        const dx = tx - c.x;
+        const dz = tz - c.z;
+        // Project into car c's forward (+Z) and side vectors
+        const forwardDist = dx * sinC + dz * cosC;
+        const sideDist = -dx * cosC + dz * sinC;
+        if (Math.abs(sideDist) < c.hw + 1.05 && Math.abs(forwardDist) < c.hl + 1.1) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  return { update, checkVehicleCrash };
 }

@@ -79,6 +79,8 @@ export function createInitialState(): TrolleyState {
     paused: false,
     demoMode: false,
     finished: false,
+    crashed: false,
+    crashReason: '',
     muted: false,
     listOpen: false,
     micOpen: false,
@@ -141,6 +143,8 @@ export function resetForRun(state: TrolleyState, route: RoutePath, demo: boolean
   state.paused = false;
   state.demoMode = demo;
   state.finished = false;
+  state.crashed = false;
+  state.crashReason = '';
   state.listOpen = false;
   state.micOpen = false;
   alignStateToRouteStart(state, route);

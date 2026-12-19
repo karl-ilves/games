@@ -6,6 +6,7 @@ import { addRealTallinnBuildings, addTallinnLandmarks, addTrafficAndPedestrians 
 export interface WorldHandles {
   group: THREE.Group;
   update: (t: number, dt: number, playerX: number, playerZ: number, playerS: number, doorsOpen: boolean) => void;
+  checkVehicleCrash: (px: number, pz: number, pHeading: number, trolleyLen: number) => boolean;
 }
 
 function makeAsphaltTexture(weather: WeatherType): THREE.CanvasTexture {
@@ -354,5 +355,5 @@ export function buildTallinnWorld(
     }
   };
 
-  return { group, update };
+  return { group, update, checkVehicleCrash: actors.checkVehicleCrash };
 }

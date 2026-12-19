@@ -71,6 +71,26 @@ function playHorn() {
   }
 }
 
+function playCrashSound() {
+  if (state.muted) return;
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(38, ctx.currentTime + 0.45);
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+  } catch {
+    // ignore audio errors
+  }
+}
+
 const { updateHud, refreshRoute } = bindTrolleyHud(state, input, {
   getRoute: () => activeRoute,
   onStart: (demo) => {
@@ -78,7 +98,7 @@ const { updateHud, refreshRoute } = bindTrolleyHud(state, input, {
     if (!activeRoute) return;
     resetPhysicsTrackers();
     resetForRun(state, activeRoute, demo);
-    polePitch = 0.41;
+    polePitch = 1;
     polePitchVel = 0;
   },
   onLeave: () => {
@@ -107,11 +127,39 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-function updatePoleArm(arm: PoleArm, yawTarget: number, pitchRad: number, sparking: boolean) {
-  arm.pivot.rotation.y += (yawTarget - arm.pivot.rotation.y) * 0.22;
-  arm.shaft.rotation.x = pitchRad;
-  arm.shoe.rotation.x = -pitchRad; // keep shoe horizontal along wire
-  (arm.spark.material as THREE.MeshBasicMaterial).opacity = sparking ? 0.85 : 0;
+const tmpTurretPos = new THREE.Vector3();
+const tmpWirePos = new THREE.Vector3();
+
+function updatePoleToWire(
+  arm: PoleArm,
+  polesBase: THREE.Group,
+  wireX: number,
+  wireZ: number,
+  liftFrac: number,
+  wireBounce: number,
+  sparking: boolean
+) {
+  arm.pivot.getWorldPosition(tmpTurretPos);
+  tmpWirePos.set(wireX, 5.45 + wireBounce, wireZ);
+  // Express target relative to turret in polesBase local frame
+  polesBase.worldToLocal(tmpTurretPos);
+  polesBase.worldToLocal(tmpWirePos);
+  const dx = tmpWirePos.x - tmpTurretPos.x;
+  const dy = tmpWirePos.y - tmpTurretPos.y;
+  const dz = tmpWirePos.z - tmpTurretPos.z;
+
+  const targetYaw = Math.max(-0.85, Math.min(0.85, Math.atan2(-dx, -dz))) * liftFrac;
+  const horiz = Math.hypot(dx, dz) || 1;
+  const wirePitch = Math.atan2(dy, horiz);
+  const pitch = 0.03 + (wirePitch - 0.03) * liftFrac;
+
+  arm.pivot.rotation.y = targetYaw;
+  arm.shaft.rotation.x = pitch;
+  const dist3d = Math.hypot(horiz, dy);
+  const lenRatio = liftFrac > 0.85 ? Math.max(0.85, Math.min(1.22, dist3d / 4.65)) : 1;
+  arm.shaft.scale.z = lenRatio;
+  arm.shoe.rotation.x = -pitch;
+  (arm.spark.material as THREE.MeshBasicMaterial).opacity = sparking ? 0.9 : 0;
 }
 
 let wheelSpin = 0;
@@ -127,6 +175,21 @@ function animate(now: number) {
   if (activeRoute) {
     stepTrolleyPhysics(state, activeRoute, input, t, dt);
     worldHandles?.update(t, dt, state.x, state.z, state.s, state.doorsOpen);
+
+    if (
+      state.running &&
+      !state.paused &&
+      !state.finished &&
+      !state.demoMode &&
+      worldHandles?.checkVehicleCrash(state.x, state.z, state.heading, TROLLEY_SPECS[state.trolleySize].length)
+    ) {
+      state.crashed = true;
+      state.crashReason = 'You crashed into traffic in Tallinn!';
+      state.finished = true;
+      state.running = false;
+      state.speed = 0;
+      playCrashSound();
+    }
   }
 
   if (trolleyRig && activeRoute) {
@@ -137,30 +200,38 @@ function animate(now: number) {
       trolleyRig.rearGroup.rotation.y = state.articulation;
     }
 
-    // Realistic suspension pitch (nose dive on brake, compressor breath when stopped)
     const braking = input.brake || input.handbrake || state.doorsOpen;
     const targetPitch = braking && Math.abs(state.speed) > 0.5 ? 0.018 : input.gas ? -0.012 : Math.sin(t * 2.2) * 0.002;
     chassisPitch += (targetPitch - chassisPitch) * Math.min(1, 6 * dt);
     trolleyRig.chassisGroup.rotation.x = chassisPitch;
+    trolleyRig.group.updateMatrixWorld(true);
 
-    // Spring-damper trolley poles moving realistically even when standing still!
-    const targetPolePitch = state.polesUp ? 0.41 + Math.sin(t * 3.1) * 0.008 : 0.03;
-    const springForce = (targetPolePitch - polePitch) * 34.0 - polePitchVel * 6.5;
+    // Smooth damped spring pole lift/drop (0 = roof rest, 1 = tracking overhead wire)
+    const targetLift = state.polesUp ? 1.0 : 0.0;
+    const springForce = (targetLift - polePitch) * 28.0 - polePitchVel * 6.0;
     polePitchVel += springForce * dt;
-    polePitch += polePitchVel * dt;
+    polePitch = Math.max(0, Math.min(1.08, polePitch + polePitchVel * dt));
 
-    // Point shoes accurately at curved wire ~4.2m behind turret
-    const wireBack = sampleRouteAtS(activeRoute.samples, Math.max(0, state.s - 4.2));
-    const headDiff = Math.atan2(
-      wireBack.x + wireBack.rx * WIRE_D - state.x,
-      wireBack.z + wireBack.rz * WIRE_D - state.z
-    );
-    let poleYaw = state.polesUp ? Math.sin(headDiff - state.heading) * 0.4 + state.wireLateralDiff * 0.14 : 0;
-    poleYaw = Math.max(-0.55, Math.min(0.55, poleYaw));
+    // Exact overhead wire positions ~3.8m behind roof turret
+    const wireBackS = Math.max(0, state.s - 3.9);
+    const wireSample = sampleRouteAtS(activeRoute.samples, wireBackS);
+    const rightWireX = wireSample.x + wireSample.rx * (WIRE_D + 0.35);
+    const rightWireZ = wireSample.z + wireSample.rz * (WIRE_D + 0.35);
+    const leftWireX = wireSample.x + wireSample.rx * (WIRE_D - 0.35);
+    const leftWireZ = wireSample.z + wireSample.rz * (WIRE_D - 0.35);
 
+    const bounce = Math.sin(t * 3.1) * 0.025;
     const movingSpark = state.wireConnected && Math.abs(state.speed) > 2 && Math.sin(t * 29) > 0.96;
-    updatePoleArm(trolleyRig.poleLeft, poleYaw, polePitch, movingSpark);
-    updatePoleArm(trolleyRig.poleRight, poleYaw, polePitch, movingSpark && Math.cos(t * 17) > 0.2);
+    updatePoleToWire(trolleyRig.poleLeft, trolleyRig.polesBase, rightWireX, rightWireZ, polePitch, bounce, movingSpark);
+    updatePoleToWire(
+      trolleyRig.poleRight,
+      trolleyRig.polesBase,
+      leftWireX,
+      leftWireZ,
+      polePitch,
+      bounce * 0.8,
+      movingSpark && Math.cos(t * 17) > 0.2
+    );
 
     trolleyRig.doorsGroup.position.x = state.doorsOpen ? -0.36 : 0;
 
