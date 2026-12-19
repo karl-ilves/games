@@ -94,14 +94,29 @@ export function buildTallinnWorld(
 ): WorldHandles {
   const group = new THREE.Group();
 
-  const skyColors: Record<TimeOfDay, number> = {
-    day: 0x87c5e8,
-    dusk: 0xe0824f,
-    night: 0x0b1524,
+  const skyColors: Record<TimeOfDay, { top: number; bot: number }> = {
+    day: { top: 0x3b82f6, bot: 0xcbe7fb },
+    dusk: { top: 0x312e81, bot: 0xfb923c },
+    night: { top: 0x020617, bot: 0x1e293b },
   };
-  const skyCol = skyColors[timeOfDay];
-  scene.background = new THREE.Color(skyCol);
-  scene.fog = new THREE.FogExp2(skyCol, weather === 'snow' || weather === 'slush' ? 0.0052 : 0.0024);
+  const sc = skyColors[timeOfDay];
+  scene.background = new THREE.Color(sc.bot);
+  scene.fog = new THREE.FogExp2(sc.bot, weather === 'snow' || weather === 'slush' ? 0.0052 : 0.0022);
+
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(520, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(sc.top) },
+        bottomColor: { value: new THREE.Color(sc.bot) },
+      },
+      vertexShader: 'varying vec3 vPos; void main(){ vPos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 topColor; uniform vec3 bottomColor; varying vec3 vPos; void main(){ float h=clamp(normalize(vPos).y,0.0,1.0); gl_FragColor=vec4(mix(bottomColor,topColor,pow(h,0.55)),1.0); }',
+    })
+  );
+  group.add(skyDome);
 
   const hemiSky = timeOfDay === 'day' ? 0xdbeafe : timeOfDay === 'dusk' ? 0xfdba74 : 0x1e293b;
   const hemiGround = weather === 'snow' ? 0xe2e8f0 : 0x334155;
@@ -248,6 +263,12 @@ export function buildTallinnWorld(
   // 3-Aspect Traffic Lights + Crosswalks
   const trafficMeshes: { phaseOffset: number; red: THREE.Mesh; amber: THREE.Mesh; green: THREE.Mesh }[] = [];
   for (const tl of route.trafficLights) {
+    const cross = new THREE.Mesh(new THREE.PlaneGeometry(76, 8.6), roadMat);
+    cross.rotation.x = -Math.PI / 2;
+    cross.rotation.z = -tl.heading + Math.PI;
+    cross.position.set(tl.x + Math.sin(tl.heading) * 6.5, 0.005, tl.z + Math.cos(tl.heading) * 6.5);
+    group.add(cross);
+
     for (let sx = -3.6; sx <= 3.6; sx += 0.9) {
       const cw = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 2.6), dashMat);
       cw.rotation.x = -Math.PI / 2;
@@ -307,6 +328,7 @@ export function buildTallinnWorld(
   scene.add(group);
 
   const update = (t: number, dt: number, playerX: number, playerZ: number, playerS: number, doorsOpen: boolean) => {
+    skyDome.position.set(playerX, 0, playerZ);
     for (const tm of trafficMeshes) {
       const cycle = (t + tm.phaseOffset) % 16;
       const isGreen = cycle < 8.5;

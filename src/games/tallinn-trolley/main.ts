@@ -10,7 +10,7 @@ import { buildTallinnWorld, WorldHandles } from './world/tallinnWorld';
 
 const worldEl = document.getElementById('world')!;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 550);
+const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.08, 650);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -184,7 +184,10 @@ function animate(now: number) {
     const cosH = Math.cos(state.heading);
     const rightX = -cosH;
     const rightZ = sinH;
-    const frontLen = state.trolleySize === '18' ? 4.8 : TROLLEY_SPECS[state.trolleySize].length / 2 - 0.9;
+    const frontZ = state.trolleySize === '18' ? 5.5 : TROLLEY_SPECS[state.trolleySize].length / 2;
+    const isCab = state.running && state.cameraMode === 'cab';
+    trolleyRig.driverHead.visible = !isCab;
+    trolleyRig.driverTorso.visible = !isCab;
 
     if (!state.running) {
       const camBack = 14.5;
@@ -196,12 +199,13 @@ function animate(now: number) {
       );
       camera.lookAt(state.x + sinH * 6, 2.2, state.z + cosH * 6);
     } else if (state.cameraMode === 'cab') {
+      const eyeZ = frontZ - 1.24;
       camera.position.set(
-        state.x + sinH * frontLen - rightX * 0.62,
-        2.15,
-        state.z + cosH * frontLen - rightZ * 0.62
+        state.x + sinH * eyeZ - rightX * 0.62,
+        2.12,
+        state.z + cosH * eyeZ - rightZ * 0.62
       );
-      camera.lookAt(state.x + sinH * 34, 1.85, state.z + cosH * 34);
+      camera.lookAt(state.x + sinH * 28 - rightX * 0.62, 1.8, state.z + cosH * 28 - rightZ * 0.62);
     } else if (state.cameraMode === 'overhead') {
       camera.position.set(state.x - sinH * 10, 28, state.z - cosH * 10);
       camera.lookAt(state.x + sinH * 14, 0, state.z + cosH * 14);

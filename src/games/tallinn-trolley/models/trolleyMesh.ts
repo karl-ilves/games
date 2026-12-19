@@ -22,6 +22,8 @@ export interface TrolleyRig {
   frontWheels: THREE.Group[];
   allWheelMeshes: THREE.Mesh[];
   steeringPivot: THREE.Group;
+  driverTorso: THREE.Mesh;
+  driverHead: THREE.Mesh;
   brakeLights: THREE.Mesh[];
   reverseLights: THREE.Mesh[];
   cabinLights: THREE.PointLight[];
@@ -438,6 +440,8 @@ export function buildTrolleyMesh(size: TrolleySize, lineId: LineId = '81', rever
     frontWheels,
     allWheelMeshes,
     steeringPivot,
+    driverTorso,
+    driverHead,
     brakeLights,
     reverseLights,
     cabinLights,

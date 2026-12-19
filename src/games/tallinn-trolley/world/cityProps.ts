@@ -61,23 +61,27 @@ function buildingOverlapsRoute(b: BuildingTuple, route: RoutePath): boolean {
   const ca = Math.cos(ang);
   const sa = Math.sin(ang);
   const samples = route.samples;
-  const minClearSq = 10.6 * 10.6;
-  // Coarse reject if far from every sample
+  const minClearSq = 11.6 * 11.6;
+  const maxReach = Math.hypot(w, d) * 0.5 + 15.0;
+
+  // Coarse reject if center is further than building radius + clearance
   let nearAny = false;
-  for (let i = 0; i < samples.length; i += 2) {
+  for (let i = 0; i < samples.length; i++) {
     const dx = cx - samples[i].x;
     const dz = cz - samples[i].z;
-    if (dx * dx + dz * dz < 80 * 80) {
+    if (dx * dx + dz * dz < maxReach * maxReach) {
       nearAny = true;
       break;
     }
   }
   if (!nearAny) return false;
 
-  for (const iu of [-0.5, 0, 0.5]) {
-    const u = iu * w;
-    for (const iv of [-0.5, 0, 0.5]) {
-      const v = iv * d;
+  const stepsU = Math.max(2, Math.ceil(w / 3.5));
+  const stepsV = Math.max(2, Math.ceil(d / 3.5));
+  for (let iu = 0; iu <= stepsU; iu++) {
+    const u = (iu / stepsU - 0.5) * w;
+    for (let iv = 0; iv <= stepsV; iv++) {
+      const v = (iv / stepsV - 0.5) * d;
       const px = cx + u * ca - v * sa;
       const pz = cz + u * sa + v * ca;
       for (let i = 0; i < samples.length; i++) {
@@ -96,9 +100,10 @@ export function addRealTallinnBuildings(
   route: RoutePath,
   timeOfDay: TimeOfDay
 ): void {
-  const buckets: Record<'panel' | 'classic' | 'glass', BuildingTuple[]> = {
-    panel: [],
+  const buckets: Record<'classic' | 'panelLow' | 'panelHigh' | 'glass', BuildingTuple[]> = {
     classic: [],
+    panelLow: [],
+    panelHigh: [],
     glass: [],
   };
 
@@ -106,21 +111,31 @@ export function addRealTallinnBuildings(
     if (buildingOverlapsRoute(b, route)) continue;
     const h = b[5];
     const tyyp = b[6];
-    if (h > 22 || tyyp === 30) buckets.glass.push(b);
-    else if (h < 13 && tyyp === 10) buckets.classic.push(b);
-    else buckets.panel.push(b);
+    if (tyyp === 30 || h > 26) buckets.glass.push(b);
+    else if (h < 11) buckets.classic.push(b);
+    else if (h < 19) buckets.panelLow.push(b);
+    else buckets.panelHigh.push(b);
   }
 
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const dummy = new THREE.Object3D();
 
-  (['panel', 'classic', 'glass'] as const).forEach((kind) => {
-    const list = buckets[kind];
-    if (!list.length) return;
+  const configs: { key: keyof typeof buckets; kind: 'panel' | 'classic' | 'glass'; repY: number }[] = [
+    { key: 'classic', kind: 'classic', repY: 1 },
+    { key: 'panelLow', kind: 'panel', repY: 1.5 },
+    { key: 'panelHigh', kind: 'panel', repY: 3 },
+    { key: 'glass', kind: 'glass', repY: 3.5 },
+  ];
+
+  for (const cfg of configs) {
+    const list = buckets[cfg.key];
+    if (!list.length) continue;
+    const tex = makeFacadeTexture(cfg.kind, timeOfDay);
+    tex.repeat.set(2, cfg.repY);
     const mat = new THREE.MeshStandardMaterial({
-      map: makeFacadeTexture(kind, timeOfDay),
-      roughness: kind === 'glass' ? 0.25 : 0.85,
-      metalness: kind === 'glass' ? 0.45 : 0.05,
+      map: tex,
+      roughness: cfg.kind === 'glass' ? 0.25 : 0.85,
+      metalness: cfg.kind === 'glass' ? 0.45 : 0.05,
     });
     const inst = new THREE.InstancedMesh(unitBox, mat, list.length);
     inst.receiveShadow = true;
@@ -133,7 +148,7 @@ export function addRealTallinnBuildings(
     });
     inst.instanceMatrix.needsUpdate = true;
     group.add(inst);
-  });
+  }
 }
 
 export function addTallinnLandmarks(group: THREE.Group, weather: WeatherType): void {
@@ -504,7 +519,7 @@ export function addTrafficAndPedestrians(
     cars.push({
       mesh: v.group,
       wheels: v.wheels,
-      s: ((i + 0.5) / carCount) * route.totalLength,
+      s: Math.min(route.totalLength - 15, 22 + i * 11.5),
       d: dir === 1 ? 2.1 : -2.25,
       dir,
       speed: dir === 1 ? 9.5 + (i % 3) * 1.4 : 11.0 + (i % 4) * 1.5,
@@ -517,7 +532,7 @@ export function addTrafficAndPedestrians(
     rig: HumanRig;
     stopS: number;
     mode: 'board' | 'alight';
-    progress: number; // 0 (waiting / inside door) -> 1 (boarded inside / walked onto sidewalk)
+    progress: number;
     lateralStart: number;
     sOffset: number;
     seed: number;
@@ -526,7 +541,6 @@ export function addTrafficAndPedestrians(
   const sideWalkers: { rig: HumanRig; s: number; d: number; dir: number; seed: number }[] = [];
 
   route.stops.forEach((st, idx) => {
-    // 3 waiting passengers who board when doors open
     for (let b = 0; b < 3; b++) {
       const rig = buildDetailedHuman(idx * 5 + b);
       group.add(rig.group);
@@ -540,7 +554,6 @@ export function addTrafficAndPedestrians(
         seed: idx + b * 1.7,
       });
     }
-    // 2 alighting passengers who step OFF the trolley when doors open
     for (let a = 0; a < 2; a++) {
       const rig = buildDetailedHuman(idx * 5 + a + 3);
       rig.group.visible = false;
@@ -562,7 +575,7 @@ export function addTrafficAndPedestrians(
     group.add(rig.group);
     sideWalkers.push({
       rig,
-      s: ((i + 0.25) / 28) * route.totalLength,
+      s: Math.min(route.totalLength - 15, 10 + i * 11.0),
       d: i % 2 === 0 ? 5.9 : -5.9,
       dir: i % 2 === 0 ? 1 : -1,
       seed: i * 1.3,
@@ -573,27 +586,35 @@ export function addTrafficAndPedestrians(
 
   const update = (t: number, dt: number, playerS: number, doorsOpen: boolean) => {
     for (const c of cars) {
-      let redStop = false;
+      let shouldStop = false;
       for (const tl of route.trafficLights) {
         const diff = c.dir === 1 ? tl.s - c.s : c.s - tl.s;
         if (diff > 2 && diff < 16) {
           const cycle = (t + tl.phaseOffset) % 16;
-          if (cycle >= 8.5) redStop = true;
+          if (cycle >= 8.5) shouldStop = true;
         }
       }
-      if (!redStop) {
+      if (c.dir === 1 && c.s < playerS && playerS - c.s < 20) {
+        shouldStop = true;
+      }
+
+      if (!shouldStop) {
         c.s += c.dir * c.speed * dt;
-        if (c.s > route.totalLength - 10) c.s = 15;
-        if (c.s < 10) c.s = route.totalLength - 15;
         c.spin += c.speed * 2.5 * dt;
         for (const wh of c.wheels) wh.rotation.x = c.spin;
       }
+
+      if (c.s < Math.max(5, playerS - 110)) {
+        c.s = Math.min(route.totalLength - 15, playerS + 230 + (c.spin % 30));
+      } else if (c.s > Math.min(route.totalLength - 10, playerS + 260)) {
+        c.s = Math.max(15, playerS - 95);
+      }
+
       const smp = sampleRouteAtS(route.samples, c.s);
       c.mesh.position.set(smp.x + smp.rx * c.d, 0, smp.z + smp.rz * c.d);
       c.mesh.rotation.y = c.dir === 1 ? smp.heading : smp.heading + Math.PI;
     }
 
-    // Boarding & Alighting animation when doors open at stop!
     for (const p of stopPax) {
       const atThisStop = Math.abs(p.stopS - playerS) < 9.5;
       const activeDoors = atThisStop && doorsOpen;
@@ -614,7 +635,6 @@ export function addTrafficAndPedestrians(
           animateHuman(p.rig, t * 7 + p.seed, walking, t, p.seed);
         }
       } else {
-        // Alighting passenger walks OUT from trolley door onto sidewalk!
         if (activeDoors && p.progress < 1) {
           p.progress = Math.min(1, p.progress + dt * 0.42);
         }
@@ -633,8 +653,11 @@ export function addTrafficAndPedestrians(
 
     for (const w of sideWalkers) {
       w.s += w.dir * walkSpeed * dt;
-      if (w.s > route.totalLength - 10) w.s = 15;
-      if (w.s < 15) w.s = route.totalLength - 15;
+      if (w.s < Math.max(5, playerS - 100)) {
+        w.s = Math.min(route.totalLength - 15, playerS + 220);
+      } else if (w.s > Math.min(route.totalLength - 10, playerS + 240)) {
+        w.s = Math.max(15, playerS - 90);
+      }
       const smp = sampleRouteAtS(route.samples, w.s);
       w.rig.group.position.set(smp.x + smp.rx * w.d, 0.14, smp.z + smp.rz * w.d);
       w.rig.group.rotation.y = w.dir > 0 ? smp.heading : smp.heading + Math.PI;
