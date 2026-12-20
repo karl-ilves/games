@@ -65,7 +65,7 @@ def init_engine() -> None:
     loaded = TRANSFORMER.load_checkpoint(CHECKPOINT_PATH)
     if not loaded:
         seed = build_seed_text()
-        TRANSFORMER.train_on_text(seed, epochs=3, max_steps=1100, lr_scale=1.0)
+        TRANSFORMER.train_on_text(seed, epochs=5, max_steps=3200, lr_scale=1.0)
         TRANSFORMER.save_checkpoint(CHECKPOINT_PATH)
     MEMORY = _load_memory()
     threading.Thread(target=_save_worker, daemon=True).start()
@@ -133,13 +133,20 @@ class PlayardAiHandler(BaseHTTPRequestHandler):
                     "ok": True,
                     "model": "Playard Game AI 1.1",
                     "profile": TRANSFORMER.profile,
+                    "layers": TRANSFORMER.n_layers,
                     "vocab": len(TRANSFORMER.stoi),
                     "d_model": TRANSFORMER.d_model,
                     "heads": TRANSFORMER.n_heads,
                     "context_len": TRANSFORMER.context_len,
+                    "params": TRANSFORMER.estimate_param_count(),
                     "train_steps": TRANSFORMER.train_steps_total,
                     "memory_count": len(MEMORY),
-                    "tools": ["math_calc", "time_now", "wiki_search", "playard_info", "memory_reflect", "system_status", "neural_transformer"],
+                    "tools": [
+                        "language_nlu", "math_solver", "math_algebra", "math_sequence",
+                        "logic_deduce", "logic_verify", "time_now", "wiki_search",
+                        "playard_info", "code_helper", "self_introspect", "memory_reflect",
+                        "system_status", "neural_transformer",
+                    ],
                 })
         elif self.path.endswith("/memory"):
             with STATE_LOCK:

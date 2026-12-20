@@ -342,7 +342,7 @@
         <div class="sparkle" aria-hidden="true">✦</div>
         <div>
           <h1>Playard Game AI 1.1</h1>
-          <div class="header-sub">Multi-Head Transformer · Tools · 15-msg Action Memory</div>
+          <div class="header-sub">2-Layer Causal Transformer · Symbolic &amp; Critic Reasoning · 15-msg Memory</div>
         </div>
       </div>
       <div class="header-actions">
@@ -355,12 +355,12 @@
       <div id="chat" aria-live="polite" aria-label="Conversation history"></div>
 
       <div class="suggestions" aria-label="Quick prompts">
-        <button type="button" class="chip-btn" data-prompt="Mis on 12 pluss 8?">12 pluss 8?</button>
-        <button type="button" class="chip-btn" data-prompt="Mis kell praegu on?">Mis kell on?</button>
-        <button type="button" class="chip-btn" data-prompt="Mis mänge Playardis on?">Playardi mängud</button>
-        <button type="button" class="chip-btn" data-prompt="Ehita Creator Studio parkour kaart">Creator 3D idee</button>
-        <button type="button" class="chip-btn" data-prompt="Mida sa enne tegid?">Mida sa tegid?</button>
-        <button type="button" class="chip-btn" data-prompt="Kes on Elon Musk?">Wikipedia otsing</button>
+        <button type="button" class="chip-btn" data-prompt="Mis on 2 ruudus?">2²?</button>
+        <button type="button" class="chip-btn" data-prompt="Lahenda 2x + 6 = 14">2x + 6 = 14</button>
+        <button type="button" class="chip-btn" data-prompt="2, 4, 8, 16, ?">Sequence 2,4,8,16</button>
+        <button type="button" class="chip-btn" data-prompt="Miks taevas on sinine?">Why is sky blue?</button>
+        <button type="button" class="chip-btn" data-prompt="How do you work?">How AI works?</button>
+        <button type="button" class="chip-btn" data-prompt="Mida sa mäletad?">Memory 15/15</button>
       </div>
 
       <form id="chat-form" class="composer">
@@ -491,6 +491,7 @@
 
     chat.appendChild(wrap);
     chat.scrollTop = chat.scrollHeight;
+    return wrap;
   }
 
   function refreshStatus() {
@@ -499,8 +500,9 @@
       .then((d) => {
         statusEl.textContent =
           'Ready · ' + (d.profile || 'rpi3b').toUpperCase() +
+          ' · L=' + (d.layers || 2) +
           ' · D=' + d.d_model +
-          ' · Heads=' + (d.heads || 2) +
+          ' · H=' + (d.heads || 4) +
           ' · Vocab=' + d.vocab +
           ' · Mem=' + d.memory_count + '/15';
       })
@@ -532,6 +534,7 @@
     if (!msg) return;
     if (msgText === undefined) inp.value = '';
     addMessage('user', msg);
+    const thinkingWrap = addMessage('ai', '✦ Thinking...');
     sendBtn.disabled = true;
     try {
       const r = await fetch('/ai-api/chat', {
@@ -540,9 +543,11 @@
         body: JSON.stringify({ message: msg })
       });
       const d = await r.json();
+      thinkingWrap.remove();
       addMessage('ai', d.reply || '...', d);
       refreshStatus();
     } catch {
+      thinkingWrap.remove();
       addMessage('ai', 'Error reaching AI server.');
     } finally {
       sendBtn.disabled = false;
