@@ -14,6 +14,12 @@ import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
+from reasoning_engine import (
+    try_identity_deduction,
+    try_logic_and_word_problem,
+    try_user_fact_or_correction,
+    try_verify_followup,
+)
 from transformer_engine import PlayardTransformer
 
 SAFE_BIN_OPS = {
@@ -230,6 +236,8 @@ def _fetch_wiki_summary(query: str, lang: str) -> Optional[Dict[str, str]]:
         return cached[1]
 
     headers = {"User-Agent": "PlayardGameAI/1.1 (https://playardgames.com)"}
+    title = None
+
     search_url = (
         f"https://{lang}.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&search="
         + urllib.parse.quote(query)
@@ -237,9 +245,24 @@ def _fetch_wiki_summary(query: str, lang: str) -> Optional[Dict[str, str]]:
     req = urllib.request.Request(search_url, headers=headers)
     with urllib.request.urlopen(req, timeout=2.5) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    if not data or len(data) < 2 or not data[1]:
+    if data and len(data) >= 2 and data[1]:
+        title = data[1][0]
+
+    # Full-text search fallback handles Estonian inflected phrases like "miks taevas on sinine"
+    if not title:
+        q_url = (
+            f"https://{lang}.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&srsearch="
+            + urllib.parse.quote(query)
+        )
+        req_q = urllib.request.Request(q_url, headers=headers)
+        with urllib.request.urlopen(req_q, timeout=2.5) as resp_q:
+            qdata = json.loads(resp_q.read().decode("utf-8"))
+        hits = qdata.get("query", {}).get("search", [])
+        if hits:
+            title = hits[0].get("title")
+
+    if not title:
         return None
-    title = data[1][0]
     sum_url = f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(title.replace(" ", "_"))
     req2 = urllib.request.Request(sum_url, headers=headers)
     with urllib.request.urlopen(req2, timeout=2.5) as resp2:
@@ -247,7 +270,6 @@ def _fetch_wiki_summary(query: str, lang: str) -> Optional[Dict[str, str]]:
     extract = (info.get("extract") or "").strip()
     if not extract:
         return None
-    # Keep first 2 clean sentences
     sentences = re.split(r"(?<=[.!?])\s+", extract)
     short_extract = " ".join(sentences[:2]).strip()
     res = {"title": info.get("title", title), "summary": short_extract, "lang": lang}
@@ -255,20 +277,24 @@ def _fetch_wiki_summary(query: str, lang: str) -> Optional[Dict[str, str]]:
     return res
 
 
-def try_wiki_tool(text: str, is_estonian: bool) -> Optional[Dict[str, Any]]:
+def try_wiki_tool(text: str, is_estonian: bool, allow_loose: bool = False) -> Optional[Dict[str, Any]]:
     low = text.lower().strip(" ?!.")
-    # Only trigger on factual knowledge queries
     m = re.match(
-        r"^(?:kes on|mis on|mis tähendab|räägi(?: mulle)?(?: lähemalt)?|selgita|who is|what is|tell me about|explain)\s+(.+)$",
+        r"^(?:kes on|kes tegi|kes lõi|kes leiutas|mis on|mis tähendab|millal loodi|millal|miks|kuidas töötab|räägi(?: mulle)?(?: lähemalt)?|selgita|who is|who made|what is|why is|how does|tell me about|explain)\s+(.+)$",
         low,
     )
-    if not m:
+    if m:
+        topic = m.group(1).strip()
+    elif allow_loose:
+        words = [w for w in re.findall(r"\w+", low) if len(w) >= 4 and w not in ("kuidas", "miks", "millal", "kes", "mis", "mida", "palun", "ütle", "räägi", "tead", "arvad")]
+        if not words:
+            return None
+        topic = " ".join(words[-2:])
+    else:
         return None
-    topic = m.group(1).strip()
-    # Clean Estonian suffixes like -st or -est on "räägi X-st"
-    topic = re.sub(r"^(?:sellest|asjast)\s+", "", topic)
-    # Skip personal / self / Playard / simple greetings
-    skip_words = ("sa", "sina", "te", "teie", "playard", "see", "kell", "ilm", "elu", "nimi")
+
+    topic = re.sub(r"^(?:sellest|asjast|on|see)\s+", "", topic).strip()
+    skip_words = ("sa", "sina", "te", "teie", "playard", "see", "kell", "elu", "nimi", "ma", "mina")
     if len(topic) < 2 or topic in skip_words or any(g in topic for g in PLAYARD_GAMES):
         return None
 
@@ -378,7 +404,7 @@ def detect_estonian(text: str) -> bool:
 def _get_last_math_number(memory: List[Dict[str, Any]]) -> Optional[float]:
     for turn in reversed(memory):
         for act in turn.get("actions") or []:
-            if act.get("tool") == "math_calc" and "value" in act:
+            if "value" in act:
                 try:
                     return float(act["value"])
                 except Exception:
@@ -392,7 +418,7 @@ def run_gemini_cycle(
     transformer: PlayardTransformer,
 ) -> Tuple[str, str, List[Dict[str, Any]], List[Dict[str, Any]]]:
     """
-    Execute Think -> Tools -> Neural Synthesis -> Online Learning cycle.
+    Execute Think -> Reason/Verify -> Tools -> Confidence-Gated Neural Synthesis -> Learning.
     Returns (reply, thought_text, actions_list, updated_memory).
     """
     msg = prompt_text.strip()
@@ -406,30 +432,66 @@ def run_gemini_cycle(
 
     last_num = _get_last_math_number(memory)
     reply = ""
+    allow_online_learn = False
 
-    # 1. Check Memory reflection tool
-    mem_res = try_memory_tool(msg, memory)
-    if mem_res:
-        thoughts.append("2. Kasutaja küsib vestluse või minu varasemate tegevuste kohta — loen 15-sõnumilist tegevusmälu.")
-        actions.append({"tool": "memory_reflect", "summary": f"{mem_res['total_messages']} messages in context"})
-        if is_et:
-            acts_txt = ", ".join(mem_res["recent_actions"]) if mem_res["recent_actions"] else "tavavestlus Transformeriga"
-            prev_q = mem_res["last_user_questions"][-1] if mem_res["last_user_questions"] else "puudub"
-            reply = (
-                f"Mäletan meie vestlusest praegu **{mem_res['total_messages']} sõnumit** (maksimaalselt 15).\n"
-                f"- **Teie eelmine sõnum:** \"{prev_q}\"\n"
-                f"- **Minu hiljutised tegevused:** {acts_txt}"
-            )
-            if mem_res["last_ai_reply"]:
-                reply += f"\n- **Minu eelmine vastus:** \"{mem_res['last_ai_reply'][:120]}\""
-        else:
-            acts_txt = ", ".join(mem_res["recent_actions"]) if mem_res["recent_actions"] else "neural conversation"
-            reply = (
-                f"I currently keep **{mem_res['total_messages']}/15 messages** in context memory.\n"
-                f"- **Recent actions taken:** {acts_txt}"
-            )
+    # 1. Self-introduction, teaching ("õpi: X -> Y") or explicit user corrections
+    fact_res = try_user_fact_or_correction(msg, memory, transformer, is_et)
+    if fact_res:
+        thoughts.append(fact_res["thought"])
+        actions.append({"tool": fact_res["tool"], "summary": fact_res["summary"]})
+        reply = fact_res["reply"]
 
-    # 2. Check Math tool
+    # 2. Verification & "oled kindel / miks?" reasoning on previous AI output
+    if not reply:
+        ver_res = try_verify_followup(msg, memory, transformer, is_et)
+        if ver_res:
+            thoughts.append(ver_res["thought"])
+            actions.append({"tool": ver_res["tool"], "summary": ver_res["summary"]})
+            reply = ver_res["reply"]
+
+    # 3. Memory reflection tool ("mida sa enne tegid / mäletad?")
+    if not reply:
+        mem_res = try_memory_tool(msg, memory)
+        if mem_res:
+            thoughts.append("2. Kasutaja küsib vestluse või minu varasemate tegevuste kohta — loen 15-sõnumilist tegevusmälu.")
+            actions.append({"tool": "memory_reflect", "summary": f"{mem_res['total_messages']} messages in context"})
+            if is_et:
+                acts_txt = ", ".join(mem_res["recent_actions"]) if mem_res["recent_actions"] else "tavavestlus"
+                prev_q = mem_res["last_user_questions"][-1] if mem_res["last_user_questions"] else "puudub"
+                reply = (
+                    f"Mäletan meie vestlusest praegu **{mem_res['total_messages']} sõnumit** (maksimaalselt 15).\n"
+                    f"- **Teie eelmine sõnum:** \"{prev_q}\"\n"
+                    f"- **Minu hiljutised tegevused:** {acts_txt}"
+                )
+                if mem_res["last_ai_reply"]:
+                    reply += f"\n- **Minu eelmine vastus:** \"{mem_res['last_ai_reply'][:120]}\""
+            else:
+                acts_txt = ", ".join(mem_res["recent_actions"]) if mem_res["recent_actions"] else "conversation"
+                reply = (
+                    f"I currently keep **{mem_res['total_messages']}/15 messages** in context memory.\n"
+                    f"- **Recent actions taken:** {acts_txt}"
+                )
+
+    # 4. User identity deduction ("kes ma olen / paku")
+    if not reply:
+        id_res = try_identity_deduction(msg, memory, is_et)
+        if id_res:
+            thoughts.append(id_res["thought"])
+            actions.append({"tool": id_res["tool"], "summary": id_res["summary"]})
+            reply = id_res["reply"]
+
+    # 5. Comparisons, parity, unit conversions, and word math problems
+    if not reply:
+        logic_res = try_logic_and_word_problem(msg, memory, is_et)
+        if logic_res:
+            thoughts.append(logic_res["thought"])
+            act_entry: Dict[str, Any] = {"tool": logic_res["tool"], "summary": logic_res["summary"]}
+            if "value" in logic_res:
+                act_entry["value"] = logic_res["value"]
+            actions.append(act_entry)
+            reply = logic_res["reply"]
+
+    # 6. Arithmetic Math tool
     if not reply:
         math_res = try_math_tool(msg, last_num)
         if math_res:
@@ -444,7 +506,7 @@ def run_gemini_cycle(
             else:
                 reply = f"The result of **{math_res['expression']}** is **{math_res['result_str']}**."
 
-    # 3. Check Time/Date tool
+    # 7. Time/Date tool
     if not reply:
         time_res = try_time_tool(msg)
         if time_res:
@@ -455,7 +517,7 @@ def run_gemini_cycle(
             else:
                 reply = f"It is currently **{time_res['time']}** on **{time_res['date']}** (Estonia time)."
 
-    # 4. Check System / Cluster status tool
+    # 8. System / Cluster status tool
     if not reply:
         sys_res = try_system_tool(msg)
         if sys_res:
@@ -472,7 +534,7 @@ def run_gemini_cycle(
                 f"- **Temperatuur:** {sys_res['temp_c'] if sys_res['temp_c'] is not None else '--'} °C"
             )
 
-    # 5. Check Playard Games / Creator Studio tool
+    # 9. Playard Games / Creator Studio tool
     if not reply:
         pg_res = try_playard_tool(msg)
         if pg_res:
@@ -491,44 +553,69 @@ def run_gemini_cycle(
                 games_list = "\n".join(f"- {g}" for g in pg_res["games"])
                 reply = f"Siin on info **Playard Games** mängude kohta:\n{games_list}"
 
-    # 6. Check Wikipedia Knowledge Search tool for factual questions
+    # 10. Strict Wikipedia Knowledge Search
     if not reply:
-        wiki_res = try_wiki_tool(msg, is_et)
+        wiki_res = try_wiki_tool(msg, is_et, allow_loose=False)
         if wiki_res:
             thoughts.append(f"2. Otsin täpseid fakte Wikipedia artiklist: \"{wiki_res['title']}\" ({wiki_res['lang']}).")
             actions.append({"tool": "wiki_search", "summary": f"{wiki_res['lang']}: {wiki_res['title']}"})
             reply = f"**{wiki_res['title']}**\n{wiki_res['summary']}"
-            # Lightly learn from verified summary
-            transformer.train_on_text(f"user : {msg} \n ai : {wiki_res['summary']} \n", epochs=1, max_steps=60, lr_scale=0.5)
 
-    # 7. Fallback / Core Conversational Thinking via Multi-Head Causal Transformer
+    # 11. Neural Transformer with Confidence Gate (Zero Gibberish!)
     if not reply:
-        thoughts.append("2. Käivitan mitmepealise Self-Attention Transformeri, arvestades viimast 15 sõnumit.")
+        known_ratio = transformer.known_token_ratio(msg)
         context_prompt = f"user : {msg} \n ai :"
-        neural_reply = transformer.generate_text(context_prompt, max_tokens=28, temperature=0.2, top_k=1)
+        neural_reply, avg_conf = transformer.generate_with_confidence(
+            context_prompt, max_tokens=28, temperature=0.2, top_k=1
+        )
 
-        # Preserve proper casing for Playard Game AI
-        neural_reply = re.sub(r"\bplayard game ai\b", "Playard Game AI", neural_reply, flags=re.IGNORECASE)
-        neural_reply = re.sub(r"\bplayard\b", "Playard", neural_reply, flags=re.IGNORECASE)
-        if len(neural_reply) < 3:
-            neural_reply = (
-                "Sain teie sõnumist aru! Kuidas saan teid täna täpsemalt aidata?"
-                if is_et
-                else "I understand! How can I assist you further today?"
+        if is_et and known_ratio >= 0.55 and avg_conf >= 0.28 and len(neural_reply) >= 3:
+            thoughts.append(
+                f"2. Käivitan {transformer.n_heads}-pealise Self-Attention Transformeri (tuntud sõnu {int(known_ratio * 100)}%, kindlus {int(avg_conf * 100)}%)."
             )
-        else:
+            neural_reply = re.sub(r"\bplayard game ai\b", "Playard Game AI", neural_reply, flags=re.IGNORECASE)
+            neural_reply = re.sub(r"\bplayard\b", "Playard", neural_reply, flags=re.IGNORECASE)
             neural_reply = neural_reply[0].upper() + neural_reply[1:]
-        actions.append({
-            "tool": "neural_transformer",
-            "summary": f"Self-Attention ({transformer.n_heads} heads, D={transformer.d_model})",
-        })
-        reply = neural_reply
+            neural_reply = re.sub(r"([.!?]\s+)([a-zõäöü])", lambda m: m.group(1) + m.group(2).upper(), neural_reply)
+            actions.append({
+                "tool": "neural_transformer",
+                "summary": f"Self-Attention (conf={int(avg_conf * 100)}%)",
+            })
+            reply = neural_reply
+            allow_online_learn = True
+        else:
+            # Try loose Wikipedia search on unfamiliar topic before analytical fallback
+            loose_wiki = try_wiki_tool(msg, is_et, allow_loose=True)
+            if loose_wiki:
+                thoughts.append(
+                    f"2. Teema oli Transformeri jaoks uus (kindlus {int(avg_conf * 100)}%) — leidsin lisateadmise Wikipediast: \"{loose_wiki['title']}\"."
+                )
+                actions.append({"tool": "wiki_search", "summary": f"{loose_wiki['lang']}: {loose_wiki['title']}"})
+                reply = f"**{loose_wiki['title']}**\n{loose_wiki['summary']}"
+            else:
+                thoughts.append(
+                    f"2. Analüüsin tundmatut küsimust (tuntud sõnu {int(known_ratio * 100)}%, kindlus {int(avg_conf * 100)}%) — väldin oletamist ja vastan selgelt."
+                )
+                actions.append({"tool": "reasoning_clarify", "summary": f"Low neural conf ({int(avg_conf * 100)}%), asked cleanly"})
+                if is_et:
+                    reply = (
+                        f"Sain teie sõnumist aru (*\"{msg}\"*), kuid minu praegune väike RPi 3B mudel (`{len(transformer.stoi)}` sõna) "
+                        f"pole seda teemat veel piisavalt õppinud, et kindlalt vastata.\n"
+                        "Võite:\n"
+                        "- küsida täpsemalt (nt *\"Mis on ...?\"*, *\"Arvuta ...\"*, *\"Kumb on suurem ...?\"*, *\"Mida sa enne tegid?\"*)\n"
+                        "- või õpetada mulle kohe: `õpi: küsimus -> vastus`"
+                    )
+                else:
+                    reply = (
+                        f"I read your message (*\"{msg}\"*), and rather than guessing randomly with a small RPi 3B prototype "
+                        f"(`{len(transformer.stoi)}` tokens), could you rephrase or teach me directly with `õpi: question -> answer`?"
+                    )
 
     thoughts.append("3. Salvestan vestluse ja tegevused 15-sõnumilisse kontekstimällu.")
 
-    # Online learning on user prompt + reply (compact step budget keeps RPi 3B snappy)
-    if msg and len(msg) <= 180 and len(reply) <= 160:
-        transformer.train_on_text(f"user : {msg} \n ai : {reply} \n", epochs=1, max_steps=16, lr_scale=0.25)
+    # Only update neural weights on clean plain-text verified interactions (never markdown noise!)
+    if allow_online_learn and msg and len(msg) <= 140 and len(reply) <= 140 and "*" not in reply:
+        transformer.train_on_text(f"user : {msg} \n ai : {reply} \n", epochs=1, max_steps=12, lr_scale=0.15)
 
     now_iso = datetime.datetime.now(ZoneInfo("Europe/Tallinn")).strftime("%H:%M:%S")
     updated = list(memory)

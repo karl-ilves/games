@@ -334,6 +334,16 @@ class PlayardTransformer:
                         return steps
         return steps
 
+    def known_token_ratio(self, text: str) -> float:
+        toks = [t for t in tokenize(text) if t.isalnum()]
+        if not toks:
+            return 1.0
+        known = 0
+        for t in toks:
+            if t in self.stoi or normalize_et(t) in self.norm_map:
+                known += 1
+        return known / len(toks)
+
     def generate_text(
         self,
         context_text: str,
@@ -341,18 +351,31 @@ class PlayardTransformer:
         temperature: float = 0.65,
         top_k: int = 5,
     ) -> str:
+        reply, _ = self.generate_with_confidence(
+            context_text, max_tokens=max_tokens, temperature=temperature, top_k=top_k
+        )
+        return reply
+
+    def generate_with_confidence(
+        self,
+        context_text: str,
+        max_tokens: int = 26,
+        temperature: float = 0.65,
+        top_k: int = 5,
+    ) -> Tuple[str, float]:
         ids = self.lookup_ids(tokenize(context_text), allow_grow=False)
         out: List[str] = []
+        probs_chosen: List[float] = []
         seen_counts: Dict[int, int] = {}
         unk_id = self.stoi.get("<unk>", 0)
         colon_id = self.stoi.get(":", -1)
         user_id = self.stoi.get("user", -1)
         ai_id = self.stoi.get("ai", -1)
-        # Disallow raw role markers/colons at reply start (newline ends turn cleanly)
         ban_ids = {unk_id, user_id}
 
         for step_idx in range(max_tokens):
             logits, _, _, _, _ = self.forward_step(ids)
+            raw_probs = softmax(logits)
             scaled = []
             for idx, val in enumerate(logits):
                 if idx in ban_ids or (step_idx == 0 and idx in (self.stoi.get("\n", -1), colon_id)):
@@ -365,7 +388,6 @@ class PlayardTransformer:
                 penalized = val / (1.35 ** rep) if val > 0 else val * (1.35 ** rep)
                 scaled.append(penalized / max(0.15, temperature))
 
-            # Top-k filtering
             top = sorted(enumerate(scaled), key=lambda x: x[1], reverse=True)[: max(1, top_k)]
             top_indices = [t[0] for t in top]
             top_probs = softmax([t[1] for t in top])
@@ -388,6 +410,8 @@ class PlayardTransformer:
                     break
                 continue
             out.append(tok)
+            if nxt < len(raw_probs):
+                probs_chosen.append(raw_probs[nxt])
             seen_counts[nxt] = seen_counts.get(nxt, 0) + 1
             ids.append(nxt)
             if tok in (".", "!", "?") and step_idx >= 2:
@@ -396,7 +420,8 @@ class PlayardTransformer:
         reply = " ".join(out)
         for punct in (",", ".", "!", "?", ";", ":"):
             reply = reply.replace(f" {punct}", punct)
-        return reply.strip()
+        avg_conf = (sum(probs_chosen) / len(probs_chosen)) if probs_chosen else 0.0
+        return reply.strip(), avg_conf
 
     def save_checkpoint(self, path: str) -> None:
         os.makedirs(os.path.dirname(path), exist_ok=True)
