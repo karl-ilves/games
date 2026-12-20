@@ -54,25 +54,25 @@ const STAGE_FORMATION: FormationSlot[] = [
     {
         id: 'owner_center',
         x: 0,
-        z: 3.1,
+        z: 3.2,
         yaw: 0,
         ringColor: 0xffd32a,
         isOwner: true,
-        tagLabel: '👑 Playard Owner ✔',
+        tagLabel: 'Playard Owner',
         emotsByPhase: {
             intro: 'wave',
             verse: 'dance',
             build: 'hype_clap',
-            dropA: 'breakdance',
-            dropB: 'dance',
+            dropA: 'dance',
+            dropB: 'cheer',
             bridge: 'levitate',
-            finale: 'breakdance',
+            finale: 'dance',
         },
     },
     {
         id: 'diag_l1_popstar',
-        x: -2.25,
-        z: 0.75,
+        x: -2.45,
+        z: 0.7,
         yaw: 0.14,
         ringColor: 0xff6bcb,
         outfitId: 'outfit_chibi_anime',
@@ -88,8 +88,8 @@ const STAGE_FORMATION: FormationSlot[] = [
     },
     {
         id: 'diag_r1_cosmonaut',
-        x: 2.25,
-        z: 0.75,
+        x: 2.45,
+        z: 0.7,
         yaw: -0.14,
         ringColor: 0x38bdf8,
         outfitId: 'outfit_space_explorer',
@@ -105,9 +105,9 @@ const STAGE_FORMATION: FormationSlot[] = [
     },
     {
         id: 'diag_l2_synthwave',
-        x: -4.4,
-        z: -1.6,
-        yaw: 0.22,
+        x: -4.8,
+        z: -1.7,
+        yaw: 0.2,
         ringColor: 0xe056fd,
         outfitId: 'outfit_retro_synthwave',
         emotsByPhase: {
@@ -122,9 +122,9 @@ const STAGE_FORMATION: FormationSlot[] = [
     },
     {
         id: 'diag_r2_demon',
-        x: 4.4,
-        z: -1.6,
-        yaw: -0.22,
+        x: 4.8,
+        z: -1.7,
+        yaw: -0.2,
         ringColor: 0xff4757,
         outfitId: 'outfit_infernal_demon',
         emotsByPhase: {
@@ -132,16 +132,16 @@ const STAGE_FORMATION: FormationSlot[] = [
             verse: 'dance',
             build: 'cheer',
             dropA: 'dance',
-            dropB: 'backflip',
+            dropB: 'hype_clap',
             bridge: 'matrix_dodge',
-            finale: 'breakdance',
+            finale: 'cheer',
         },
     },
     {
         id: 'diag_l3_archmage',
-        x: -6.45,
-        z: -3.95,
-        yaw: 0.28,
+        x: -7.1,
+        z: -4.1,
+        yaw: 0.26,
         ringColor: 0xa855f7,
         outfitId: 'outfit_star_sorcerer',
         emotsByPhase: {
@@ -156,16 +156,16 @@ const STAGE_FORMATION: FormationSlot[] = [
     },
     {
         id: 'diag_r3_viking',
-        x: 6.45,
-        z: -3.95,
-        yaw: -0.28,
+        x: 7.1,
+        z: -4.1,
+        yaw: -0.26,
         ringColor: 0xf59e0b,
         outfitId: 'outfit_viking_warlord',
         emotsByPhase: {
             intro: 'cheer',
             verse: 'dance',
             build: 'flex',
-            dropA: 'breakdance',
+            dropA: 'dance',
             dropB: 'hype_clap',
             bridge: 'salute',
             finale: 'cheer',
@@ -195,7 +195,7 @@ function createNameBadge(text: string): { sprite: THREE.Sprite; texture: THREE.C
     const ctx = canvas.getContext('2d');
     if (ctx) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'rgba(10, 15, 30, 0.86)';
+        ctx.fillStyle = 'rgba(10, 15, 30, 0.88)';
         ctx.strokeStyle = '#ffd32a';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -203,11 +203,24 @@ function createNameBadge(text: string): { sprite: THREE.Sprite; texture: THREE.C
         ctx.fill();
         ctx.stroke();
 
+        // Crisp vector gold crown on the left side of the badge
+        ctx.fillStyle = '#ffd32a';
+        ctx.beginPath();
+        ctx.moveTo(54, 62);
+        ctx.lineTo(50, 34);
+        ctx.lineTo(66, 46);
+        ctx.lineTo(78, 30);
+        ctx.lineTo(90, 46);
+        ctx.lineTo(106, 34);
+        ctx.lineTo(102, 62);
+        ctx.closePath();
+        ctx.fill();
+
         ctx.font = '800 32px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ffd32a';
-        ctx.fillText(text, 256, 50);
+        ctx.fillText(`${text}  ✓`, 284, 50);
     }
 
     const texture = new THREE.CanvasTexture(canvas);
@@ -402,20 +415,20 @@ export class PlayardDanceVideoStage {
         grid.position.y = 0.01;
         this.scene.add(grid);
 
-        // Curved equalizer pillars in the backstage arc
-        const eqGeo = new THREE.BoxGeometry(0.45, 1, 0.45);
+        // Curved equalizer pillars cleanly behind all dancers
+        const eqGeo = new THREE.BoxGeometry(0.48, 1, 0.48);
         const barCount = 15;
         for (let i = 0; i < barCount; i++) {
             const u = (i / (barCount - 1)) * 2 - 1;
-            const angle = u * 0.9;
-            const radius = 9.8;
+            const angle = u * 0.78;
+            const radius = 13.8;
             const mat = new THREE.MeshBasicMaterial({
                 color: i % 2 === 0 ? 0x00f2fe : 0xa855f7,
                 transparent: true,
-                opacity: 0.78,
+                opacity: 0.72,
             });
             const bar = new THREE.Mesh(eqGeo, mat);
-            bar.position.set(Math.sin(angle) * radius, 0.5, -Math.cos(angle) * radius + 1.5);
+            bar.position.set(Math.sin(angle) * radius, 0.5, -Math.cos(angle) * radius + 1.2);
             this.scene.add(bar);
             this.eqBars.push(bar);
             this.eqMaterials.push(mat);
