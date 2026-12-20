@@ -145,6 +145,48 @@
             background: linear-gradient(135deg, #d35400, #e67e22);
         }
 
+        .official-song-btn {
+            background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(79, 172, 254, 0.16));
+            border: 1px solid rgba(0, 242, 254, 0.45);
+            color: #bae6fd;
+        }
+        .official-song-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 242, 254, 0.34), rgba(79, 172, 254, 0.26));
+        }
+        .official-song-btn.is-playing {
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            border-color: #38bdf8;
+            color: #fff;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+            animation: song-glow 1.8s infinite ease-in-out;
+        }
+        @keyframes song-glow {
+            0%, 100% { box-shadow: 0 0 14px rgba(56, 189, 248, 0.45); }
+            50% { box-shadow: 0 0 24px rgba(168, 85, 247, 0.65); }
+        }
+        .official-song-dock {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 9500;
+            width: min(360px, calc(100vw - 24px));
+            background: rgba(15, 23, 42, 0.96);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 16px;
+            padding: 14px 16px;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            color: #f8fafc;
+        }
+        .official-song-dock[hidden] { display: none; }
+        .official-song-dock audio { width: 100%; height: 36px; }
+        @media (prefers-reduced-motion: reduce) {
+            .official-song-btn.is-playing { animation: none; }
+        }
+
         .admin-nav-btn {
             background: linear-gradient(135deg, #f39c12, #e74c3c);
             border: 1.5px solid #ffd32a;
@@ -1006,6 +1048,11 @@
                 <span id="streak-notification-dot" class="badge-dot" style="display: none;"></span>
             </button>
 
+            <!-- Playard Official Song Button -->
+            <button id="btn-official-song" type="button" class="nav-btn official-song-btn" aria-expanded="false" aria-controls="official-song-dock" title="Play Playard Official Song">
+                <span aria-hidden="true">🎵</span>
+                <span id="btn-official-song-label">Official Song</span>
+            </button>
 
             <!-- Report a Bug Button -->
             <button id="btn-open-bug-report" class="nav-btn" style="background: rgba(255,71,87,0.15); border: 1px solid rgba(255,71,87,0.4);">
@@ -1028,6 +1075,18 @@
             </button>
         </div>
     </nav>
+
+    <!-- Playard Official Song Floating Dock -->
+    <aside id="official-song-dock" class="official-song-dock" aria-label="Playard Official Song player" hidden>
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+            <div>
+                <div id="official-song-title" style="font-weight: 800; font-size: 0.96rem; color: #38bdf8;">Playard Official Song — Level Up!</div>
+                <div id="official-song-section" style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">Playard Games • Official Anthem (1:48)</div>
+            </div>
+            <button id="btn-close-song-dock" type="button" aria-label="Close song player" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-weight: 700; flex-shrink: 0;">✕</button>
+        </div>
+        <audio id="playard-official-audio" controls loading="lazy" preload="none" src="./audio/playard_official_song.mp3" aria-labelledby="official-song-title"></audio>
+    </aside>
 
     <!-- Hub Settings Modal -->
     <div id="hub-settings-modal" style="display: none; position: fixed; inset: 0; background: rgba(5, 8, 15, 0.8); backdrop-filter: blur(6px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">

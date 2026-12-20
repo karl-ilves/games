@@ -16,6 +16,7 @@ import { initSettingsModal } from './hub/settingsModal';
 import { setupIcons } from './hub/icons';
 import { setupGamePreviewModal } from './hub/gamePreviewModal';
 import { setupAdRewardModal } from './hub/adReward';
+import { setupOfficialSongPlayer } from './hub/officialSongPlayer';
 
 import { forgotPasswordService } from './shared/forgotPasswordService';
 
@@ -41,6 +42,7 @@ setupIcons();
 setupModals();
 initSettingsModal();
 setupAdRewardModal();
+setupOfficialSongPlayer();
 setupAdminPanel();
 setupGamePreviewModal();
 initFriendsUI();
