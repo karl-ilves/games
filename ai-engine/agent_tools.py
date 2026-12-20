@@ -11,12 +11,14 @@ import os
 import re
 import urllib.parse
 import urllib.request
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 from zoneinfo import ZoneInfo
 
 from reasoning_engine import (
+    normalize_casual_estonian,
     try_identity_deduction,
     try_logic_and_word_problem,
+    try_reaction_or_everyday_chat,
     try_user_fact_or_correction,
     try_verify_followup,
 )
@@ -83,22 +85,24 @@ PLAYARD_GAMES = {
 _WIKI_CACHE: Dict[str, Tuple[float, Dict[str, str]]] = {}
 
 
-def _safe_eval_node(node: ast.AST) -> float:
+def _safe_eval_node(node: ast.AST) -> Union[int, float]:
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
-        return float(node.value)
+        return node.value
     if isinstance(node, ast.BinOp) and type(node.op) in SAFE_BIN_OPS:
         left = _safe_eval_node(node.left)
         right = _safe_eval_node(node.right)
         if isinstance(node.op, ast.Pow) and abs(right) > 12:
             raise ValueError("Exponent too large")
-        return float(SAFE_BIN_OPS[type(node.op)](left, right))
+        if isinstance(node.op, ast.Div) and isinstance(left, int) and isinstance(right, int) and right != 0 and left % right == 0:
+            return left // right
+        return SAFE_BIN_OPS[type(node.op)](left, right)
     if isinstance(node, ast.UnaryOp) and type(node.op) in SAFE_UNARY_OPS:
-        return float(SAFE_UNARY_OPS[type(node.op)](_safe_eval_node(node.operand)))
+        return SAFE_UNARY_OPS[type(node.op)](_safe_eval_node(node.operand))
     raise ValueError("Unsupported expression")
 
 
-def try_math_tool(text: str, last_number: Optional[float]) -> Optional[Dict[str, Any]]:
-    low = text.lower().strip()
+def try_math_tool(text: str, last_number: Optional[Union[int, float, str]]) -> Optional[Dict[str, Any]]:
+    low = normalize_casual_estonian(text)
     has_math_kw = any(
         k in low
         for k in (
@@ -131,7 +135,12 @@ def try_math_tool(text: str, last_number: Optional[float]) -> Optional[Dict[str,
 
     # Handle follow-up calculations ("liida veel 5", "ja see miinus 3")
     if last_number is not None:
-        last_str = str(int(last_number) if last_number.is_integer() else round(last_number, 6))
+        if isinstance(last_number, int):
+            last_str = str(last_number)
+        elif isinstance(last_number, float) and last_number.is_integer():
+            last_str = str(int(last_number))
+        else:
+            last_str = str(last_number)
         if any(ref in expr for ref in ("sellele", "sellest", "seda", "eelmisele", "eelmisest", "that", "it")):
             expr = re.sub(r"\b(sellele|sellest|seda|eelmisele|eelmisest|that|it)\b", last_str, expr)
         elif re.search(r"\b(liida|lisa|pane)\s+(veel\s+)?juurde\s+\d", expr) or re.match(r"^(ja\s+)?(pluss|miinus|korda|jagatud|\+|\-|\*|\/)\s*\d", expr):
@@ -155,12 +164,10 @@ def try_math_tool(text: str, last_number: Optional[float]) -> Optional[Dict[str,
         .replace("jagada", "/")
         .replace("divided by", "/")
     )
-    # Extract clean arithmetic expression tokens
     cleaned = "".join(ch if ch in "0123456789.+-*/() " else " " for ch in expr)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if not re.search(r"\d", cleaned) or not any(op in cleaned for op in "+-*/"):
         return None
-    # Strip trailing/leading stray operators from punctuation
     cleaned = cleaned.strip("+-*/. ")
     if not cleaned:
         return None
@@ -168,14 +175,16 @@ def try_math_tool(text: str, last_number: Optional[float]) -> Optional[Dict[str,
     try:
         tree = ast.parse(cleaned, mode="eval")
         res = _safe_eval_node(tree.body)
-        if abs(res - round(res)) < 1e-9:
-            res_display = str(int(round(res)))
+        if isinstance(res, int):
+            res_display = str(res)
+        elif isinstance(res, float) and res.is_integer() and abs(res) < 9e15:
+            res_display = str(int(res))
         else:
             res_display = f"{res:.6g}"
         return {
             "tool": "math_calc",
             "expression": cleaned,
-            "result": res,
+            "result": res_display,
             "result_str": res_display,
         }
     except Exception:
@@ -235,31 +244,71 @@ def _fetch_wiki_summary(query: str, lang: str) -> Optional[Dict[str, str]]:
     if cached and now_ts - cached[0] < 600:
         return cached[1]
 
-    headers = {"User-Agent": "PlayardGameAI/1.1 (https://playardgames.com)"}
+    headers = {"User-Agent": "PlayardGameAI/1.1 (https://playardgames.com; info@playardgames.com)"}
+    q_clean = re.sub(r"[?!.,'\"]", "", query.lower()).strip()
+    adj_noun = re.sub(r"^(?:maailma|eesti|euroopa)\s+", "", q_clean).strip()
+    is_attributive = len(q_clean.split()) >= 2
+
     title = None
+    matched_snip = ""
 
-    search_url = (
-        f"https://{lang}.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&search="
-        + urllib.parse.quote(query)
-    )
-    req = urllib.request.Request(search_url, headers=headers)
-    with urllib.request.urlopen(req, timeout=2.5) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    if data and len(data) >= 2 and data[1]:
-        title = data[1][0]
-
-    # Full-text search fallback handles Estonian inflected phrases like "miks taevas on sinine"
-    if not title:
-        q_url = (
-            f"https://{lang}.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&srsearch="
+    # Simple single-noun topic -> exact opensearch lookup first
+    if not is_attributive:
+        search_url = (
+            f"https://{lang}.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&search="
             + urllib.parse.quote(query)
         )
-        req_q = urllib.request.Request(q_url, headers=headers)
-        with urllib.request.urlopen(req_q, timeout=2.5) as resp_q:
-            qdata = json.loads(resp_q.read().decode("utf-8"))
-        hits = qdata.get("query", {}).get("search", [])
-        if hits:
-            title = hits[0].get("title")
+        req = urllib.request.Request(search_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if data and len(data) >= 2 and data[1]:
+            title = data[1][0]
+
+    # Full-text ranked snippet search for multi-word / superlative questions
+    if not title:
+        queries = [adj_noun, q_clean] if (is_attributive and adj_noun != q_clean) else [q_clean]
+        best_score = -999
+        seen_titles = set()
+        for q_try in queries:
+            q_url = (
+                f"https://{lang}.wikipedia.org/w/api.php?action=query&list=search&srlimit=8&srprop=snippet&format=json&srsearch="
+                + urllib.parse.quote(q_try)
+            )
+            req_q = urllib.request.Request(q_url, headers=headers)
+            with urllib.request.urlopen(req_q, timeout=2.5) as resp_q:
+                qdata = json.loads(resp_q.read().decode("utf-8"))
+            for idx, h in enumerate(qdata.get("query", {}).get("search", [])):
+                cand = h.get("title", "")
+                if not cand or cand in seen_titles:
+                    continue
+                seen_titles.add(cand)
+                c_low = cand.lower()
+                snip = re.sub(r"<[^>]+>", "", h.get("snippet", "")).strip()
+                s_low = snip.lower()
+                score = 8 - idx
+                if "loend" in c_low or c_low.startswith("list of"):
+                    score -= 18
+                if is_attributive and c_low in q_clean.split():
+                    score -= 12
+                if adj_noun and adj_noun in s_low:
+                    score += 14
+                if q_clean in s_low:
+                    score += 8
+                # Prefer current world-record articles over historical ("kuni 1983. aastani oli ... suurim")
+                if re.search(r"(?:aastani|kuni \d+|väljaspool\s+aasiat|\boli\b[^.]{0,40}\b(?:suurim|kõrgeim|kiireim|pikim))", s_low):
+                    score -= 14
+                for kw in q_clean.split():
+                    if len(kw) < 3 or kw in ("mis", "kes", "on", "see"):
+                        continue
+                    stem = kw[:5] if len(kw) >= 6 else (kw[:4] if len(kw) >= 5 else kw)
+                    if stem in s_low:
+                        score += 4
+                    if stem in c_low:
+                        score += 2
+                if score > best_score:
+                    best_score = score
+                    title = cand
+                    matched_snip = snip
 
     if not title:
         return None
@@ -272,29 +321,58 @@ def _fetch_wiki_summary(query: str, lang: str) -> Optional[Dict[str, str]]:
         return None
     sentences = re.split(r"(?<=[.!?])\s+", extract)
     short_extract = " ".join(sentences[:2]).strip()
+    if is_attributive and matched_snip and matched_snip[:30].lower() not in short_extract.lower():
+        clean_snip = matched_snip.replace("&quot;", '"')
+        short_extract = f"{short_extract}\n> ... {clean_snip} ..."
     res = {"title": info.get("title", title), "summary": short_extract, "lang": lang}
     _WIKI_CACHE[cache_key] = (now_ts, res)
     return res
 
 
-def try_wiki_tool(text: str, is_estonian: bool, allow_loose: bool = False) -> Optional[Dict[str, Any]]:
-    low = text.lower().strip(" ?!.")
-    m = re.match(
-        r"^(?:kes on|kes tegi|kes lõi|kes leiutas|mis on|mis tähendab|millal loodi|millal|miks|kuidas töötab|räägi(?: mulle)?(?: lähemalt)?|selgita|who is|who made|what is|why is|how does|tell me about|explain)\s+(.+)$",
-        low,
-    )
-    if m:
-        topic = m.group(1).strip()
-    elif allow_loose:
-        words = [w for w in re.findall(r"\w+", low) if len(w) >= 4 and w not in ("kuidas", "miks", "millal", "kes", "mis", "mida", "palun", "ütle", "räägi", "tead", "arvad")]
-        if not words:
-            return None
-        topic = " ".join(words[-2:])
+def try_wiki_tool(text: str, is_estonian: bool, memory: Optional[List[Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
+    low = normalize_casual_estonian(text).strip(" ?!.")
+
+    # Handle topic correction like "lennuk mitte kirves" / "lennuk mitte i"
+    m_fix = re.match(r"^([a-zõäöü0-9-]{3,})\s+mitte\s+.+$", low)
+    if m_fix and memory:
+        wanted_noun = m_fix.group(1)
+        prev_u = next(
+            (
+                normalize_casual_estonian(m["text"])
+                for m in reversed(memory)
+                if m.get("role") == "User" and "mitte" not in m["text"].lower()
+            ),
+            "",
+        )
+        m_sup = re.search(r"\b(maailma\s+\w+|suurim|kõrgeim|kiireim|pikim|väikseim|vanim|kuulsaim)\b", prev_u)
+        topic = f"{m_sup.group(1)} {wanted_noun}" if m_sup else wanted_noun
     else:
-        return None
+        m = re.match(
+            r"^(?:(?:aga|ja|kuule|ütle)\s+)?(?:kes on|kes tegi|kes lõi|kes leiutas|mis on|mis tähendab|millal loodi|millal|miks|kuidas töötab|räägi(?: mulle)?(?: lähemalt)?|selgita|who is|who made|what is|why is|how does|tell me about|explain)\s+(.+)$",
+            low,
+        )
+        if not m:
+            return None
+        topic = m.group(1).strip()
 
     topic = re.sub(r"^(?:sellest|asjast|on|see)\s+", "", topic).strip()
-    skip_words = ("sa", "sina", "te", "teie", "playard", "see", "kell", "elu", "nimi", "ma", "mina")
+
+    # Handle incomplete follow-up like "aga mis on maailma suurim" (carry over noun from recent user question)
+    if memory and re.search(r"\b(suurim|kõrgeim|kiireim|pikim|väikseim|vanim|kuulsaim|parim)$", topic):
+        for m_turn in reversed(memory):
+            if m_turn.get("role") != "User":
+                continue
+            prev_words = re.findall(r"[a-zõäöü]{4,}", normalize_casual_estonian(m_turn.get("text", "")))
+            prev_nouns = [
+                w
+                for w in prev_words
+                if w not in ("maailma", "suurim", "kõrgeim", "kiireim", "pikim", "väikseim", "vanim", "kuulsaim", "parim", "kuidas", "miks", "millal", "kelle", "mida")
+            ]
+            if prev_nouns:
+                topic = f"{topic} {prev_nouns[-1]}"
+                break
+
+    skip_words = ("sa", "sina", "te", "teie", "playard", "see", "kell", "elu", "nimi", "ma", "mina", "ta", "tema")
     if len(topic) < 2 or topic in skip_words or any(g in topic for g in PLAYARD_GAMES):
         return None
 
@@ -401,14 +479,11 @@ def detect_estonian(text: str) -> bool:
     return True
 
 
-def _get_last_math_number(memory: List[Dict[str, Any]]) -> Optional[float]:
+def _get_last_math_number(memory: List[Dict[str, Any]]) -> Optional[str]:
     for turn in reversed(memory):
         for act in turn.get("actions") or []:
-            if "value" in act:
-                try:
-                    return float(act["value"])
-                except Exception:
-                    pass
+            if "value" in act and act["value"] is not None:
+                return str(act["value"])
     return None
 
 
@@ -434,14 +509,22 @@ def run_gemini_cycle(
     reply = ""
     allow_online_learn = False
 
-    # 1. Self-introduction, teaching ("õpi: X -> Y") or explicit user corrections
+    # 1. Self-introduction, teaching ("õpi: X -> Y") or explicit user corrections/challenges
     fact_res = try_user_fact_or_correction(msg, memory, transformer, is_et)
     if fact_res:
         thoughts.append(fact_res["thought"])
         actions.append({"tool": fact_res["tool"], "summary": fact_res["summary"]})
         reply = fact_res["reply"]
 
-    # 2. Verification & "oled kindel / miks?" reasoning on previous AI output
+    # 2. Natural reactions, slang, boredom/jokes & constructive quality feedback
+    if not reply:
+        react_res = try_reaction_or_everyday_chat(msg, memory, is_et)
+        if react_res:
+            thoughts.append(react_res["thought"])
+            actions.append({"tool": react_res["tool"], "summary": react_res["summary"]})
+            reply = react_res["reply"]
+
+    # 3. Verification & "oled kindel / miks?" reasoning on previous AI output
     if not reply:
         ver_res = try_verify_followup(msg, memory, transformer, is_et)
         if ver_res:
@@ -553,15 +636,15 @@ def run_gemini_cycle(
                 games_list = "\n".join(f"- {g}" for g in pg_res["games"])
                 reply = f"Siin on info **Playard Games** mängude kohta:\n{games_list}"
 
-    # 10. Strict Wikipedia Knowledge Search
+    # 10. Wikipedia Knowledge Search with follow-up topic carry-over
     if not reply:
-        wiki_res = try_wiki_tool(msg, is_et, allow_loose=False)
+        wiki_res = try_wiki_tool(msg, is_et, memory=memory)
         if wiki_res:
             thoughts.append(f"2. Otsin täpseid fakte Wikipedia artiklist: \"{wiki_res['title']}\" ({wiki_res['lang']}).")
             actions.append({"tool": "wiki_search", "summary": f"{wiki_res['lang']}: {wiki_res['title']}"})
             reply = f"**{wiki_res['title']}**\n{wiki_res['summary']}"
 
-    # 11. Neural Transformer with Confidence Gate (Zero Gibberish!)
+    # 11. Neural Transformer with Strict Confidence Gate (Zero Gibberish!)
     if not reply:
         known_ratio = transformer.known_token_ratio(msg)
         context_prompt = f"user : {msg} \n ai :"
@@ -569,7 +652,7 @@ def run_gemini_cycle(
             context_prompt, max_tokens=28, temperature=0.2, top_k=1
         )
 
-        if is_et and known_ratio >= 0.55 and avg_conf >= 0.28 and len(neural_reply) >= 3:
+        if is_et and known_ratio >= 0.65 and avg_conf >= 0.45 and len(neural_reply) >= 4:
             thoughts.append(
                 f"2. Käivitan {transformer.n_heads}-pealise Self-Attention Transformeri (tuntud sõnu {int(known_ratio * 100)}%, kindlus {int(avg_conf * 100)}%)."
             )
@@ -584,32 +667,22 @@ def run_gemini_cycle(
             reply = neural_reply
             allow_online_learn = True
         else:
-            # Try loose Wikipedia search on unfamiliar topic before analytical fallback
-            loose_wiki = try_wiki_tool(msg, is_et, allow_loose=True)
-            if loose_wiki:
-                thoughts.append(
-                    f"2. Teema oli Transformeri jaoks uus (kindlus {int(avg_conf * 100)}%) — leidsin lisateadmise Wikipediast: \"{loose_wiki['title']}\"."
+            thoughts.append(
+                f"2. Analüüsin küsimust (tuntud sõnu {int(known_ratio * 100)}%, kindlus {int(avg_conf * 100)}%) — väldin umbes oletamist ja palun täpsustust."
+            )
+            actions.append({"tool": "reasoning_clarify", "summary": f"Low conf ({int(avg_conf * 100)}%), asked cleanly"})
+            if is_et:
+                reply = (
+                    f"Sain teie sõnumist aru (*\"{msg}\"*), kuid pole kindel, mida täpselt mõtlete "
+                    "(või see teema on mu väikesele RPi 3B mudelile veel võõras).\n"
+                    "Võite küsida näiteks *„Mis on ...?“*, *„Kes on ...?“*, *„Arvuta ...“*, *„Kumb on suurem ...?“* "
+                    "või õpetada mulle kohe: `õpi: küsimus -> vastus`"
                 )
-                actions.append({"tool": "wiki_search", "summary": f"{loose_wiki['lang']}: {loose_wiki['title']}"})
-                reply = f"**{loose_wiki['title']}**\n{loose_wiki['summary']}"
             else:
-                thoughts.append(
-                    f"2. Analüüsin tundmatut küsimust (tuntud sõnu {int(known_ratio * 100)}%, kindlus {int(avg_conf * 100)}%) — väldin oletamist ja vastan selgelt."
+                reply = (
+                    f"I read your message (*\"{msg}\"*), and rather than guessing randomly with a small RPi 3B prototype "
+                    f"(`{len(transformer.stoi)}` tokens), could you rephrase or teach me directly with `õpi: question -> answer`?"
                 )
-                actions.append({"tool": "reasoning_clarify", "summary": f"Low neural conf ({int(avg_conf * 100)}%), asked cleanly"})
-                if is_et:
-                    reply = (
-                        f"Sain teie sõnumist aru (*\"{msg}\"*), kuid minu praegune väike RPi 3B mudel (`{len(transformer.stoi)}` sõna) "
-                        f"pole seda teemat veel piisavalt õppinud, et kindlalt vastata.\n"
-                        "Võite:\n"
-                        "- küsida täpsemalt (nt *\"Mis on ...?\"*, *\"Arvuta ...\"*, *\"Kumb on suurem ...?\"*, *\"Mida sa enne tegid?\"*)\n"
-                        "- või õpetada mulle kohe: `õpi: küsimus -> vastus`"
-                    )
-                else:
-                    reply = (
-                        f"I read your message (*\"{msg}\"*), and rather than guessing randomly with a small RPi 3B prototype "
-                        f"(`{len(transformer.stoi)}` tokens), could you rephrase or teach me directly with `õpi: question -> answer`?"
-                    )
 
     thoughts.append("3. Salvestan vestluse ja tegevused 15-sõnumilisse kontekstimällu.")
 

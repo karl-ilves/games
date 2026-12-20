@@ -10,6 +10,105 @@ from zoneinfo import ZoneInfo
 from transformer_engine import PlayardTransformer
 
 
+def normalize_casual_estonian(text: str) -> str:
+    """Normalize informal Estonian shorthand, typos, and stray apostrophes while preserving meaning."""
+    s = text.strip()
+    s = s.replace("'", "").replace("’", "")
+    # Repeated letters like 'aaaaa', 'eiii', 'jaaa'
+    s = re.sub(r"\b([a-zõäöü])\1{3,}\b", r"\1\1\1", s, flags=re.IGNORECASE)
+    repls = [
+        (r"\bse\b", "see"),
+        (r"\bple\b", "ei ole"),
+        (r"\bpole\b", "ei ole"),
+        (r"\bmai\b", "ma ei"),
+        (r"\bml\b", "mul"),
+        (r"\bsl\b", "sul"),
+        (r"\btl\b", "teil"),
+        (r"\bmdagi\b", "midagi"),
+        (r"\bmidgi\b", "midagi"),
+        (r"\bkle\b", "kuule"),
+        (r"\bplz\b", "palun"),
+        (r"\btegelt\b", "tegelikult"),
+        (r"\boke\b", "okei"),
+        (r"\btänks\b", "aitäh"),
+        (r"\btänud\b", "aitäh"),
+    ]
+    low = s.lower()
+    for pat, rep in repls:
+        low = re.sub(pat, rep, low)
+    return re.sub(r"\s+", " ", low).strip()
+
+
+def try_reaction_or_everyday_chat(msg: str, memory: List[Dict[str, Any]], is_et: bool) -> Optional[Dict[str, Any]]:
+    norm = normalize_casual_estonian(msg).strip(" ?!.,")
+
+    # 1. Pure reactions / filler sounds (never send these to Wikipedia!)
+    if re.match(r"^(?:a+|o+|m+|hm+|eh+|ahaa+|oh+|uh+|haha+|lol+)$", norm):
+        return {
+            "tool": "conversation_react",
+            "summary": f"Handled reaction: {msg}",
+            "thought": "2. Kasutaja saatis lühikese reaktsiooni või häälitsuse — vastan loomulikult ja viisakalt.",
+            "reply": "Ahah, selge! Millega saan teid järgmisena aidata?" if is_et else "Got it! What would you like to check next?",
+        }
+
+    if norm in ("ok", "okei", "selge", "arusaadav", "hästi", "hea küll", "nõus", "jah", "mhm", "jep", "jap", "fine", "okay", "sure"):
+        return {
+            "tool": "conversation_react",
+            "summary": f"Acknowledged: {norm}",
+            "thought": "2. Kasutaja kinnitas lühidalt — jätkan viisakalt vestlust.",
+            "reply": "Suurepärane! Kui teil tekib veel küsimusi, küsige julgelt." if is_et else "Great! Let me know anytime you have another question.",
+        }
+
+    if norm in ("lahe", "äge", "cool", "super", "tubli", "vau", "wow", "awesome", "nice", "good job"):
+        return {
+            "tool": "conversation_react",
+            "summary": f"Positive feedback: {norm}",
+            "thought": "2. Kasutaja andis positiivset tagasisidet — tänan viisakalt.",
+            "reply": "Tänan! Püüan iga küsimusega veel täpsem ja nutikam olla." if is_et else "Thank you! I'm glad that helped.",
+        }
+
+    # 2. Honest feedback on AI quality ("sa ei saa aru / loll / mingi jama")
+    if any(k in norm for k in ("ei saa aru", "sõnadest aru", "ole tark", "mingi jama", "oled loll", "ei oska", "valesti aru", "halvasti", "rumal")):
+        return {
+            "tool": "self_reflect",
+            "summary": "Acknowledged user feedback constructively",
+            "thought": "2. Kasutaja annab tagasisidet, et ei saanud täpselt aru — vabandan viisakalt ja küsin täpsustust.",
+            "reply": (
+                "Vabandust! Kui ma mõnest sõnast või küsimusest mööda panin, öelge palun lühidalt uuesti, mida täpselt mõtlesite "
+                "(näiteks kui jätkate eelmist teemat, kirjutage teema nimi ka juurde), ja parandan end kohe."
+                if is_et
+                else "Sorry about that! Could you rephrase briefly with the topic name included so I can give you an accurate answer?"
+            ),
+        }
+
+    # 3. Boredom / ideas / humor
+    if any(k in norm for k in ("mul on igav", "igav", "mida teha", "bored")):
+        return {
+            "tool": "creative_suggest",
+            "summary": "Suggested interactive activities",
+            "thought": "2. Kasutajal on igav — pakun välja mõned huvitavad tegevused ja mänguideed.",
+            "reply": (
+                "Teeme midagi lõbusat! Võite:\n"
+                "- küsida minult mõne põneva teadus- või maailmafakti (nt *„Mis on maailma suurim lennuk?“*)\n"
+                "- panna mu matemaatika ja loogika proovile\n"
+                "- küsida nalja (*„räägi üks nali“*) või minna mängima **Playard Gamesi** (nt *Last Metro* või *3D Game Creator Studio*)"
+            ),
+        }
+
+    if any(k in norm for k in ("räägi nali", "räägi üks nali", "ütle nali", "nalja", "tell a joke")):
+        return {
+            "tool": "creative_joke",
+            "summary": "Told a short Estonian tech joke",
+            "thought": "2. Kasutaja soovib nalja — räägin lühikese nutika nalja.",
+            "reply": (
+                "Miks programmeerijad eelistavad pimedat ruumi? Sest valgus tõmbab putukaid (*bugs*) ligi! 😄"
+                if is_et
+                else "Why do programmers prefer dark mode? Because light attracts bugs!"
+            ),
+        }
+    return None
+
+
 def remember_user_name(memory: List[Dict[str, Any]]) -> Optional[str]:
     for turn in reversed(memory):
         if turn.get("role") != "User":
@@ -33,7 +132,7 @@ def try_user_fact_or_correction(
     transformer: PlayardTransformer,
     is_et: bool,
 ) -> Optional[Dict[str, Any]]:
-    low = msg.lower().strip(" ?!.")
+    low = normalize_casual_estonian(msg).strip(" ?!.")
 
     # Explicit user self-introduction
     m_intro = re.match(r"^(?:tere[,! ]+)?(?:mu nimi on|minu nimi on|ma olen|my name is|i am)\s+([A-ZÕÄÖÜa-zõäöü][a-zõäöü0-9_-]{1,24})$", msg.strip(" .!"), re.IGNORECASE)
@@ -71,22 +170,26 @@ def try_user_fact_or_correction(
             "reply": reply,
         }
 
-    # User corrects or challenges last answer: "ei, õige vastus on ..." / "valesti, see on ..."
-    if any(low.startswith(p) for p in ("ei, ", "ei ole", "valesti", "vale vastus", "tegelikult on", "õige on")):
+    # User corrects or challenges last answer ("ei see on 1", "ei, õige on ...", "valesti", "mille arvutasid")
+    is_challenge = (
+        any(low.startswith(p) for p in ("ei, ", "ei see", "ei ei", "ei ole", "valesti", "vale vastus", "tegelikult on", "õige on", "mille arvutasid", "see mille"))
+        or ("mille arvutasid" in low)
+    )
+    if is_challenge:
         for prev_ai in reversed(memory[-4:]):
             if prev_ai.get("role") != "AI":
                 continue
             p_acts = prev_ai.get("actions") or []
             if p_acts and p_acts[-1].get("tool") == "math_calc":
-                expr = p_acts[-1].get("summary", "").split("=")[0].strip()
-                val = p_acts[-1].get("value")
-                val_str = str(int(round(val))) if val is not None and abs(val - round(val)) < 1e-9 else str(val)
+                summary = p_acts[-1].get("summary", "")
+                expr = summary.split("=")[0].strip()
+                val_str = summary.split("=")[-1].strip() if "=" in summary else str(p_acts[-1].get("value"))
                 return {
                     "tool": "logic_verify",
                     "summary": f"Stood by verified math {expr} = {val_str}",
-                    "thought": f"2. Kasutaja vaidlustas eelmise matemaatikatulemuse ({expr}). Kontrollin üle — matemaatika järgi jääb vastuseks {val_str}.",
+                    "thought": f"2. Kasutaja vaidlustas eelmise arvutuse ({expr}). Kontrollin täisarvulise täpsusega üle — vastus on {val_str}.",
                     "reply": (
-                        f"Kontrollisin uuesti üle, kuid matemaatiliselt on `{expr}` kindlalt **{val_str}**! Kas soovite, et arvutan mõne teise tehte?"
+                        f"Kontrollisin arvutuse **`{expr}`** üle: täpne matemaatiline vastus on kindlalt **{val_str}**!"
                         if is_et
                         else f"I double-checked carefully, and mathematically `{expr}` is definitely **{val_str}**!"
                     ),
@@ -97,8 +200,8 @@ def try_user_fact_or_correction(
                 break
 
         prev_user = next((m["text"] for m in reversed(memory) if m.get("role") == "User"), None)
-        clean_fix = re.sub(r"^(?:ei,\s*|ei ole[,. ]*|valesti[,. ]*|vale vastus[,. ]*|tegelikult on\s*|õige on\s*)", "", msg.strip(), flags=re.IGNORECASE)
-        if prev_user and len(clean_fix) >= 2:
+        clean_fix = re.sub(r"^(?:ei,\s*|ei\s+see\s*|ei ole[,. ]*|valesti[,. ]*|vale vastus[,. ]*|tegelikult on\s*|õige on\s*)", "", low, flags=re.IGNORECASE).strip()
+        if prev_user and len(clean_fix) >= 2 and not re.match(r"^(?:on\s+)?\d+$", clean_fix):
             transformer.train_on_text(f"user : {prev_user} \n ai : {clean_fix} \n", epochs=4, max_steps=120, lr_scale=0.5)
             return {
                 "tool": "self_correct",
@@ -119,7 +222,7 @@ def try_verify_followup(
     transformer: PlayardTransformer,
     is_et: bool,
 ) -> Optional[Dict[str, Any]]:
-    low = msg.lower().strip(" ?!.")
+    low = normalize_casual_estonian(msg).strip(" ?!.")
     is_doubt = any(
         k in low
         for k in (
@@ -144,7 +247,6 @@ def try_verify_followup(
     )
     if not is_doubt:
         return None
-    # Allow explicit "miks <topic>" factual questions to go to Wikipedia instead unless it's a pure short follow-up
     if low.startswith(("miks ", "why ")) and len(low.split()) > 3 and not any(w in low for w in ("sa", "nii", "seda", "vastus", "kindel")):
         return None
 
@@ -156,30 +258,28 @@ def try_verify_followup(
     last_actions = last_ai.get("actions") or []
     last_tool = last_actions[-1].get("tool") if last_actions else ""
 
-    # 1. Independently verify math step-by-step
+    # 1. Independently verify math step-by-step using exact string value
     if last_tool == "math_calc":
         act = last_actions[-1]
-        expr = act.get("summary", "").split("=")[0].strip()
-        val = act.get("value")
-        val_str = str(int(round(val))) if val is not None and abs(val - round(val)) < 1e-9 else str(val)
+        summary = act.get("summary", "")
+        expr = summary.split("=")[0].strip()
+        val_str = summary.split("=")[-1].strip() if "=" in summary else str(act.get("value"))
         explanation = f"`{expr} = {val_str}`"
-        m_ops = re.match(r"^\s*(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)\s*$", expr)
+        m_ops = re.match(r"^\s*(-?\d+)\s*([+\-*/])\s*(-?\d+)\s*$", expr)
         if m_ops:
-            a, op, b = float(m_ops.group(1)), m_ops.group(2), float(m_ops.group(3))
-            a_s = str(int(a)) if a.is_integer() else str(a)
-            b_s = str(int(b)) if b.is_integer() else str(b)
+            a, op, b = int(m_ops.group(1)), m_ops.group(2), int(m_ops.group(3))
             if op == "+":
-                check = a + b
-                explanation = f"kontrollin samm-sammult: kui liidame arvule **{a_s}** juurde **{b_s}**, saame täpselt **{val_str}** (kontrolliks: `{val_str} - {b_s} = {a_s}`)"
+                explanation = f"kontrollin samm-sammult: `{a} + {b} = {a + b}` (kontrolliks: `{a + b} - {b} = {a}`)"
+                val_str = str(a + b)
             elif op == "-":
-                check = a - b
-                explanation = f"kontrollin pöördtehtega: kui lahutame arvust **{a_s}** maha **{b_s}**, jääb **{val_str}** (kontrolliks: `{val_str} + {b_s} = {a_s}`)"
+                explanation = f"kontrollin pöördtehtega: `{a} - {b} = {a - b}` (kontrolliks: `{a - b} + {b} = {a}`)"
+                val_str = str(a - b)
             elif op == "*":
-                check = a * b
-                explanation = f"kontrollin jagamisega: **{a_s} × {b_s} = {val_str}** (kontrolliks: `{val_str} / {a_s} = {b_s}`)"
-            elif op == "/" and b != 0:
-                check = a / b
-                explanation = f"kontrollin korrutamisega: **{a_s} / {b_s} = {val_str}** (kontrolliks: `{val_str} × {b_s} = {a_s}`)"
+                explanation = f"kontrollin korrutamist: `{a} × {b} = {a * b}` (kontrolliks: `{a * b} / {a} = {b}`)"
+                val_str = str(a * b)
+            elif op == "/" and b != 0 and a % b == 0:
+                explanation = f"kontrollin korrutamisega: `{a} / {b} = {a // b}` (kontrolliks: `{a // b} × {b} = {a}`)"
+                val_str = str(a // b)
 
         reply = (
             f"Jah, olen **100% kindel** — {explanation}."

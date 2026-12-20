@@ -372,13 +372,22 @@ class PlayardTransformer:
         user_id = self.stoi.get("user", -1)
         ai_id = self.stoi.get("ai", -1)
         ban_ids = {unk_id, user_id}
+        leading_ban_ids = {
+            self.stoi.get("\n", -1),
+            colon_id,
+            self.stoi.get(",", -1),
+            self.stoi.get(".", -1),
+            self.stoi.get("!", -1),
+            self.stoi.get("?", -1),
+            self.stoi.get(";", -1),
+        }
 
         for step_idx in range(max_tokens):
             logits, _, _, _, _ = self.forward_step(ids)
             raw_probs = softmax(logits)
             scaled = []
             for idx, val in enumerate(logits):
-                if idx in ban_ids or (step_idx == 0 and idx in (self.stoi.get("\n", -1), colon_id)):
+                if idx in ban_ids or (step_idx == 0 and idx in leading_ban_ids):
                     scaled.append(-1e9)
                     continue
                 if idx == ai_id and len(out) == 0:
@@ -409,6 +418,8 @@ class PlayardTransformer:
                 if len(out) >= 1:
                     break
                 continue
+            if out and out[-1] == ":" and tok in (".", "!", "?"):
+                out.pop()
             out.append(tok)
             if nxt < len(raw_probs):
                 probs_chosen.append(raw_probs[nxt])
