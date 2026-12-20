@@ -25,7 +25,7 @@ const OWNER_FALLBACK_CONFIG: AvatarConfig = {
     hatId: 'hat_royal_crown',
     accessoryId: null,
     backId: 'back_dual_plasma_katanas',
-    activeEmote: 'breakdance',
+    activeEmote: 'dance',
     movementStyle: 'anim_style_ninja',
 };
 
@@ -195,7 +195,7 @@ function createNameBadge(text: string): { sprite: THREE.Sprite; texture: THREE.C
     const ctx = canvas.getContext('2d');
     if (ctx) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'rgba(10, 15, 30, 0.88)';
+        ctx.fillStyle = 'rgba(10, 15, 30, 0.9)';
         ctx.strokeStyle = '#ffd32a';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -230,6 +230,42 @@ function createNameBadge(text: string): { sprite: THREE.Sprite; texture: THREE.C
     sprite.scale.set(2.9, 0.55, 1);
     sprite.position.set(0, 4.08, 0);
     return { sprite, texture, material };
+}
+
+function createStageBanner(): { mesh: THREE.Mesh; texture: THREE.CanvasTexture; material: THREE.MeshBasicMaterial } {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+        const grad = ctx.createLinearGradient(0, 0, 1024, 256);
+        grad.addColorStop(0, 'rgba(14, 165, 233, 0.25)');
+        grad.addColorStop(0.5, 'rgba(99, 102, 241, 0.35)');
+        grad.addColorStop(1, 'rgba(236, 72, 153, 0.25)');
+        ctx.fillStyle = '#050914';
+        ctx.fillRect(0, 0, 1024, 256);
+        ctx.fillStyle = grad;
+        ctx.fillRect(8, 8, 1008, 240);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(12, 12, 1000, 232);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 84px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('PLAYARD GAMES', 512, 102);
+
+        ctx.font = '800 38px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#ffd32a';
+        ctx.fillText('OFFICIAL ANTHEM  •  LEVEL UP!', 512, 178);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92 });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.85), material);
+    mesh.position.set(0, 6.2, -13.2);
+    return { mesh, texture, material };
 }
 
 function getChoreographyEmote(slot: FormationSlot, songSec: number): string {
@@ -324,10 +360,15 @@ export class PlayardDanceVideoStage {
     private ownerRig: AvatarRig | null = null;
     private eqBars: THREE.Mesh[] = [];
     private eqMaterials: THREE.MeshBasicMaterial[] = [];
+    private beamMeshes: THREE.Mesh[] = [];
+    private beamMaterials: THREE.MeshBasicMaterial[] = [];
+    private shockwaves: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }> = [];
     private starPoints: THREE.Points | null = null;
+    private sparkPoints: THREE.Points | null = null;
+    private sparkBasePositions: Float32Array | null = null;
     private spotCyan: THREE.PointLight | null = null;
     private spotMagenta: THREE.PointLight | null = null;
-    private badgesToDispose: Array<{ texture: THREE.CanvasTexture; material: THREE.SpriteMaterial }> = [];
+    private disposableAssets: Array<{ dispose: () => void }> = [];
 
     private rafId: number | null = null;
     private isDisposed = false;
@@ -343,13 +384,13 @@ export class PlayardDanceVideoStage {
         this.isPaused = startPaused;
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x070c1a);
-        this.scene.fog = new THREE.FogExp2(0x070c1a, 0.025);
+        this.scene.background = new THREE.Color(0x060a17);
+        this.scene.fog = new THREE.FogExp2(0x060a17, 0.02);
 
         const width = container.clientWidth || 440;
         const height = container.clientHeight || 260;
         this.cameraAspect = Math.max(0.75, width / height);
-        this.camera = new THREE.PerspectiveCamera(44, this.cameraAspect, 0.1, 80);
+        this.camera = new THREE.PerspectiveCamera(44, this.cameraAspect, 0.1, 90);
         this.camera.position.set(0, 3.6, 12.2);
         this.camera.lookAt(0, 1.85, -0.4);
 
@@ -360,7 +401,7 @@ export class PlayardDanceVideoStage {
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.15;
+            renderer.toneMappingExposure = 1.2;
             container.appendChild(renderer.domElement);
             this.renderer = renderer;
         } catch (err) {
@@ -375,57 +416,137 @@ export class PlayardDanceVideoStage {
     }
 
     private buildLights() {
-        this.scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
+        this.scene.add(new THREE.AmbientLight(0xdbeafe, 0.95));
 
-        const heroKey = new THREE.DirectionalLight(0xffffff, 1.75);
-        heroKey.position.set(2, 9, 8);
+        const heroKey = new THREE.DirectionalLight(0xffffff, 1.85);
+        heroKey.position.set(2, 10, 8);
         heroKey.castShadow = true;
         heroKey.shadow.mapSize.set(1024, 1024);
         this.scene.add(heroKey);
 
-        const ownerGoldSpot = new THREE.SpotLight(0xffd32a, 2.2, 22, Math.PI / 5, 0.45);
-        ownerGoldSpot.position.set(0, 9.5, 6.2);
-        ownerGoldSpot.target.position.set(0, 1.8, 3.1);
+        const ownerGoldSpot = new THREE.SpotLight(0xffd32a, 2.8, 24, Math.PI / 5, 0.45);
+        ownerGoldSpot.position.set(0, 10, 6.4);
+        ownerGoldSpot.target.position.set(0, 1.8, 3.2);
         this.scene.add(ownerGoldSpot, ownerGoldSpot.target);
 
-        this.spotCyan = new THREE.PointLight(0x00f2fe, 3.2, 22);
-        this.spotCyan.position.set(-5.5, 5.2, 1.5);
+        this.spotCyan = new THREE.PointLight(0x00f2fe, 3.6, 25);
+        this.spotCyan.position.set(-5.8, 5.4, 1.6);
         this.scene.add(this.spotCyan);
 
-        this.spotMagenta = new THREE.PointLight(0xe056fd, 3.0, 22);
-        this.spotMagenta.position.set(5.5, 5.2, 1.5);
+        this.spotMagenta = new THREE.PointLight(0xe056fd, 3.4, 25);
+        this.spotMagenta.position.set(5.8, 5.4, 1.6);
         this.scene.add(this.spotMagenta);
 
-        const frontFill = new THREE.PointLight(0xe0f2fe, 2.2, 16);
-        frontFill.position.set(0, 2.6, 6.8);
+        const frontFill = new THREE.PointLight(0xe0f2fe, 2.4, 18);
+        frontFill.position.set(0, 2.8, 7.2);
         this.scene.add(frontFill);
     }
 
     private buildStageEnvironment() {
-        // Dark reflective stage floor & neon grid
+        // Dark reflective stage floor & vibrant neon grid
         const floor = new THREE.Mesh(
-            new THREE.CircleGeometry(18, 48),
-            new THREE.MeshStandardMaterial({ color: 0x0b1224, roughness: 0.35, metalness: 0.65 })
+            new THREE.CircleGeometry(22, 64),
+            new THREE.MeshStandardMaterial({ color: 0x0a1124, roughness: 0.3, metalness: 0.72 })
         );
         floor.rotation.x = -Math.PI / 2;
         floor.receiveShadow = true;
         this.scene.add(floor);
 
-        const grid = new THREE.GridHelper(30, 30, 0x00f2fe, 0x1e293b);
+        const grid = new THREE.GridHelper(36, 36, 0x00f2fe, 0x1e293b);
         grid.position.y = 0.01;
         this.scene.add(grid);
 
+        // Twin overhead neon concert truss arches
+        const archSpecs = [
+            { radius: 10.6, z: -1.6, color: 0x00f2fe },
+            { radius: 12.2, z: -5.4, color: 0xa855f7 },
+        ];
+        for (const arch of archSpecs) {
+            const geo = new THREE.TorusGeometry(arch.radius, 0.14, 10, 48, Math.PI);
+            const mat = new THREE.MeshBasicMaterial({ color: arch.color, transparent: true, opacity: 0.85 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(0, 0, arch.z);
+            this.scene.add(mesh);
+            this.disposableAssets.push(geo, mat);
+        }
+
+        // Flanking neon concert light pillars
+        const pillarGeo = new THREE.CylinderGeometry(0.16, 0.22, 9.5, 12);
+        this.disposableAssets.push(pillarGeo);
+        for (const side of [-1, 1]) {
+            const mat = new THREE.MeshBasicMaterial({
+                color: side < 0 ? 0x00f2fe : 0xe056fd,
+                transparent: true,
+                opacity: 0.78,
+            });
+            const p = new THREE.Mesh(pillarGeo, mat);
+            p.position.set(side * 9.6, 4.75, -5.2);
+            this.scene.add(p);
+            this.disposableAssets.push(mat);
+        }
+
+        // Volumetric additive spotlight beams from overhead rig
+        const beamGeo = new THREE.CylinderGeometry(0.22, 2.5, 13.5, 24, 1, true);
+        this.disposableAssets.push(beamGeo);
+        const beamConfigs = [
+            { x: 0, z: 3.2, color: 0xffd32a, opacity: 0.16 },
+            { x: -3.8, z: -0.6, color: 0x00f2fe, opacity: 0.12 },
+            { x: 3.8, z: -0.6, color: 0xe056fd, opacity: 0.12 },
+        ];
+        for (const bc of beamConfigs) {
+            const bMat = new THREE.MeshBasicMaterial({
+                color: bc.color,
+                transparent: true,
+                opacity: bc.opacity,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+            });
+            const beam = new THREE.Mesh(beamGeo, bMat);
+            beam.position.set(bc.x, 6.75, bc.z);
+            this.scene.add(beam);
+            this.beamMeshes.push(beam);
+            this.beamMaterials.push(bMat);
+            this.disposableAssets.push(bMat);
+        }
+
+        // Expanding floor beat shockwave rings centered at Playard Owner
+        const shockGeo = new THREE.RingGeometry(1.5, 1.72, 48);
+        this.disposableAssets.push(shockGeo);
+        for (let i = 0; i < 2; i++) {
+            const sMat = new THREE.MeshBasicMaterial({
+                color: i === 0 ? 0xffd32a : 0x00f2fe,
+                transparent: true,
+                opacity: 0,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+            });
+            const ring = new THREE.Mesh(shockGeo, sMat);
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.set(0, 0.03, 3.2);
+            this.scene.add(ring);
+            this.shockwaves.push({ mesh: ring, mat: sMat });
+            this.disposableAssets.push(sMat);
+        }
+
+        // Illuminated backstage concert sign
+        const banner = createStageBanner();
+        this.scene.add(banner.mesh);
+        this.disposableAssets.push(banner.texture, banner.material, banner.mesh.geometry);
+
         // Curved equalizer pillars cleanly behind all dancers
         const eqGeo = new THREE.BoxGeometry(0.48, 1, 0.48);
-        const barCount = 15;
+        this.disposableAssets.push(eqGeo);
+        const barCount = 17;
         for (let i = 0; i < barCount; i++) {
             const u = (i / (barCount - 1)) * 2 - 1;
-            const angle = u * 0.78;
-            const radius = 13.8;
+            const angle = u * 0.82;
+            const radius = 14.0;
             const mat = new THREE.MeshBasicMaterial({
                 color: i % 2 === 0 ? 0x00f2fe : 0xa855f7,
                 transparent: true,
-                opacity: 0.72,
+                opacity: 0.78,
             });
             const bar = new THREE.Mesh(eqGeo, mat);
             bar.position.set(Math.sin(angle) * radius, 0.5, -Math.cos(angle) * radius + 1.2);
@@ -435,33 +556,57 @@ export class PlayardDanceVideoStage {
         }
 
         // Cosmic background star particles
-        const count = 160;
-        const pos = new Float32Array(count * 3);
-        for (let i = 0; i < count; i++) {
-            pos[i * 3] = (Math.random() - 0.5) * 28;
-            pos[i * 3 + 1] = 0.5 + Math.random() * 12;
-            pos[i * 3 + 2] = -12 + Math.random() * 18;
+        const starCount = 220;
+        const starPos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPos[i * 3] = (Math.random() - 0.5) * 34;
+            starPos[i * 3 + 1] = 0.6 + Math.random() * 14;
+            starPos[i * 3 + 2] = -16 + Math.random() * 22;
         }
         const starGeo = new THREE.BufferGeometry();
-        starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        const starMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.14, transparent: true, opacity: 0.85 });
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.14, transparent: true, opacity: 0.88 });
         this.starPoints = new THREE.Points(starGeo, starMat);
         this.scene.add(this.starPoints);
+        this.disposableAssets.push(starGeo, starMat);
+
+        // Rising golden celebration spark particles for Drop & Finale
+        const sparkCount = 90;
+        const sparkPos = new Float32Array(sparkCount * 3);
+        for (let i = 0; i < sparkCount; i++) {
+            sparkPos[i * 3] = (Math.random() - 0.5) * 16;
+            sparkPos[i * 3 + 1] = Math.random() * 8;
+            sparkPos[i * 3 + 2] = -4 + Math.random() * 9;
+        }
+        this.sparkBasePositions = sparkPos.slice();
+        const sparkGeo = new THREE.BufferGeometry();
+        sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+        const sparkMat = new THREE.PointsMaterial({
+            color: 0xffd32a,
+            size: 0.2,
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+        });
+        this.sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+        this.scene.add(this.sparkPoints);
+        this.disposableAssets.push(sparkGeo, sparkMat);
     }
 
     private buildDancers() {
         const localOwner = readLocalOwnerAvatar();
 
         for (const slot of STAGE_FORMATION) {
-            const pedestalRadius = slot.isOwner ? 1.38 : 1.02;
-            const pedestalHeight = slot.isOwner ? 0.14 : 0.06;
+            const pedestalRadius = slot.isOwner ? 1.42 : 1.04;
+            const pedestalHeight = slot.isOwner ? 0.18 : 0.06;
 
             const pad = new THREE.Mesh(
-                new THREE.CylinderGeometry(pedestalRadius, pedestalRadius + 0.12, pedestalHeight, 32),
+                new THREE.CylinderGeometry(pedestalRadius, pedestalRadius + 0.14, pedestalHeight, 32),
                 new THREE.MeshStandardMaterial({
-                    color: slot.isOwner ? 0x29200b : 0x162033,
-                    roughness: 0.3,
-                    metalness: 0.7,
+                    color: slot.isOwner ? 0x2c2208 : 0x162033,
+                    roughness: 0.28,
+                    metalness: 0.72,
                 })
             );
             pad.position.set(slot.x, pedestalHeight / 2, slot.z);
@@ -469,9 +614,9 @@ export class PlayardDanceVideoStage {
             this.scene.add(pad);
 
             const ringMat = new THREE.MeshBasicMaterial({ color: slot.ringColor, side: THREE.DoubleSide });
-            const ring = new THREE.Mesh(new THREE.RingGeometry(pedestalRadius, pedestalRadius + 0.08, 32), ringMat);
+            const ring = new THREE.Mesh(new THREE.RingGeometry(pedestalRadius, pedestalRadius + 0.09, 32), ringMat);
             ring.rotation.x = -Math.PI / 2;
-            ring.position.set(slot.x, pedestalHeight + 0.005, slot.z);
+            ring.position.set(slot.x, pedestalHeight + 0.006, slot.z);
             this.scene.add(ring);
 
             const cfg = slot.isOwner ? (localOwner || OWNER_FALLBACK_CONFIG) : buildOutfitConfig(slot.outfitId);
@@ -482,7 +627,7 @@ export class PlayardDanceVideoStage {
             if (slot.tagLabel) {
                 const badge = createNameBadge(slot.tagLabel);
                 rig.rootGroup.add(badge.sprite);
-                this.badgesToDispose.push({ texture: badge.texture, material: badge.material });
+                this.disposableAssets.push(badge.texture, badge.material);
             }
 
             this.scene.add(rig.rootGroup);
@@ -555,38 +700,103 @@ export class PlayardDanceVideoStage {
 
     private renderSingleFrame(songSec: number) {
         if (!this.renderer) return;
+        const bar = songSec / BAR_SEC;
+        const isHighEnergy = (bar >= 24 && bar < 40) || bar >= 48;
         const beatPhase = songSec / BEAT_SEC;
         const beatPulse = Math.pow(Math.max(0, Math.cos(beatPhase * Math.PI)), 2);
-        // Scale time so AvatarRig's 6 rad/s groove locks cleanly to 128 BPM (6.702 rad/s)
         const rigAnimTime = songSec * (6.702 / 6);
 
-        // Smooth camera sweep keeping Playard Owner centered and diagonal wings framed
+        // Dynamic music video camera choreography framed on Playard Owner + diagonal wings
         const narrowPullback = this.cameraAspect < 1.55 ? 1.55 / Math.max(0.85, this.cameraAspect) : 1.0;
-        this.camera.position.x = Math.sin(songSec * 0.42) * 1.15;
-        this.camera.position.y = 3.55 + Math.cos(songSec * 0.65) * 0.28;
-        this.camera.position.z = (12.1 + Math.sin(songSec * 0.28) * 0.65) * narrowPullback;
-        this.camera.lookAt(0, 1.85, -0.4);
+        let camX = Math.sin(songSec * 0.45) * 1.4;
+        let camY = 3.5 + Math.cos(songSec * 0.6) * 0.3;
+        let camZ = 12.1;
+        let lookY = 1.95;
 
-        // Animate smooth club spotlights (gentle <= 0.6 Hz pan/glow, strictly safe vs WCAG 2.3.1 flash limit)
+        if (bar < 8) {
+            // Intro crane swoop revealing arena
+            const u = bar / 8;
+            camX = Math.sin(u * Math.PI) * 2.1;
+            camY = 5.4 - u * 1.85;
+            camZ = 14.4 - u * 2.2;
+        } else if (bar >= 16 && bar < 24) {
+            // Build-up hero push-in
+            const u = (bar - 16) / 8;
+            camX = Math.sin(songSec * 0.6) * 0.85;
+            camY = 3.4 - u * 0.35;
+            camZ = 12.0 - u * 1.9;
+        } else if (isHighEnergy) {
+            // Drop & Finale kinetic sweep + subtle bass kick
+            const punch = Math.pow(beatPulse, 3) * 0.28;
+            camX = Math.sin(songSec * 0.55) * 2.4;
+            camY = 3.35 + Math.cos(songSec * 0.75) * 0.38 - punch * 0.25;
+            camZ = 12.0 - punch + Math.sin(songSec * 0.32) * 0.8;
+        } else if (bar >= 40 && bar < 48) {
+            // Starlight Bridge elevated angle
+            camX = Math.sin(songSec * 0.35) * 1.8;
+            camY = 4.4 + Math.cos(songSec * 0.4) * 0.3;
+            camZ = 13.0;
+            lookY = 2.05;
+        }
+
+        this.camera.position.set(camX, camY, camZ * narrowPullback);
+        this.camera.lookAt(0, lookY, -0.4);
+
+        // Animate smooth club spotlights & volumetric beams (<= 0.8 Hz, safe vs WCAG 2.3.1)
         if (this.spotCyan) {
-            this.spotCyan.position.x = -5.5 + Math.sin(songSec * 0.8) * 1.8;
-            this.spotCyan.intensity = 2.6 + beatPulse * 1.2;
+            this.spotCyan.position.x = -5.8 + Math.sin(songSec * 0.8) * 2.1;
+            this.spotCyan.intensity = 2.8 + beatPulse * 1.5;
         }
         if (this.spotMagenta) {
-            this.spotMagenta.position.x = 5.5 + Math.cos(songSec * 0.8) * 1.8;
-            this.spotMagenta.intensity = 2.6 + (1 - beatPulse) * 1.1;
+            this.spotMagenta.position.x = 5.8 + Math.cos(songSec * 0.8) * 2.1;
+            this.spotMagenta.intensity = 2.8 + (1 - beatPulse) * 1.4;
+        }
+        for (let i = 0; i < this.beamMeshes.length; i++) {
+            const bm = this.beamMeshes[i];
+            if (i > 0) {
+                bm.rotation.z = Math.sin(songSec * 0.7 + i) * 0.16;
+            }
+            const baseOp = i === 0 ? 0.15 : 0.11;
+            this.beamMaterials[i].opacity = baseOp * (isHighEnergy ? 1.2 + beatPulse * 0.35 : 0.85);
+        }
+
+        // Expanding beat shockwaves on Drops & Finale
+        for (let i = 0; i < this.shockwaves.length; i++) {
+            const sw = this.shockwaves[i];
+            if (isHighEnergy) {
+                const cycle = ((beatPhase * 0.5) + i * 0.5) % 1;
+                const s = 1.0 + cycle * 6.5;
+                sw.mesh.scale.set(s, s, 1);
+                sw.mat.opacity = (1 - cycle) * 0.55;
+            } else {
+                sw.mat.opacity = 0;
+            }
         }
 
         // Update 3D equalizer bars smoothly to beat
         for (let i = 0; i < this.eqBars.length; i++) {
-            const bar = this.eqBars[i];
-            const h = 1.2 + (0.65 + 0.35 * Math.sin(beatPhase * Math.PI + i * 0.65)) * (1.8 + 1.4 * beatPulse);
-            bar.scale.y = h;
-            bar.position.y = h / 2;
+            const barMesh = this.eqBars[i];
+            const energyBoost = isHighEnergy ? 2.5 : 1.4;
+            const h = 1.3 + (0.65 + 0.35 * Math.sin(beatPhase * Math.PI + i * 0.6)) * (energyBoost + 1.5 * beatPulse);
+            barMesh.scale.y = h;
+            barMesh.position.y = h / 2;
         }
 
         if (this.starPoints) {
             this.starPoints.rotation.y = songSec * 0.04;
+        }
+        if (this.sparkPoints && this.sparkBasePositions) {
+            const posAttr = this.sparkPoints.geometry.getAttribute('position') as THREE.BufferAttribute;
+            const arr = posAttr.array as Float32Array;
+            const speed = isHighEnergy ? 1.85 : 0.55;
+            for (let i = 0; i < arr.length; i += 3) {
+                const baseY = this.sparkBasePositions[i + 1];
+                arr[i + 1] = ((baseY + songSec * speed) % 8.5) + 0.2;
+                arr[i] = this.sparkBasePositions[i] + Math.sin(songSec * 1.4 + i) * 0.35;
+            }
+            posAttr.needsUpdate = true;
+            const smat = this.sparkPoints.material as THREE.PointsMaterial;
+            smat.opacity = isHighEnergy ? 0.92 : 0.35;
         }
 
         // Update Playard Owner & diagonal backup dancers
@@ -596,11 +806,10 @@ export class PlayardDanceVideoStage {
             const phaseOffset = slot.isOwner ? 0 : (idx % 2 === 0 ? 0.04 : -0.04);
             rig.updateAnimation(rigAnimTime + phaseOffset, emote);
 
-            // Subtle stage bounce & facing lock toward the camera
-            const sideSway = Math.sin(beatPhase * Math.PI * 0.5 + idx) * (slot.isOwner ? 0.14 : 0.1);
+            const sideSway = Math.sin(beatPhase * Math.PI * 0.5 + idx) * (slot.isOwner ? 0.16 : 0.12);
             rig.rootGroup.position.x = slot.x + sideSway;
             if (!['breakdance', 'headspin'].includes(emote)) {
-                rig.rootGroup.rotation.y = slot.yaw + Math.sin(songSec * 1.4 + idx) * 0.08;
+                rig.rootGroup.rotation.y = slot.yaw + Math.sin(songSec * 1.4 + idx) * 0.09;
             }
         }
 
@@ -613,11 +822,8 @@ export class PlayardDanceVideoStage {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
         }
-        this.badgesToDispose.forEach((b) => {
-            b.texture.dispose();
-            b.material.dispose();
-        });
-        this.badgesToDispose = [];
+        this.disposableAssets.forEach((a) => a.dispose());
+        this.disposableAssets = [];
         this.eqMaterials.forEach((m) => m.dispose());
         this.dancers.forEach((d) => d.ringMat.dispose());
         if (this.renderer) {
