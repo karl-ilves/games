@@ -12,6 +12,7 @@ const ANTHEM_SECTIONS: Array<{ startSec: number; label: string }> = [
     { startSec: 45, label: 'Drop • Playard Level Up!' },
     { startSec: 75, label: 'Bridge • Starlight Horizon' },
     { startSec: 90, label: 'Finale • Victory Anthem' },
+    { startSec: 100, label: 'Outro • Playard Game Official Song' },
 ];
 
 const DEFAULT_SUBTITLE = 'Playard Games • Instrumental Anthem (1:48)';

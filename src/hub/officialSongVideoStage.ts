@@ -268,6 +268,108 @@ function createStageBanner(): { mesh: THREE.Mesh; texture: THREE.CanvasTexture; 
     return { mesh, texture, material };
 }
 
+function createOutroArtwork(): {
+    mesh: THREE.Mesh;
+    material: THREE.MeshBasicMaterial;
+    texture: THREE.CanvasTexture;
+} {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+        ctx.clearRect(0, 0, 1280, 720);
+
+        // Soft cosmic radial glow behind title card
+        const glow = ctx.createRadialGradient(640, 350, 40, 640, 350, 560);
+        glow.addColorStop(0, 'rgba(0, 242, 254, 0.24)');
+        glow.addColorStop(0.45, 'rgba(99, 102, 241, 0.16)');
+        glow.addColorStop(1, 'rgba(3, 6, 18, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        // Ambient twinkling gold & cyan stars
+        for (let i = 0; i < 42; i++) {
+            const x = ((i * 293 + 97) % 1180) + 50;
+            const y = ((i * 181 + 43) % 620) + 50;
+            const r = (i % 3) + 1.2;
+            ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 211, 42, 0.85)' : 'rgba(186, 230, 253, 0.78)';
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Crisp royal gold crown emblem
+        ctx.save();
+        ctx.shadowColor = 'rgba(255, 211, 42, 0.75)';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#ffd32a';
+        ctx.beginPath();
+        ctx.moveTo(576, 224);
+        ctx.lineTo(564, 152);
+        ctx.lineTo(608, 184);
+        ctx.lineTo(640, 136);
+        ctx.lineTo(672, 184);
+        ctx.lineTo(716, 152);
+        ctx.lineTo(704, 224);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Headline: "Playard Game"
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 108px "Segoe UI", system-ui, sans-serif';
+        ctx.shadowColor = 'rgba(0, 242, 254, 0.65)';
+        ctx.shadowBlur = 28;
+        const textGrad = ctx.createLinearGradient(320, 270, 960, 390);
+        textGrad.addColorStop(0, '#ffffff');
+        textGrad.addColorStop(0.5, '#e0f2fe');
+        textGrad.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = textGrad;
+        ctx.fillText('Playard Game', 640, 336);
+        ctx.restore();
+
+        // Subtitle: "Official Song"
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '800 54px "Segoe UI", system-ui, sans-serif';
+        ctx.shadowColor = 'rgba(255, 211, 42, 0.55)';
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = '#ffd32a';
+        ctx.fillText('Official Song', 640, 434);
+        ctx.restore();
+
+        // Sleek accent bar & domain tag
+        const barGrad = ctx.createLinearGradient(440, 492, 840, 492);
+        barGrad.addColorStop(0, 'rgba(0, 242, 254, 0)');
+        barGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.95)');
+        barGrad.addColorStop(1, 'rgba(255, 211, 42, 0)');
+        ctx.fillStyle = barGrad;
+        ctx.fillRect(420, 492, 440, 4);
+
+        ctx.font = '700 24px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.86)';
+        ctx.fillText('playardgames.com', 640, 542);
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        opacity: 0,
+        depthTest: false,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    mesh.position.set(0, 0, -0.5);
+    return { mesh, material, texture };
+}
+
 function getChoreographyEmote(slot: FormationSlot, songSec: number): string {
     const bar = songSec / BAR_SEC;
     if (bar < 8) return slot.emotsByPhase.intro;
@@ -368,6 +470,11 @@ export class PlayardDanceVideoStage {
     private sparkBasePositions: Float32Array | null = null;
     private spotCyan: THREE.PointLight | null = null;
     private spotMagenta: THREE.PointLight | null = null;
+    private outroScene: THREE.Scene;
+    private outroCamera: THREE.OrthographicCamera;
+    private outroCurtainMat: THREE.MeshBasicMaterial | null = null;
+    private outroCardMat: THREE.MeshBasicMaterial | null = null;
+    private outroCardMesh: THREE.Mesh | null = null;
     private disposableAssets: Array<{ dispose: () => void }> = [];
 
     private rafId: number | null = null;
@@ -387,6 +494,9 @@ export class PlayardDanceVideoStage {
         this.scene.background = new THREE.Color(0x060a17);
         this.scene.fog = new THREE.FogExp2(0x060a17, 0.02);
 
+        this.outroScene = new THREE.Scene();
+        this.outroCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+
         const width = container.clientWidth || 440;
         const height = container.clientHeight || 260;
         this.cameraAspect = Math.max(0.75, width / height);
@@ -396,6 +506,7 @@ export class PlayardDanceVideoStage {
 
         try {
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.autoClear = false;
             renderer.setSize(width, height);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.shadowMap.enabled = true;
@@ -411,8 +522,40 @@ export class PlayardDanceVideoStage {
         this.buildLights();
         this.buildStageEnvironment();
         this.buildDancers();
+        this.buildOutroOverlay();
+        this.updateOutroCardScale();
         this.hydrateOwnerAvatar();
         this.renderSingleFrame(0);
+    }
+
+    private buildOutroOverlay() {
+        const curtainGeo = new THREE.PlaneGeometry(2, 2);
+        this.outroCurtainMat = new THREE.MeshBasicMaterial({
+            color: 0x030612,
+            transparent: true,
+            opacity: 0,
+            depthTest: false,
+        });
+        const curtainMesh = new THREE.Mesh(curtainGeo, this.outroCurtainMat);
+        curtainMesh.position.set(0, 0, -1);
+        this.outroScene.add(curtainMesh);
+        this.disposableAssets.push(curtainGeo, this.outroCurtainMat);
+
+        const card = createOutroArtwork();
+        this.outroCardMat = card.material;
+        this.outroCardMesh = card.mesh;
+        this.outroScene.add(card.mesh);
+        this.disposableAssets.push(card.mesh.geometry, card.material, card.texture);
+    }
+
+    private updateOutroCardScale(zoom = 1) {
+        if (!this.outroCardMesh) return;
+        const cardAspect = 16 / 9;
+        if (this.cameraAspect >= cardAspect) {
+            this.outroCardMesh.scale.set((cardAspect / this.cameraAspect) * zoom, zoom, 1);
+        } else {
+            this.outroCardMesh.scale.set(zoom, (this.cameraAspect / cardAspect) * zoom, 1);
+        }
     }
 
     private buildLights() {
@@ -664,6 +807,7 @@ export class PlayardDanceVideoStage {
         this.camera.aspect = this.cameraAspect;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(width, height);
+        this.updateOutroCardScale();
         if (this.isPaused) {
             this.renderSingleFrame(this.audio.currentTime || this.fallbackClock);
         }
@@ -813,7 +957,36 @@ export class PlayardDanceVideoStage {
             }
         }
 
-        this.renderer.render(this.scene, this.camera);
+        // 1:40 (100.0s) Outro: smooth fade-out -> fade-in "Playard Game / Official Song"
+        let curtainAlpha = 0;
+        let cardAlpha = 0;
+        let cardZoom = 1;
+        if (songSec >= 100.0) {
+            const fadeOutU = Math.min(1, (songSec - 100.0) / 1.4);
+            curtainAlpha = fadeOutU * fadeOutU * (3 - 2 * fadeOutU);
+            if (songSec >= 101.4) {
+                const fadeInV = Math.min(1, (songSec - 101.4) / 1.5);
+                cardAlpha = fadeInV * fadeInV * (3 - 2 * fadeInV);
+                cardZoom = 0.94 + 0.06 * cardAlpha;
+                if (songSec > 107.1) {
+                    const tail = Math.min(1, (songSec - 107.1) / 0.9);
+                    cardAlpha *= 1 - 0.85 * tail;
+                }
+            }
+        }
+
+        if (this.outroCurtainMat) this.outroCurtainMat.opacity = curtainAlpha;
+        if (this.outroCardMat) this.outroCardMat.opacity = cardAlpha;
+        if (cardAlpha > 0) this.updateOutroCardScale(cardZoom);
+
+        this.renderer.clear();
+        if (curtainAlpha < 1) {
+            this.renderer.render(this.scene, this.camera);
+        }
+        if (curtainAlpha > 0 || cardAlpha > 0) {
+            this.renderer.clearDepth();
+            this.renderer.render(this.outroScene, this.outroCamera);
+        }
     }
 
     public dispose() {
