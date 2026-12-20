@@ -17,6 +17,7 @@ from knowledge_researcher import (
     try_live_research_qa,
     try_self_and_system_introspection,
     try_time_tool,
+    try_web_and_weather_tools,
 )
 from language_nlu import detect_language, normalize_text, stem_word
 from math_solver import try_solve_math
@@ -73,7 +74,7 @@ def run_gemini_cycle(
     chosen: Optional[Dict[str, Any]] = None
     allow_online_learn = False
 
-    # Run ordered multi-expert cognitive stages (specific & verifiable -> research -> neural synthesis)
+    # Run ordered multi-expert cognitive stages (specific & verifiable -> live web -> Playard -> research -> neural)
     stages = [
         lambda: try_memory_and_facts(msg, memory, frame, transformer, is_et),
         lambda: try_reactions_and_greetings(msg, frame, is_et),
@@ -82,6 +83,7 @@ def run_gemini_cycle(
         lambda: try_solve_math(msg, memory, is_et),
         lambda: try_logic_puzzles_and_word_problems(msg, is_et),
         lambda: try_self_and_system_introspection(msg, transformer, len(memory), is_et),
+        lambda: try_web_and_weather_tools(msg, frame, is_et),
         lambda: try_playard_assistant(msg, is_et),
         lambda: try_coding_and_planning(msg, is_et),
         lambda: try_live_research_qa(msg, frame, is_et),
@@ -117,22 +119,18 @@ def run_gemini_cycle(
             }
             allow_online_learn = True
         else:
-            # Helpful intelligent topic-focused clarification instead of robotic low-conf error
             topic_words = [
                 w for w in re.findall(r"[a-zõäöü0-9-]+", norm)
                 if len(w) >= 3 and w not in ("mis", "kes", "miks", "kuidas", "kas", "palun", "what", "why", "how", "the", "are", "you")
             ]
             topic_label = ", ".join(topic_words[:3]) if topic_words else msg[:40]
             reply = (
-                f"Märkan, et küsite teema **{topic_label}** kohta, kuid ma ei leidnud sellele praegu kindlat fakti ega valemit.\n"
-                f"Kas soovite, et ma:\n"
-                f"- selgitan seda kui üldmõistet (nt `mis on {topic_words[0] if topic_words else 'see'}?`),\n"
-                f"- arvutan sellega seoses midagi või\n"
-                f"- jätan meelde uue vastuse käsuga `õpi: {msg} -> ...`?"
+                f"Sain sõnumi kätte (*\"{msg}\"*), kuid see jäi veidi lahtiseks. "
+                f"Öelge palun ühe lausega, kas soovite selle kohta **veebiotsingut** (`otsi netist ...`), **arvutust**, **ilmaennustust** või **selgitust**?"
                 if is_et
                 else (
-                    f"I understand you are asking about **{topic_label}**, though I couldn't verify a high-confidence fact or calculation for that exact phrasing yet.\n"
-                    f"Could you rephrase briefly (e.g. `what is ...?`, a math expression, or a code task), or teach me directly with `õpi: {msg} -> answer`?"
+                    f"I read your message (*\"{msg}\"*), though I'm not completely sure what angle you'd like — "
+                    f"let me know if you want a **web search** (`search web ...`), **calculation**, **weather**, or a **brief explanation**!"
                 )
             )
             chosen = {

@@ -168,17 +168,38 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": "Aitäh! Püüan iga küsimusega veel nutikam ja täpsem olla." if is_et else "Thank you! I appreciate that.",
         }
 
-    if any(k in norm for k in ("ei saa aru", "sõnadest aru", "ole tark", "mingi jama", "oled loll", "ei oska", "valesti aru", "rumal", "make no sense", "dumb")):
+    if any(
+        k in norm
+        for k in (
+            "vihkan sind", "ei meeldi sa", "sa oled halb", "sa oled mõttetu", "oled kasutu",
+            "palun sa targaks", "palun saa targaks", "saa targaks", "ole targem", "saa targemaks",
+            "ei saa aru", "sõnadest aru", "ole tark", "mingi jama", "oled loll", "ei oska",
+            "valesti aru", "rumal", "make no sense", "dumb", "i hate you", "you suck",
+            "get smarter", "be smarter", "useless",
+        )
+    ):
+        is_plead_smart = any(k in norm for k in ("saa targaks", "sa targaks", "targemaks", "get smarter", "be smarter", "ole targem"))
+        if is_plead_smart:
+            reply = (
+                "Annan endast parima! Proovige mulle anda kohe üks päris ülesanne — näiteks:\n"
+                "- **Veeb ja ilm:** `otsi netist playardgames.com` või `mis ilm on Tallinnas?`\n"
+                "- **Matemaatika ja loogika:** `lahenda x^2 - 5x + 6 = 0` või `2, 6, 12, 20, ?`\n"
+                "- **Teadus:** `miks taevas on sinine?` või `what do humans breathe?`"
+                if is_et
+                else "Let's put me to the test! Try asking about a website (`playardgames.com`), weather, algebra (`x^2 - 5x + 6 = 0`), a sequence, or science!"
+            )
+        else:
+            reply = (
+                "Kahju, kui tekitasin pettumust! Püüan iga uuendusega täpsemalt aru saada — "
+                "öelge mulle palun konkreetselt, millise küsimuse, arvutuse või veebilehega saan teid kohe aidata."
+                if is_et
+                else "Sorry for the frustration! Tell me what specific question, calculation, or lookup you'd like me to tackle and I'll do my best."
+            )
         return {
             "tool": "self_reflect",
-            "summary": "Handled critical quality feedback",
-            "thought": "2. Kasutaja andis kriitilise tagasiside — analüüsin ja palun täpsustust, et kohe paremini vastata.",
-            "reply": (
-                "Vabandust, kui mu eelmine vastus ei tabanud märki! "
-                "Öelge palun ühe lausega, mida täpselt ootate (näiteks teema, arvutus või koodiülesanne), ja annan endast parima."
-                if is_et
-                else "Sorry my previous reply missed the mark! Tell me briefly what you're looking for and I'll solve it cleanly."
-            ),
+            "summary": "Responded empathetically to user frustration/feedback",
+            "thought": "2. Tuvastasin kasutaja pettumuse või palve targem olla — vastan rahulikult, viisakalt ja konstruktiivselt.",
+            "reply": reply,
         }
 
     if any(k in norm for k in ("mul on igav", "igav on", "mida teha", "i am bored", "bored")):
@@ -188,11 +209,11 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "thought": "2. Kasutajal on igav — pakun välja nutikaid tegevusi ja mõistatusi.",
             "reply": (
                 "Teeme midagi põnevat! Võite:\n"
-                "- Panna mu proovile arvujada või võrrandiga (nt `lahenda 3x - 5 = 16` või `2, 6, 12, 20, ?`)\n"
-                "- Küsida teadusfakti (nt `miks taevas on sinine?` või `what do humans breathe?`)\n"
-                "- Küsida loogikamõistatust või minna mängima **Playard Gamesi** (nt *Last Metro* või *3D Creator Studio*)"
+                "- Panna mu proovile võrrandi või jadaga (nt `lahenda 3x - 5 = 16` või `2, 6, 12, 20, ?`)\n"
+                "- Küsida ilma või veebiinfot (`mis ilm on Tallinnas?`, `otsi netist playardgames.com`)\n"
+                "- Küsida teadust (`miks taevas on sinine?`) või mängida **Playard Gamesi** (*Last Metro*, *Creator Studio*)"
                 if is_et
-                else "Let's do something fun! You can test me with an equation (`solve 3x - 5 = 16`), a sequence (`2, 6, 12, 20`), a science question, or ask about **Playard Games**!"
+                else "Let's do something fun! You can test me with an equation (`solve 3x - 5 = 16`), live weather, web search, a sequence (`2, 6, 12, 20`), or **Playard Games**!"
             ),
         }
 
@@ -262,7 +283,7 @@ def try_memory_and_facts(
             ),
         }
 
-    # 3. Recall questions ("kes ma olen", "kus ma elan", "mis mu lemmikvärv on", "mida sa mäletad", "mida sa enne tegid")
+    # 3. Recall questions ("kes ma olen", "kus ma elan", "mis mu lemmikvärv on", "mida sa mäletad", "mis oli mu esimene sõnum")
     if any(k in norm for k in ("kes ma olen", "mis mu nimi", "tead kes ma", "arva kes ma", "who am i")):
         if frame.get("user_name"):
             return {
@@ -291,19 +312,29 @@ def try_memory_and_facts(
     if any(k in norm for k in ("kui vana ma", "how old am i")) and "age" in facts:
         return {"tool": "memory_reflect", "summary": f"Recalled age={facts['age']}", "thought": "2. Loen mälust vanuse.", "reply": f"Ütlesite varem, et olete **{facts['age']}-aastane**." if is_et else f"You mentioned being **{facts['age']} years old**."}
 
-    if any(k in norm for k in ("mida sa enne tegid", "mida sa viimati tegid", "mida sa mäletad", "mitu sõnumit", "mis oli mu eelmine", "eelmine vastus", "what did you do", "what do you remember")):
+    if any(
+        k in norm
+        for k in (
+            "mida sa enne tegid", "mida sa viimati tegid", "mida sa mäletad", "mitu sõnumit",
+            "mis oli mu eelmine", "mis oli mu esimene", "mida ma alguses", "mida me rääkisime",
+            "kokkuvõte vestlusest", "eelmine vastus", "what did you do", "what do you remember",
+            "first message", "last message",
+        )
+    ):
         user_qs = [m["text"] for m in memory if m.get("role") == "User"]
         acts_txt = ", ".join(frame["recent_actions"][-5:]) or ("tavavestlus" if is_et else "conversation")
         facts_note = f"\n- **Salvestatud faktid:** {facts}" if facts else ""
+        first_q = user_qs[0] if user_qs else ("puudub" if is_et else "none")
         prev_q = user_qs[-1] if user_qs else ("puudub" if is_et else "none")
         reply = (
             f"Mäletan meie vestlusest praegu **{len(memory)}/15 sõnumit**.\n"
-            f"- **Teie eelmine sõnum:** \"{prev_q}\"\n"
+            f"- **Vanim mälus olev sõnum:** \"{first_q}\"\n"
+            f"- **Teie viimane sõnum:** \"{prev_q}\"\n"
             f"- **Minu hiljutised tegevused:** {acts_txt}"
             + (f"\n- **Minu eelmine vastus:** \"{frame['last_ai_reply'][:130]}\"" if frame["last_ai_reply"] else "")
             + facts_note
             if is_et
-            else f"I currently remember **{len(memory)}/15 messages**.\n- **Last user message:** \"{prev_q}\"\n- **Recent actions:** {acts_txt}"
+            else f"I currently remember **{len(memory)}/15 messages**.\n- **Earliest in memory:** \"{first_q}\"\n- **Latest user message:** \"{prev_q}\"\n- **Recent actions:** {acts_txt}"
         )
         return {
             "tool": "memory_reflect",

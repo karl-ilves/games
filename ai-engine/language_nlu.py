@@ -17,15 +17,18 @@ ET_HINTS = {
     "ruutjuur", "aitäh", "tänan", "palun", "kas", "saab", "on", "ei", "jah",
     "ja", "või", "kui", "siis", "sest", "aga", "mul", "sul", "teil", "ma",
     "sa", "ta", "me", "te", "nad", "see", "need", "seda", "selle", "minu",
-    "sinu", "teie", "tema", "ole", "olen", "oled", "oleme", "olete", "on",
-    "oli", "olid", "töötab", "töötad", "oskad", "räägi", "selgita", "seleta",
-    "arvuta", "lahenda", "näita", "ütle", "kirjuta", "ehita", "mõtle",
-    "võrdle", "kontrolli", "kumb", "suurem", "väiksem", "raskem", "kergem",
-    "vanem", "noorem", "lühem", "pikem", "parem", "halvem", "eesti", "inglise",
-    "hingavad", "hingab", "inimene", "inimesed", "maailma", "eile", "täna",
-    "homme", "kell", "päev", "aasta", "sõnum", "mälu", "vestlus", "kindel",
-    "õige", "vale", "oota", "tõesti", "päriselt", "väga", "hästi", "halvasti",
-    "õpi", "jäta", "meelde", "nimi", "mäng", "mängud",
+    "sina", "sind", "mind", "sulle", "mulle", "talle", "neile", "teid", "neid",
+    "sinu", "teie", "tema", "ole", "olen", "oled", "oleme", "olete", "saa",
+    "saan", "saad", "oli", "olid", "töötab", "töötad", "oskad", "räägi",
+    "selgita", "seleta", "arvuta", "lahenda", "näita", "ütle", "kirjuta",
+    "ehita", "mõtle", "võrdle", "kontrolli", "kumb", "suurem", "väiksem",
+    "raskem", "kergem", "vanem", "noorem", "lühem", "pikem", "parem", "halvem",
+    "eesti", "inglise", "hingavad", "hingab", "inimene", "inimesed", "maailma",
+    "eile", "täna", "homme", "kell", "päev", "aasta", "sõnum", "mälu",
+    "vestlus", "kindel", "õige", "vale", "oota", "tõesti", "päriselt", "väga",
+    "hästi", "halvasti", "õpi", "jäta", "meelde", "nimi", "mäng", "mängud",
+    "tark", "targaks", "targemaks", "loll", "vihkan", "otsi", "otsid",
+    "netist", "internet", "internetist", "veeb", "ilm", "ilma", "soovita",
 }
 
 EN_HINTS = {
@@ -216,7 +219,16 @@ def fuzzy_repair_word(word: str) -> str:
         return SLANG_MAP_ET[w]
     if w in ET_HINTS or w in EN_HINTS or w in CORE_LEXICON:
         return w
-    # Never corrupt valid inflected Estonian/English words whose stems already belong to the lexicon!
+    # Never corrupt short words (<=4 chars) or valid inflected Estonian/English words
+    if len(w) <= 4:
+        # Still fix exact täpitäht omissions of >=4 char words (e.g. "mäng" vs "mang" handled safely only when exact folded match)
+        w_fold = fold_estonian(w)
+        if w_fold != w:
+            return w
+        for cand in CORE_LEXICON:
+            if len(cand) == 4 and any(ch in cand for ch in ET_CHARS) and fold_estonian(cand) == w:
+                return cand
+        return w
     if stem_word(w) in CORE_LEXICON:
         return w
     # Collapse 3+ repeated chars like "tereeee", "miksss"
@@ -234,7 +246,6 @@ def fuzzy_repair_word(word: str) -> str:
     for cand in CORE_LEXICON:
         if abs(len(cand) - len(w)) > max_d:
             continue
-        # Only allow edit-distance repair between unrelated suffixes if length differs at most slightly and isn't a normal verb ending like -d/-b
         if len(w) == len(cand) + 1 and w.startswith(cand) and w[-1] in "dbslt":
             continue
         if cand[0] != w[0] and fold_estonian(cand[0]) != w_fold[0] and len(w) <= 5:
@@ -321,12 +332,15 @@ def detect_language(text: str, memory: Optional[List[Dict[str, Any]]] = None) ->
     return "et"
 
 
+TECH_ACRONYMS = {"cpu", "ram", "fps", "npc", "api", "url", "ssh", "sql", "css", "html", "png", "jpg", "pdf", "rgb", "www", "http", "https", "pbx", "ai", "tv", "pc", "js", "ts"}
+
+
 def is_gibberish_or_sound(msg: str) -> Tuple[bool, str]:
-    """Detect playful vocalizations ('eoeo', 'aaaa', 'haha') vs random keyboard mash ('asdfg')."""
-    # Never classify math equations or numeric inputs as gibberish!
-    if any(c.isdigit() or c in "+-*/=^%" for c in msg):
+    """Detect playful vocalizations ('eoeo', 'aaaa', 'haha') vs random keyboard mash ('kjhv', 'asdfg')."""
+    if any(c.isdigit() or c in "+-*/=^%." for c in msg):
         return False, ""
-    s = re.sub(r"[^a-zõäöüA-ZÕÄÖÜ]", "", msg.lower())
+    words = [w for w in re.findall(r"[a-zõäöü]+", msg.lower())]
+    s = "".join(words)
     if not s:
         return False, ""
     if re.match(r"^(?:ha|he|hi|ho|hu|eo|oe|oa|ao|ae|ea|aa+|oo+|uu+|ee+|hm+|mh+|ah+|oh+|eh+|uh+|lol+|lmao+)$", s):
@@ -334,6 +348,10 @@ def is_gibberish_or_sound(msg: str) -> Tuple[bool, str]:
     if len(s) >= 4 and len(set(s)) <= 2 and s not in ("tere", "kelle", "selle", "mille", "kuhu", "kaks", "kolm", "neli", "viis", "kuus", "mama", "papa", "nimi"):
         return True, "playful"
     vowels = set("aeiouõäöüy")
-    if len(s) >= 5 and sum(1 for c in s if c in vowels) == 0:
-        return True, "mash"
+    # Single-word keyboard mash: >=4 chars with 0 vowels ("kjhv", "xzcv") or >=4 chars with bizarre 4+ consecutive consonants not in lexicon
+    if len(words) == 1 and s not in TECH_ACRONYMS:
+        if len(s) >= 4 and sum(1 for c in s if c in vowels) == 0:
+            return True, "mash"
+        if re.search(r"[bcdfghjklmnpqrstvwxz]{4,}", s) and s not in CORE_LEXICON:
+            return True, "mash"
     return False, ""

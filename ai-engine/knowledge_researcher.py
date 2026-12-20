@@ -12,6 +12,12 @@ from zoneinfo import ZoneInfo
 
 from language_nlu import fold_estonian, normalize_text, stem_word
 from transformer_engine import PlayardTransformer
+from web_tools import (
+    fetch_duckduckgo_instant,
+    fetch_website_summary,
+    try_cross_lang_translate,
+    try_weather_tool,
+)
 
 ET_WEEKDAYS = [
     "esmaspäev", "teisipäev", "kolmapäev", "neljapäev", "reede", "laupäev", "pühapäev",
@@ -115,14 +121,32 @@ def try_self_and_system_introspection(
             "reply": reply,
         }
 
+    if any(k in norm for k in ("otsid netist", "kasutad internet", "sul on internet", "otsid internetist", "search the web", "search online", "browse the internet", "internet access")):
+        reply = (
+            "Jah! Kasutan internetti reaalajas mitme tööriista kaudu:\n"
+            "- **Wikipedia (`et` + `en`)**: teadus-, ajaloo-, loodus- ja kultuurifaktid\n"
+            "- **Veebilehtede lugemine**: saate öelda nt `otsi netist playardgames.com`\n"
+            "- **Veebiotsing (DuckDuckGo)** ja **reaalajas ilm (Open-Meteo)**: nt `mis ilm on Tallinnas?`\n"
+            "- **Tõlkimine**: nt `mis on koer inglise keeles?`"
+            if is_et
+            else "Yes! I fetch live data from Wikipedia (`en` + `et`), public websites (e.g. `playardgames.com`), DuckDuckGo Instant Answers, Open-Meteo live weather, and cross-language definitions!"
+        )
+        return {
+            "tool": "self_introspect",
+            "summary": "Explained live internet & search capabilities",
+            "thought": "2. Kasutaja küsib, kas ma otsin infot internetist — selgitan oma reaalajas otsinguvõimekusi.",
+            "reply": reply,
+        }
+
     asks_tokens_or_arch = any(
         k in norm
         for k in (
             "how do you work", "how you work", "kuidas sa töötad", "kuidas sa mõtled",
             "how many tokens", "mitu token", "sõnavara", "vocab", "parameetrit",
-            "kes sa oled", "mis sa oled", "mis mudel", "who are you", "what are you",
-            "what model", "kas sa oled chatgpt", "kas sa oled gemini", "kas sa oled andmebaas",
-            "mis keeles sa oled", "pi 5", "rpi", "tehisintellekt", "transformer",
+            "kes sa oled", "kes sina oled", "kes te olete", "mis sa oled", "mis mudel",
+            "who are you", "what are you", "what model", "kas sa oled chatgpt",
+            "kas sa oled gemini", "kas sa oled andmebaas", "mis keeles sa oled",
+            "pi 5", "rpi", "tehisintellekt", "transformer",
         )
     )
     asks_hardware = any(
@@ -358,6 +382,75 @@ def _search_and_read_wiki(queries: List[str], keywords: List[str], q_kind: str, 
     return None
 
 
+def try_web_and_weather_tools(msg: str, frame: Dict[str, Any], is_et: bool) -> Optional[Dict[str, Any]]:
+    """Handle explicit web searches ('otsi netist ...'), domain/URL checks, live weather, and translations."""
+    # 1. Cross-language word translation via Wikipedia langlinks
+    tr_res = try_cross_lang_translate(msg, is_et)
+    if tr_res:
+        return tr_res
+
+    # 2. Live Weather via Open-Meteo
+    wx_res = try_weather_tool(msg, is_et)
+    if wx_res:
+        return wx_res
+
+    # 3. Direct URL or domain lookup ("otsi netist playardgame.com", "ava err.ee", "https://...")
+    m_dom = re.search(r"(https?://[^\s]+|\b[a-z0-9-]{2,}\.(?:com|ee|org|net|io|dev|eu|edu|gov)\b(?:/[^\s]*)?)", msg.lower())
+    if m_dom:
+        target = m_dom.group(1)
+        site = fetch_website_summary(target, is_et)
+        if site:
+            return {
+                "tool": "web_fetch",
+                "topic": site["title"],
+                "summary": f"Fetched {site['url']}",
+                "thought": f"2. Laadisin avaliku veebilehe `{site['url']}` reaalajas alla ja võtsin selle sisu kokku.",
+                "reply": f"**{site['title']}** (`{site['url']}`)\n{site['summary']}",
+            }
+        # If site failed DNS cleanly
+        return {
+            "tool": "web_fetch",
+            "topic": target,
+            "summary": f"Unreachable domain: {target}",
+            "thought": f"2. Proovisin avada aadressi `{target}`, kuid domeen ei vastanud või pole avalik.",
+            "reply": (
+                f"Proovisin veebilehte **`{target}`** avada, kuid see aadress ei vastanud (kontrollige domeeni kirjapilti, nt Playardi ametlik leht on `https://playardgames.com`)."
+                if is_et
+                else f"I tried reading **`{target}`**, but the domain could not be reached."
+            ),
+        }
+
+    # 4. Explicit "otsi netist <query>" / "google <query>" / "search web <query>"
+    m_web = re.match(r"^(?:otsi(?:\s+netist|\s+internetist|\s+veebist)?|google|search(?:\s+the)?\s+web(?:\s+for)?)\s+(.+)$", msg.strip(), re.IGNORECASE)
+    if m_web:
+        q = m_web.group(1).strip(" ?!.")
+        # Try Wikipedia first, then DuckDuckGo Instant Answer
+        queries, q_kind, kws = _reformulate_search_queries(q, frame.get("active_topic"))
+        langs = ["et", "en"] if is_et else ["en", "et"]
+        for lang in langs:
+            cand = _search_and_read_wiki(queries or [q], kws or [q.lower()], q_kind, lang)
+            if cand:
+                res = cand[1]
+                return {
+                    "tool": "web_search",
+                    "topic": res["title"],
+                    "title": res["title"],
+                    "summary": f"Web/Wiki ({lang}): {res['title']}",
+                    "thought": f"2. Käivitasin reaalaja veebiotsingu päringule `{q}` -> leidsin allika \"{res['title']}\".",
+                    "reply": f"**{res['title']}**\n{res['summary']}",
+                }
+        ddg = fetch_duckduckgo_instant(q)
+        if ddg:
+            return {
+                "tool": "web_search",
+                "topic": ddg["title"],
+                "summary": f"DuckDuckGo: {ddg['title']}",
+                "thought": f"2. Otsisin reaalajas veebist (`{q}`) ja sain kokkuvõtte allikast {ddg['source']}.",
+                "reply": f"**{ddg['title']}**\n{ddg['summary']}",
+            }
+    return None
+
+
 def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=True).strip(" ?!.")
     if len(norm) < 4:
@@ -420,19 +513,27 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
         for lang in langs:
             cand = _search_and_read_wiki(queries, keywords, q_kind, lang)
             if cand:
-                # Prefer user's own language unless the other language has a significantly stronger score
                 adj_sc = cand[0] + (1.5 if (is_et and lang == "et") or (not is_et and lang == "en") else 0.0)
                 if not best_overall or adj_sc > best_overall[0]:
                     best_overall = (adj_sc, cand[1])
                 if adj_sc >= 9.0:
                     break
         if not best_overall:
+            # Fallback to DuckDuckGo Instant Answer if Wikipedia lacks a direct article
+            ddg = fetch_duckduckgo_instant(queries[0])
+            if ddg:
+                return {
+                    "tool": "web_search",
+                    "topic": ddg["title"],
+                    "summary": f"DuckDuckGo: {ddg['title']}",
+                    "thought": f"2. Wikipedia otsing ei andnud otsest vastust — pärin veebist (`DuckDuckGo`: \"{ddg['title']}\").",
+                    "reply": f"**{ddg['title']}**\n{ddg['summary']}",
+                }
             return None
         res = best_overall[1]
         _WIKI_CACHE[cache_key] = (now_ts, res)
 
     summary = res["summary"]
-    # Helpful Estonian framing even if an answer was only found cleanly in English Wikipedia
     if is_et and res["lang"] == "en":
         reply = f"**{res['title']}** *(allikas: en.wikipedia)*\n{summary}"
     else:
