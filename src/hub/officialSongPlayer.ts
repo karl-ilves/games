@@ -9,13 +9,13 @@ const ANTHEM_SECTIONS: Array<{ startSec: number; label: string }> = [
     { startSec: 0, label: 'Intro • Cosmic Rise' },
     { startSec: 15, label: 'Verse • Arcade Groove' },
     { startSec: 30, label: 'Build • Energy Surge' },
-    { startSec: 45, label: 'Drop • Playard Level Up!' },
+    { startSec: 45, label: 'Drop • Crown in the Yard!' },
     { startSec: 75, label: 'Bridge • Starlight Horizon' },
     { startSec: 90, label: 'Finale • Victory Anthem' },
-    { startSec: 100, label: 'Outro • Playard Game Official Song' },
+    { startSec: 100, label: 'Outro • Playard Game — Crown in the Yard' },
 ];
 
-const DEFAULT_SUBTITLE = 'Playard Games • Instrumental Anthem (1:48)';
+const DEFAULT_SUBTITLE = 'Playard Games • Official Song (1:48)';
 
 function getSectionLabel(sec: number): string {
     let label = ANTHEM_SECTIONS[0].label;

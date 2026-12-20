@@ -258,7 +258,7 @@ function createStageBanner(): { mesh: THREE.Mesh; texture: THREE.CanvasTexture; 
 
         ctx.font = '800 38px "Segoe UI", system-ui, sans-serif';
         ctx.fillStyle = '#ffd32a';
-        ctx.fillText('OFFICIAL ANTHEM  •  LEVEL UP!', 512, 178);
+        ctx.fillText('CROWN IN THE YARD  •  OFFICIAL ANTHEM', 512, 178);
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -305,13 +305,13 @@ function createOutroArtwork(): {
         ctx.shadowBlur = 24;
         ctx.fillStyle = '#ffd32a';
         ctx.beginPath();
-        ctx.moveTo(576, 224);
-        ctx.lineTo(564, 152);
-        ctx.lineTo(608, 184);
-        ctx.lineTo(640, 136);
-        ctx.lineTo(672, 184);
-        ctx.lineTo(716, 152);
-        ctx.lineTo(704, 224);
+        ctx.moveTo(584, 194);
+        ctx.lineTo(574, 132);
+        ctx.lineTo(612, 160);
+        ctx.lineTo(640, 118);
+        ctx.lineTo(668, 160);
+        ctx.lineTo(706, 132);
+        ctx.lineTo(696, 194);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
@@ -320,41 +320,50 @@ function createOutroArtwork(): {
         ctx.save();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '900 108px "Segoe UI", system-ui, sans-serif';
+        ctx.font = '900 84px "Segoe UI", system-ui, sans-serif';
         ctx.shadowColor = 'rgba(0, 242, 254, 0.65)';
-        ctx.shadowBlur = 28;
-        const textGrad = ctx.createLinearGradient(320, 270, 960, 390);
+        ctx.shadowBlur = 24;
+        const textGrad = ctx.createLinearGradient(340, 220, 940, 320);
         textGrad.addColorStop(0, '#ffffff');
         textGrad.addColorStop(0.5, '#e0f2fe');
         textGrad.addColorStop(1, '#38bdf8');
         ctx.fillStyle = textGrad;
-        ctx.fillText('Playard Game', 640, 336);
+        ctx.fillText('Playard Game', 640, 272);
+        ctx.restore();
+
+        // Track Title: "Crown in the Yard"
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 66px "Segoe UI", system-ui, sans-serif';
+        ctx.shadowColor = 'rgba(255, 211, 42, 0.7)';
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = '#ffd32a';
+        ctx.fillText('Crown in the Yard', 640, 372);
         ctx.restore();
 
         // Subtitle: "Official Song"
         ctx.save();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '800 54px "Segoe UI", system-ui, sans-serif';
-        ctx.shadowColor = 'rgba(255, 211, 42, 0.55)';
-        ctx.shadowBlur = 18;
-        ctx.fillStyle = '#ffd32a';
-        ctx.fillText('Official Song', 640, 434);
+        ctx.font = '700 36px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('Official Song', 640, 448);
         ctx.restore();
 
         // Sleek accent bar & domain tag
-        const barGrad = ctx.createLinearGradient(440, 492, 840, 492);
+        const barGrad = ctx.createLinearGradient(440, 502, 840, 502);
         barGrad.addColorStop(0, 'rgba(0, 242, 254, 0)');
         barGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.95)');
         barGrad.addColorStop(1, 'rgba(255, 211, 42, 0)');
         ctx.fillStyle = barGrad;
-        ctx.fillRect(420, 492, 440, 4);
+        ctx.fillRect(420, 502, 440, 4);
 
         ctx.font = '700 24px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = 'rgba(203, 213, 225, 0.86)';
-        ctx.fillText('playardgames.com', 640, 542);
+        ctx.fillText('playardgames.com', 640, 550);
     }
 
     const texture = new THREE.CanvasTexture(canvas);
