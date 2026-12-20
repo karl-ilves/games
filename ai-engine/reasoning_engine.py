@@ -73,22 +73,28 @@ def try_user_fact_or_correction(
 
     # User corrects or challenges last answer: "ei, õige vastus on ..." / "valesti, see on ..."
     if any(low.startswith(p) for p in ("ei, ", "ei ole", "valesti", "vale vastus", "tegelikult on", "õige on")):
-        last_ai = next((m for m in reversed(memory) if m.get("role") == "AI"), None)
-        last_acts = (last_ai or {}).get("actions") or []
-        if last_acts and last_acts[-1].get("tool") == "math_calc":
-            expr = last_acts[-1].get("summary", "").split("=")[0].strip()
-            val = last_acts[-1].get("value")
-            val_str = str(int(round(val))) if val is not None and abs(val - round(val)) < 1e-9 else str(val)
-            return {
-                "tool": "logic_verify",
-                "summary": f"Stood by verified math {expr} = {val_str}",
-                "thought": f"2. Kasutaja vaidlustas eelmise matemaatikatulemuse ({expr}). Kontrollin üle — matemaatika järgi jääb vastuseks {val_str}.",
-                "reply": (
-                    f"Kontrollisin uuesti üle, kuid matemaatiliselt on `{expr}` kindlalt **{val_str}**! Kas soovite, et arvutan mõne teise tehte?"
-                    if is_et
-                    else f"I double-checked carefully, and mathematically `{expr}` is definitely **{val_str}**!"
-                ),
-            }
+        for prev_ai in reversed(memory[-4:]):
+            if prev_ai.get("role") != "AI":
+                continue
+            p_acts = prev_ai.get("actions") or []
+            if p_acts and p_acts[-1].get("tool") == "math_calc":
+                expr = p_acts[-1].get("summary", "").split("=")[0].strip()
+                val = p_acts[-1].get("value")
+                val_str = str(int(round(val))) if val is not None and abs(val - round(val)) < 1e-9 else str(val)
+                return {
+                    "tool": "logic_verify",
+                    "summary": f"Stood by verified math {expr} = {val_str}",
+                    "thought": f"2. Kasutaja vaidlustas eelmise matemaatikatulemuse ({expr}). Kontrollin üle — matemaatika järgi jääb vastuseks {val_str}.",
+                    "reply": (
+                        f"Kontrollisin uuesti üle, kuid matemaatiliselt on `{expr}` kindlalt **{val_str}**! Kas soovite, et arvutan mõne teise tehte?"
+                        if is_et
+                        else f"I double-checked carefully, and mathematically `{expr}` is definitely **{val_str}**!"
+                    ),
+                }
+            if p_acts and p_acts[-1].get("tool") == "neural_transformer":
+                break
+            if p_acts and p_acts[-1].get("tool") != "logic_verify":
+                break
 
         prev_user = next((m["text"] for m in reversed(memory) if m.get("role") == "User"), None)
         clean_fix = re.sub(r"^(?:ei,\s*|ei ole[,. ]*|valesti[,. ]*|vale vastus[,. ]*|tegelikult on\s*|õige on\s*)", "", msg.strip(), flags=re.IGNORECASE)
