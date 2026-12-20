@@ -121,6 +121,8 @@ def try_playard_assistant(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
 
 def try_coding_and_planning(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=True).lower()
+    if re.match(r"^(?:kuidas õppida|kuidas alustada|how to learn)\b", norm) and "kood" not in norm and "näide" not in norm:
+        return None
     wants_code = any(k in norm for k in ("kood", "funktsioon", "skript", "python", "javascript", "typescript", "html", "three.js", "threejs", "loop", "for tsükkel", "function", "code snippet", "algorithm"))
     if not wants_code:
         # Also detect comparison queries like "võrdle python ja javascript"

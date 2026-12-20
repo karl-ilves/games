@@ -27,8 +27,11 @@ ET_HINTS = {
     "eile", "täna", "homme", "kell", "päev", "aasta", "sõnum", "mälu",
     "vestlus", "kindel", "õige", "vale", "oota", "tõesti", "päriselt", "väga",
     "hästi", "halvasti", "õpi", "jäta", "meelde", "nimi", "mäng", "mängud",
-    "tark", "targaks", "targemaks", "loll", "vihkan", "otsi", "otsid",
-    "netist", "internet", "internetist", "veeb", "ilm", "ilma", "soovita",
+    "tark", "targaks", "targemaks", "loll", "lollpea", "tobu", "idioot",
+    "vihkan", "otsi", "otsid", "netist", "internet", "internetist", "veeb",
+    "ilm", "ilma", "soovita", "palk", "palgad", "keskmine", "tasu", "hind",
+    "vahe", "erinevus", "luuletus", "lugu", "idee", "kahendsüsteem", "rooma",
+    "jõulud", "jõuludeni", "kuu", "päeva", "mängu",
 }
 
 EN_HINTS = {
@@ -336,10 +339,13 @@ TECH_ACRONYMS = {"cpu", "ram", "fps", "npc", "api", "url", "ssh", "sql", "css", 
 
 
 def is_gibberish_or_sound(msg: str) -> Tuple[bool, str]:
-    """Detect playful vocalizations ('eoeo', 'aaaa', 'haha') vs random keyboard mash ('kjhv', 'asdfg')."""
+    """Detect playful vocalizations ('eoeo', 'aaaa', 'haha'), random mash ('kjhv'), or slip fragments ('2w')."""
+    raw = msg.strip().lower()
+    if re.match(r"^\d{1,3}[a-zõäöü]$", raw) and raw[-1] not in ("h", "m", "s", "g", "l", "k", "c", "f"):
+        return True, "fragment"
     if any(c.isdigit() or c in "+-*/=^%." for c in msg):
         return False, ""
-    words = [w for w in re.findall(r"[a-zõäöü]+", msg.lower())]
+    words = [w for w in re.findall(r"[a-zõäöü]+", raw)]
     s = "".join(words)
     if not s:
         return False, ""
@@ -348,7 +354,6 @@ def is_gibberish_or_sound(msg: str) -> Tuple[bool, str]:
     if len(s) >= 4 and len(set(s)) <= 2 and s not in ("tere", "kelle", "selle", "mille", "kuhu", "kaks", "kolm", "neli", "viis", "kuus", "mama", "papa", "nimi"):
         return True, "playful"
     vowels = set("aeiouõäöüy")
-    # Single-word keyboard mash: >=4 chars with 0 vowels ("kjhv", "xzcv") or >=4 chars with bizarre 4+ consecutive consonants not in lexicon
     if len(words) == 1 and s not in TECH_ACRONYMS:
         if len(s) >= 4 and sum(1 for c in s if c in vowels) == 0:
             return True, "mash"

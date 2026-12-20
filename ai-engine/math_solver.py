@@ -3,10 +3,12 @@ Symbolic Math, Algebra, Sequences, Number Theory, Geometry & Unit Solver
 for Playard Game AI. Computes exact results + step-by-step verification proofs.
 """
 import ast
+import datetime
 import math
 import operator
 import re
 from typing import Any, Dict, List, Optional, Tuple, Union
+from zoneinfo import ZoneInfo
 
 from language_nlu import normalize_text
 
@@ -446,6 +448,133 @@ def _solve_units(low: str, is_et: bool) -> Optional[Dict[str, Any]]:
     }
 
 
+def _to_roman(n: int) -> str:
+    vals = [(1000,"M"),(900,"CM"),(500,"D"),(400,"CD"),(100,"C"),(90,"XC"),(50,"L"),(40,"XL"),(10,"X"),(9,"IX"),(5,"V"),(4,"IV"),(1,"I")]
+    out = []
+    for v, sym in vals:
+        while n >= v:
+            out.append(sym)
+            n -= v
+    return "".join(out)
+
+
+def _from_roman(s: str) -> Optional[int]:
+    rom = {"I":1,"V":5,"X":10,"L":50,"C":100,"D":500,"M":1000}
+    up = s.upper().strip()
+    if not up or any(c not in rom for c in up):
+        return None
+    total = 0
+    prev = 0
+    for ch in reversed(up):
+        val = rom[ch]
+        total = total - val if val < prev else total + val
+        prev = val
+    return total if _to_roman(total) == up else None
+
+
+def _solve_dates_bases_stats(norm: str, raw_low: str, is_et: bool) -> Optional[Dict[str, Any]]:
+    # 1. Calendar countdowns & weekdays
+    today = datetime.datetime.now(ZoneInfo("Europe/Tallinn")).date()
+    weekdays_et = ["esmaspäev", "teisipäev", "kolmapäev", "neljapäev", "reede", "laupäev", "pühapäev"]
+    weekdays_en = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+    if any(k in norm for k in ("mitu päeva", "how many days")) and any(h in norm for h in ("jõulud", "christmas", "uue aasta", "new year", "vana aasta")):
+        target = datetime.date(today.year, 12, 24 if "jõul" in norm or "christ" in norm else 12)
+        if "uue aasta" in norm or "new year" in norm:
+            target = datetime.date(today.year + 1, 1, 1)
+        elif target < today:
+            target = datetime.date(today.year + 1, 12, 24)
+        diff = (target - today).days
+        label = "jõuluõhtuni" if ("jõul" in norm or "christ" in norm) else "uue aastani"
+        return {
+            "tool": "math_calendar",
+            "summary": f"Days until {target}: {diff}",
+            "thought": f"2. Arvutan päevade vahe tänasest ({today}) kuni kuupäevani {target}.",
+            "reply": f"Tänasest (`{today.strftime('%d.%m.%Y')}`) on **{label}** (`{target.strftime('%d.%m.%Y')}`) jäänud **{diff} päeva**!" if is_et else f"There are **{diff} days** left until `{target.strftime('%Y-%m-%d')}`.",
+            "value": diff,
+        }
+
+    m_date = re.search(r"(\d{1,2})\.(\d{1,2})\.(\d{4})|(\d{4})-(\d{1,2})-(\d{1,2})", raw_low)
+    if m_date and any(k in norm for k in ("mis päev", "nädalapäev", "what day", "mitu päeva")):
+        try:
+            if m_date.group(1):
+                d = datetime.date(int(m_date.group(3)), int(m_date.group(2)), int(m_date.group(1)))
+            else:
+                d = datetime.date(int(m_date.group(4)), int(m_date.group(5)), int(m_date.group(6)))
+            wd = (weekdays_et if is_et else weekdays_en)[d.weekday()]
+            diff = (d - today).days
+            rel = f"Tänasest {diff} päeva pärast." if diff > 0 else (f"Oli {abs(diff)} päeva tagasi." if diff < 0 else "See on tänane päev!")
+            return {
+                "tool": "math_calendar",
+                "summary": f"{d}: {wd} (diff={diff}d)",
+                "thought": f"2. Määran kalendrist kuupäeva {d} nädalapäeva ja päevade vahe tänasega.",
+                "reply": f"Kuupäev `{d.strftime('%d.%m.%Y')}` on **{wd}**. ({rel})" if is_et else f"`{d}` falls on **{wd}** ({diff} days from today).",
+                "value": diff,
+            }
+        except ValueError:
+            pass
+
+    # 2. Binary / Hex conversions
+    m_bin = re.search(r"(?:mis on\s+|teisenda\s+)?(\d+)\s+(?:kahendsüsteem\w*|binaar\w*|in binary|to binary)\b", norm)
+    if m_bin:
+        n = int(m_bin.group(1))
+        return {
+            "tool": "math_calc",
+            "summary": f"{n} -> bin {bin(n)[2:]}",
+            "thought": f"2. Teisendan kümnendarvu {n} kahendsüsteemi ja kuueteistkümnendsüsteemi.",
+            "reply": f"Arv **{n}** on kahendsüsteemis **`{bin(n)[2:]}`** (ja kuueteistkümnendsüsteemis `0x{n:X}`).",
+            "value": bin(n)[2:],
+        }
+    m_b2d = re.search(r"\b(?:0b)?([01]{3,32})\s+(?:kümnendsüsteem\w*|to decimal|in decimal)\b", norm)
+    if m_b2d:
+        val = int(m_b2d.group(1), 2)
+        return {"tool": "math_calc", "summary": f"0b{m_b2d.group(1)} = {val}", "thought": "2. Teisendan kahendarvu kümnendsüsteemi.", "reply": f"Kahendarv `{m_b2d.group(1)}` on kümnendsüsteemis **{val}**.", "value": val}
+
+    m_hex = re.search(r"(\d+)\s+(?:hex|kuueteistkümnendsüsteem\w*)\b", norm)
+    if m_hex:
+        n = int(m_hex.group(1))
+        return {"tool": "math_calc", "summary": f"{n} -> 0x{n:X}", "thought": "2. Teisendan kuueteistkümnendsüsteemi.", "reply": f"Arv **{n}** on 16-süsteemis (hex) **`0x{n:X}`**.", "value": f"0x{n:X}"}
+
+    # 3. Roman numerals
+    m_to_rom = re.search(r"(?:mis on\s+|kirjuta\s+)?(\d+)\s+rooma\s+numbr\w*", norm)
+    if m_to_rom:
+        n = int(m_to_rom.group(1))
+        if 1 <= n <= 3999:
+            r_s = _to_roman(n)
+            return {"tool": "math_calc", "summary": f"{n} = {r_s}", "thought": f"2. Teisendan arvu {n} rooma numbriteks.", "reply": f"**{n}** on rooma numbrites **`{r_s}`**.", "value": r_s}
+    m_fr_rom = re.search(r"\b(?:mis on|what is|rooma number)\s+([ivxlcdm]{2,12})\b", norm)
+    if m_fr_rom:
+        val = _from_roman(m_fr_rom.group(1))
+        if val is not None:
+            return {"tool": "math_calc", "summary": f"{m_fr_rom.group(1).upper()} = {val}", "thought": "2. Dekodeerin rooma numbri kümnendarvuks.", "reply": f"Rooma number **`{m_fr_rom.group(1).upper()}`** on **{val}**.", "value": val}
+
+    # 4. Statistics ("leia keskmine: 4, 8, 12, 16" / "average of ...")
+    if any(k in norm for k in ("keskmine", "mediaan", "average", "mean", "median")):
+        nums = [float(x.replace(",", ".")) for x in re.findall(r"-?\d+(?:[.,]\d+)?", raw_low)]
+        if len(nums) >= 2:
+            total = sum(nums)
+            avg = total / len(nums)
+            s_nums = sorted(nums)
+            mid = len(s_nums) // 2
+            med = s_nums[mid] if len(s_nums) % 2 == 1 else (s_nums[mid - 1] + s_nums[mid]) / 2.0
+            reply = (
+                f"Arvude statistika ({len(nums)} arvu):\n"
+                f"- **Aritmeetiline keskmine:** **{fmt_num(avg)}**\n"
+                f"- **Mediaan:** **{fmt_num(med)}**\n"
+                f"- **Summa:** `{fmt_num(total)}` · **Miinimum:** `{fmt_num(s_nums[0])}` · **Maksimum:** `{fmt_num(s_nums[-1])}`"
+                if is_et
+                else f"Statistics ({len(nums)} numbers):\n- **Mean:** **{fmt_num(avg)}**\n- **Median:** **{fmt_num(med)}**\n- **Sum:** `{fmt_num(total)}`"
+            )
+            return {
+                "tool": "math_stats",
+                "summary": f"avg={fmt_num(avg)}, med={fmt_num(med)}",
+                "thought": f"2. Arvutan {len(nums)} arvu summa, keskmise, mediaani ning min/max väärtused.",
+                "reply": reply,
+                "value": fmt_num(avg),
+            }
+    return None
+
+
 def try_solve_math(text: str, memory: List[Dict[str, Any]], is_et: bool) -> Optional[Dict[str, Any]]:
     norm = replace_number_words(normalize_text(text, repair_typos=True))
     raw_low = text.lower().strip()
@@ -497,6 +626,11 @@ def try_solve_math(text: str, memory: List[Dict[str, Any]], is_et: bool) -> Opti
     eq_res = _solve_equation(norm, is_et)
     if eq_res:
         return eq_res
+
+    # 2b. Dates, binary/hex, Roman numerals, and statistics
+    dbs_res = _solve_dates_bases_stats(norm, raw_low, is_et)
+    if dbs_res:
+        return dbs_res
 
     # 3. Sequence patterns ("2, 4, 8, 16" / "1 1 2 3 5")
     if any(k in norm for k in ("järgmine", "järgmisena", "jada", "next", "sequence", "pattern")) or re.search(r"-?\d+(?:\s*,\s*-?\d+){2,}", norm):

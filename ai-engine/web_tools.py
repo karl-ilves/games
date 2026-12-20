@@ -14,6 +14,7 @@ import socket
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
+import xml.etree.ElementTree as ET
 
 from language_nlu import normalize_text
 
@@ -267,4 +268,43 @@ def try_cross_lang_translate(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
                 }
     except Exception:
         pass
+    return None
+
+
+def fetch_google_news_rss(query: str, is_et: bool, limit: int = 3) -> List[Dict[str, str]]:
+    """Fetch real-time Google News RSS headlines (no CAPTCHA, clean public XML)."""
+    hl, gl, ceid = ("et", "EE", "EE:et") if is_et else ("en", "US", "US:en")
+    url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl={hl}&gl={gl}&ceid={ceid}"
+    out: List[Dict[str, str]] = []
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        raw = urllib.request.urlopen(req, timeout=3.0).read()
+        root = ET.fromstring(raw)
+        for it in root.findall(".//item")[:limit]:
+            title = (it.findtext("title") or "").strip()
+            src = (it.findtext("source") or "").strip()
+            pub = (it.findtext("pubDate") or "")[:16].strip()
+            if title:
+                out.append({"title": title, "source": src or "News", "date": pub})
+    except Exception:
+        pass
+    return out
+
+
+def fetch_wiktionary_def(word: str, is_et: bool) -> Optional[Dict[str, str]]:
+    """Look up a concise dictionary definition via Wikimedia Wiktionary REST API."""
+    lang = "en" if not is_et else "et"
+    for try_lang in ([lang, "en"] if lang != "en" else ["en"]):
+        try:
+            url = f"https://{try_lang}.wiktionary.org/api/rest_v1/page/definition/{urllib.parse.quote(word.lower())}"
+            data = _get_json(url, timeout=2.5)
+            entries = data.get(try_lang) or data.get("en") or []
+            for entry in entries:
+                pos = entry.get("partOfSpeech", "")
+                for df in entry.get("definitions") or []:
+                    txt = re.sub(r"<[^>]+>", "", df.get("definition") or "").strip()
+                    if len(txt) >= 12:
+                        return {"word": word, "pos": pos, "definition": txt, "lang": try_lang}
+        except Exception:
+            continue
     return None

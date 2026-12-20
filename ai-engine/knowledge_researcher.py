@@ -14,6 +14,7 @@ from language_nlu import fold_estonian, normalize_text, stem_word
 from transformer_engine import PlayardTransformer
 from web_tools import (
     fetch_duckduckgo_instant,
+    fetch_google_news_rss,
     fetch_website_summary,
     try_cross_lang_translate,
     try_weather_tool,
@@ -375,7 +376,7 @@ def _search_and_read_wiki(queries: List[str], keywords: List[str], q_kind: str, 
                     best_score = top_sc
                     best_pack = {"title": title, "summary": chosen, "lang": lang}
 
-            if best_pack and best_score >= 2.0:
+            if best_pack and best_score >= 4.5:
                 return best_score, best_pack
         except Exception:
             continue
@@ -420,26 +421,27 @@ def try_web_and_weather_tools(msg: str, frame: Dict[str, Any], is_et: bool) -> O
             ),
         }
 
-    # 4. Explicit "otsi netist <query>" / "google <query>" / "search web <query>"
+    # 4. Explicit "otsi netist <query>" / "google <query>" / "uudised <query>"
+    m_news = re.match(r"^(?:mis\s+uudised|uudised(?:\s+teemal)?|news(?:\s+about)?)\s*(.*)$", msg.strip(), re.IGNORECASE)
     m_web = re.match(r"^(?:otsi(?:\s+netist|\s+internetist|\s+veebist)?|google|search(?:\s+the)?\s+web(?:\s+for)?)\s+(.+)$", msg.strip(), re.IGNORECASE)
-    if m_web:
-        q = m_web.group(1).strip(" ?!.")
-        # Try Wikipedia first, then DuckDuckGo Instant Answer
-        queries, q_kind, kws = _reformulate_search_queries(q, frame.get("active_topic"))
-        langs = ["et", "en"] if is_et else ["en", "et"]
-        for lang in langs:
-            cand = _search_and_read_wiki(queries or [q], kws or [q.lower()], q_kind, lang)
-            if cand:
-                res = cand[1]
-                return {
-                    "tool": "web_search",
-                    "topic": res["title"],
-                    "title": res["title"],
-                    "summary": f"Web/Wiki ({lang}): {res['title']}",
-                    "thought": f"2. Käivitasin reaalaja veebiotsingu päringule `{q}` -> leidsin allika \"{res['title']}\".",
-                    "reply": f"**{res['title']}**\n{res['summary']}",
-                }
-        ddg = fetch_duckduckgo_instant(q)
+    if m_web or m_news:
+        q = (m_web.group(1) if m_web else (m_news.group(1) or ("Eesti uudised" if is_et else "World news"))).strip(" ?!.")
+        if not m_news:
+            queries, q_kind, kws = _reformulate_search_queries(q, frame.get("active_topic"))
+            langs = ["et", "en"] if is_et else ["en", "et"]
+            for lang in langs:
+                cand = _search_and_read_wiki(queries or [q], kws or [q.lower()], q_kind, lang)
+                if cand:
+                    res = cand[1]
+                    return {
+                        "tool": "web_search",
+                        "topic": res["title"],
+                        "title": res["title"],
+                        "summary": f"Web/Wiki ({lang}): {res['title']}",
+                        "thought": f"2. Käivitasin reaalaja veebiotsingu päringule `{q}` -> leidsin allika \"{res['title']}\".",
+                        "reply": f"**{res['title']}**\n{res['summary']}",
+                    }
+        ddg = fetch_duckduckgo_instant(q) if not m_news else None
         if ddg:
             return {
                 "tool": "web_search",
@@ -447,6 +449,16 @@ def try_web_and_weather_tools(msg: str, frame: Dict[str, Any], is_et: bool) -> O
                 "summary": f"DuckDuckGo: {ddg['title']}",
                 "thought": f"2. Otsisin reaalajas veebist (`{q}`) ja sain kokkuvõtte allikast {ddg['source']}.",
                 "reply": f"**{ddg['title']}**\n{ddg['summary']}",
+            }
+        news = fetch_google_news_rss(q, is_et, limit=3)
+        if news:
+            bullets = "\n".join(f"- **{n['title']}** *({n['source']})*" for n in news)
+            return {
+                "tool": "web_search",
+                "topic": q,
+                "summary": f"Live news/web results ({len(news)})",
+                "thought": f"2. Otsisin reaalajas Google News veebiallikatest teemal `{q}`.",
+                "reply": f"Veebiotsingu tulemused teemal **{q}**:\n{bullets}" if is_et else f"Live web results for **{q}**:\n{bullets}",
             }
     return None
 
@@ -480,7 +492,9 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
         except Exception:
             pass
 
-    # Never send AI-directed conversational questions ("kas sa räägid eesti keelt", "mida sa arvad") to Wikipedia!
+    # Never send AI-directed conversational questions or bare follow-up phrases to Wikipedia!
+    if norm in ("räägi veel", "räägi lähemalt", "veel", "edasi", "more", "tell me more", "explain more", "continue"):
+        return None
     if re.search(r"\b(?:kas sa|kas te|oled sa|oskad sa|räägi midagi|ütle midagi|mida sa arvad|can you|do you)\b", norm):
         return None
 
@@ -519,7 +533,6 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
                 if adj_sc >= 9.0:
                     break
         if not best_overall:
-            # Fallback to DuckDuckGo Instant Answer if Wikipedia lacks a direct article
             ddg = fetch_duckduckgo_instant(queries[0])
             if ddg:
                 return {
@@ -529,6 +542,17 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
                     "thought": f"2. Wikipedia otsing ei andnud otsest vastust — pärin veebist (`DuckDuckGo`: \"{ddg['title']}\").",
                     "reply": f"**{ddg['title']}**\n{ddg['summary']}",
                 }
+            if "?" in msg or any(norm.startswith(w + " ") for w in ("mis", "kes", "millal", "kuidas", "kui", "mitu", "what", "who", "when", "how")):
+                news = fetch_google_news_rss(norm, is_et, limit=3)
+                if news:
+                    bullets = "\n".join(f"- **{n['title']}** *({n['source']})*" for n in news)
+                    return {
+                        "tool": "web_search",
+                        "topic": queries[0],
+                        "summary": f"Live Google News ({len(news)} hits)",
+                        "thought": f"2. Otsin värskeid veebiallikaid küsimusele `{queries[0]}`.",
+                        "reply": f"Leidsin veebist asjakohased artiklid:\n{bullets}" if is_et else f"Relevant live web sources:\n{bullets}",
+                    }
             return None
         res = best_overall[1]
         _WIKI_CACHE[cache_key] = (now_ts, res)

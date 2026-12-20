@@ -29,6 +29,12 @@ from reasoning_engine import (
     try_memory_and_facts,
     try_reactions_and_greetings,
 )
+from reasoning_synthesizer import (
+    try_compare_concepts,
+    try_creative_writer,
+    try_practical_or_economic_synthesis,
+    try_topic_followup,
+)
 from transformer_engine import PlayardTransformer
 
 
@@ -74,18 +80,22 @@ def run_gemini_cycle(
     chosen: Optional[Dict[str, Any]] = None
     allow_online_learn = False
 
-    # Run ordered multi-expert cognitive stages (specific & verifiable -> live web -> Playard -> research -> neural)
+    # Run ordered multi-expert cognitive stages
     stages = [
         lambda: try_memory_and_facts(msg, memory, frame, transformer, is_et),
         lambda: try_reactions_and_greetings(msg, frame, is_et),
         lambda: try_doubt_or_transform_followup(msg, memory, frame, transformer, is_et),
+        lambda: try_topic_followup(msg, memory, frame, is_et),
         lambda: try_time_tool(msg, is_et),
         lambda: try_solve_math(msg, memory, is_et),
         lambda: try_logic_puzzles_and_word_problems(msg, is_et),
         lambda: try_self_and_system_introspection(msg, transformer, len(memory), is_et),
         lambda: try_web_and_weather_tools(msg, frame, is_et),
+        lambda: try_compare_concepts(msg, is_et),
+        lambda: try_creative_writer(msg, is_et),
         lambda: try_playard_assistant(msg, is_et),
         lambda: try_coding_and_planning(msg, is_et),
+        lambda: try_practical_or_economic_synthesis(msg, is_et),
         lambda: try_live_research_qa(msg, frame, is_et),
     ]
 

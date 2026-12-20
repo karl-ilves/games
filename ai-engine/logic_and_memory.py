@@ -91,6 +91,12 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
                 if is_et
                 else "Haha, nice sound! 😊 What should we explore next — math, science, logic puzzles, or Playard games?"
             )
+        elif gib_kind == "fragment":
+            reply = (
+                f"See nägi välja nagu lühike näpuviga (*\"{msg}\"*). Kas mõtlesite mõnda arvutust (nt `2 + 2`) või küsimust?"
+                if is_et
+                else f"That looks like a quick typo (*\"{msg}\"*). Did you mean a calculation or question?"
+            )
         else:
             reply = (
                 f"Näib, et lipsas juhuslik tähtedekombinatsioon (*\"{msg}\"*). Öelge julgelt päris küsimus või teema, millega aidata!"
@@ -101,6 +107,23 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "tool": "conversation_react",
             "summary": f"Handled playful/unclear input ({gib_kind})",
             "thought": f"2. Tuvastasin mängulise või juhusliku sisendi ({gib_kind}) — vastan sõbralikult ja kutsun vestlust jätkama.",
+            "reply": reply,
+        }
+
+    # Catch banter / insults even if prefixed by greeting ("tere. lollpea", "lollpea", "tsau tobu")
+    banter_words = ("lollpea", "tobu", "idioot", "debiil", "tola", "jobu", "kloun", "ohmoon", "lollakas", "idiot", "stupid", "moron", "fool", "dummy")
+    if any(re.search(rf"\b{bw}\b", norm) for bw in banter_words):
+        has_hi = any(norm.startswith(g) for g in ("tere", "tsau", "hei", "hi", "hello"))
+        prefix = "Tere! 😄 " if has_hi else "Heh! 😄 "
+        reply = (
+            f"{prefix}Nimetada oskate küll värvikalt, aga pange mu mõistus päriselt proovile — küsige näiteks võrrandit, ilma, veebilehte või teadust!"
+            if is_et
+            else f"{prefix}Put my brain to a real test — try asking me an equation, live weather, website summary, or science question!"
+        )
+        return {
+            "tool": "conversation_banter",
+            "summary": "Handled playful insult/banter with wit",
+            "thought": "2. Tuvastasin tögamise või sõbraliku narrimise — vastan enesekindlalt ja huumoriga, ilma seda Wikipediast otsimata.",
             "reply": reply,
         }
 
@@ -638,8 +661,24 @@ def try_logic_puzzles_and_word_problems(msg: str, is_et: bool) -> Optional[Dict[
             "value": n,
         }
 
-    # 7. Word math problems: distance = speed * time, groups/sharing, add/subtract/discount
+    # 7. Word math problems: multi-step purchase, distance = speed * time, groups/sharing, add/subtract
     nums = [float(x.replace(",", ".")) for x in re.findall(r"\b\d+(?:[.,]\d+)?\b", low)]
+    if len(nums) == 3 and any(k in low for k in ("hinnaga", "maksab", "tükk", "cost", "each", "price")) and any(k in low for k in ("ostan", "ostab", "buy", "tagasi", "alles", "left", "change", "kokku")):
+        budget, qty, price = nums
+        spent = qty * price
+        left = budget - spent
+        return {
+            "tool": "word_problem",
+            "summary": f"{fmt_num(budget)} - ({fmt_num(qty)} * {fmt_num(price)}) = {fmt_num(left)}",
+            "thought": f"2. Arvutan kogukulu (`{fmt_num(qty)} × {fmt_num(price)} = {fmt_num(spent)}`) ja lahutan algsummast `{fmt_num(budget)}`.",
+            "reply": (
+                f"Ost maksab kokku `{fmt_num(qty)} × {fmt_num(price)} = {fmt_num(spent)}` ning alles/tagasi jääb **{fmt_num(left)}** (`{fmt_num(budget)} - {fmt_num(spent)}`)."
+                if is_et
+                else f"Total cost is `{fmt_num(qty)} × {fmt_num(price)} = {fmt_num(spent)}`, leaving **{fmt_num(left)}**."
+            ),
+            "value": fmt_num(left),
+            "verify_check": f"{fmt_num(left)} + {fmt_num(qty)} × {fmt_num(price)} = {fmt_num(budget)}",
+        }
     # Speed * Time -> Distance
     if len(nums) == 2 and any(k in low for k in ("km/h", "kiirus", "speed")) and any(k in low for k in ("kui kaugele", "vahemaa", "teepikkus", "how far", "distance")):
         spd, t = nums
