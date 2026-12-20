@@ -6,7 +6,7 @@
 const ANTHEM_SECTIONS: Array<{ startSec: number; label: string }> = [
     { startSec: 0, label: 'Intro • Cosmic Rise' },
     { startSec: 15, label: 'Verse • Arcade Groove' },
-    { startSec: 30, label: 'Build • Three, Two, One...' },
+    { startSec: 30, label: 'Build • Energy Surge' },
     { startSec: 45, label: 'Drop • Playard Level Up!' },
     { startSec: 75, label: 'Bridge • Starlight Horizon' },
     { startSec: 90, label: 'Finale • Victory Anthem' },
@@ -44,7 +44,7 @@ export function setupOfficialSongPlayer(): void {
         if (sectionEl) {
             sectionEl.textContent = isPlaying
                 ? getSectionLabel(audio.currentTime || 0)
-                : 'Playard Games • Official Anthem (1:48)';
+                : 'Playard Games • Instrumental Anthem (1:48)';
         }
     };
 

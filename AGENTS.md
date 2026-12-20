@@ -41,11 +41,11 @@
 - **Web Root**: `/var/www/prod/dist/`
 - **Playard Cluster Servers**:
   - **s.1** (Server 1 / Master): `192.168.1.10` (RPi 3B — Nginx, Tunnel, Deploy, Thermal Guard `playard-thermal-guard.service`).
-  - **s.2** (Server 2 / Worker Node): `192.168.1.6` (RPi 3B — SSH Mesh, Team Partner).
+  - **s.2** (Server 2 / Worker Node): `192.168.1.9` (RPi 3B — SSH Mesh, Team Partner).
 - **Home Speaker, Radio & Songs Control (`http://192.168.1.10/`)**:
   - Served from `/var/www/html/index.html` on `s.1` (*KÕLARI, RAADIO & LAULUDE JUHTIMINE · Server 1*), open to the home network (`192.168.1.0/24`) for controlling the home speaker, radio, and songs via `/speaker-api`.
 - **Downloading YouTube Songs via `s.2` → `s.1`**:
-  1. Download & convert to MP3 on `s.2` (`192.168.1.6`) so `s.1` doesn't overheat:
+  1. Download & convert to MP3 on `s.2` (`192.168.1.9`) so `s.1` doesn't overheat:
      `yt-dlp -x --audio-format mp3 --audio-quality 0 -o "/tmp/<song_id>.%(ext)s" "<youtube_url>"`
   2. Copy the `.mp3` file from `s.2` to `s.1` (`/var/media/songs/<song_id>.mp3`).
   3. Register the song entry in `/usr/local/bin/speaker_api.py` on `s.1` (`id`, `title`, `artist`, `duration`, `duration_sec`, `badge`, `color`, `file`: `/var/media/songs/<song_id>.mp3`) and restart the speaker API service.
