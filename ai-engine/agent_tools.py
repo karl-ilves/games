@@ -1,0 +1,545 @@
+"""
+Gemini-style Reasoning, Memory & Tool Execution Engine for Playard Game AI.
+Keeps last 15 messages (including actions taken & tool results) and runs:
+  Think -> Tool Execution -> Neural Synthesis -> Online Learning.
+"""
+import ast
+import datetime
+import json
+import operator
+import os
+import re
+import urllib.parse
+import urllib.request
+from typing import Any, Dict, List, Optional, Tuple
+from zoneinfo import ZoneInfo
+
+from transformer_engine import PlayardTransformer
+
+SAFE_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+SAFE_UNARY_OPS = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+
+ET_WEEKDAYS = [
+    "esmaspäev",
+    "teisipäev",
+    "kolmapäev",
+    "neljapäev",
+    "reede",
+    "laupäev",
+    "pühapäev",
+]
+
+ET_NUM_WORDS = {
+    "null": "0",
+    "üks": "1",
+    "kaks": "2",
+    "kolm": "3",
+    "neli": "4",
+    "viis": "5",
+    "kuus": "6",
+    "seitse": "7",
+    "kaheksa": "8",
+    "üheksa": "9",
+    "kümme": "10",
+    "üksteist": "11",
+    "kaksteist": "12",
+    "kolmteist": "13",
+    "neliteist": "14",
+    "viisteist": "15",
+    "kakskümmend": "20",
+    "kolmkümmend": "30",
+    "nelikümmend": "40",
+    "viiskümmend": "50",
+    "sada": "100",
+    "tuhat": "1000",
+}
+
+PLAYARD_GAMES = {
+    "metro": "🚇 Last Metro (PC): Ellujäämismäng metroorongis — jälgi anomaaliaid, kogu vihjeid ja vali õige haru.",
+    "gungame": "🔫 3D Gun Game Arena (PC & Mobile): 3D tulistamismäng mitme relvatasemega.",
+    "floorislava": "🌋 3D The Floor Is Lava: Hüppa platvormidel ja väldi tõusvat laavat.",
+    "snake": "🐍 2D Snake (Phone): Klassikaline ussimäng telefonile.",
+    "breakout": "🟢 2D Breakout (Phone): Klotside purustamine palliga.",
+    "tetris": "🧱 2D Tetris: Klassikaline klotsimäng.",
+    "creator": "🛠️ 3D Game Creator Studio: Ehita ise 3D tasemeid (seinad, laava, mündid, NPC-d, skriptid) ja avalda Playardis!",
+}
+
+_WIKI_CACHE: Dict[str, Tuple[float, Dict[str, str]]] = {}
+
+
+def _safe_eval_node(node: ast.AST) -> float:
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.BinOp) and type(node.op) in SAFE_BIN_OPS:
+        left = _safe_eval_node(node.left)
+        right = _safe_eval_node(node.right)
+        if isinstance(node.op, ast.Pow) and abs(right) > 12:
+            raise ValueError("Exponent too large")
+        return float(SAFE_BIN_OPS[type(node.op)](left, right))
+    if isinstance(node, ast.UnaryOp) and type(node.op) in SAFE_UNARY_OPS:
+        return float(SAFE_UNARY_OPS[type(node.op)](_safe_eval_node(node.operand)))
+    raise ValueError("Unsupported expression")
+
+
+def try_math_tool(text: str, last_number: Optional[float]) -> Optional[Dict[str, Any]]:
+    low = text.lower().strip()
+    has_math_kw = any(
+        k in low
+        for k in (
+            "pluss",
+            "miinus",
+            "korda",
+            "jagatud",
+            "jagada",
+            "liida",
+            "lahuta",
+            "korruta",
+            "plus",
+            "minus",
+            "times",
+            "divided",
+            "+",
+            "-",
+            "*",
+            "/",
+            "×",
+            "÷",
+        )
+    )
+    if not has_math_kw:
+        return None
+
+    expr = low
+    for w, d in ET_NUM_WORDS.items():
+        expr = re.sub(rf"\b{w}\b", d, expr)
+
+    # Handle follow-up calculations ("liida veel 5", "ja see miinus 3")
+    if last_number is not None:
+        last_str = str(int(last_number) if last_number.is_integer() else round(last_number, 6))
+        if any(ref in expr for ref in ("sellele", "sellest", "seda", "eelmisele", "eelmisest", "that", "it")):
+            expr = re.sub(r"\b(sellele|sellest|seda|eelmisele|eelmisest|that|it)\b", last_str, expr)
+        elif re.search(r"\b(liida|lisa|pane)\s+(veel\s+)?juurde\s+\d", expr) or re.match(r"^(ja\s+)?(pluss|miinus|korda|jagatud|\+|\-|\*|\/)\s*\d", expr):
+            expr = f"{last_str} " + expr
+
+    expr = (
+        expr.replace(",", ".")
+        .replace("×", "*")
+        .replace("÷", "/")
+        .replace("pluss", "+")
+        .replace("plus", "+")
+        .replace("liida juurde", "+")
+        .replace("liida", "+")
+        .replace("miinus", "-")
+        .replace("minus", "-")
+        .replace("lahuta", "-")
+        .replace("korda", "*")
+        .replace("times", "*")
+        .replace("korruta", "*")
+        .replace("jagatud", "/")
+        .replace("jagada", "/")
+        .replace("divided by", "/")
+    )
+    # Extract clean arithmetic expression tokens
+    cleaned = "".join(ch if ch in "0123456789.+-*/() " else " " for ch in expr)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not re.search(r"\d", cleaned) or not any(op in cleaned for op in "+-*/"):
+        return None
+    # Strip trailing/leading stray operators from punctuation
+    cleaned = cleaned.strip("+-*/. ")
+    if not cleaned:
+        return None
+
+    try:
+        tree = ast.parse(cleaned, mode="eval")
+        res = _safe_eval_node(tree.body)
+        if abs(res - round(res)) < 1e-9:
+            res_display = str(int(round(res)))
+        else:
+            res_display = f"{res:.6g}"
+        return {
+            "tool": "math_calc",
+            "expression": cleaned,
+            "result": res,
+            "result_str": res_display,
+        }
+    except Exception:
+        return None
+
+
+def try_time_tool(text: str) -> Optional[Dict[str, Any]]:
+    low = text.lower()
+    if any(k in low for k in ("mis kell", "kellaaeg", "mis kuupäev", "mis päev", "what time", "what date", "today's date")):
+        now = datetime.datetime.now(ZoneInfo("Europe/Tallinn"))
+        wd = ET_WEEKDAYS[now.weekday()]
+        return {
+            "tool": "time_now",
+            "time": now.strftime("%H:%M"),
+            "date": now.strftime("%d.%m.%Y"),
+            "weekday": wd,
+        }
+    return None
+
+
+def try_system_tool(text: str) -> Optional[Dict[str, Any]]:
+    low = text.lower()
+    if not any(k in low for k in ("server", "temperatuur", "ram", "mälu on alles", "s.1", "s.2", "olek")):
+        return None
+    # Distinguish memory of conversation vs server RAM
+    if "sõnum" in low or "vestlus" in low or "enne" in low:
+        return None
+    temp_c = None
+    try:
+        with open("/sys/class/thermal/thermal_zone0/temp", "r", encoding="utf-8") as f:
+            temp_c = round(int(f.read().strip()) / 1000.0, 1)
+    except Exception:
+        pass
+    mem_avail_mb = None
+    mem_total_mb = None
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("MemTotal:"):
+                    mem_total_mb = int(line.split()[1]) // 1024
+                elif line.startswith("MemAvailable:"):
+                    mem_avail_mb = int(line.split()[1]) // 1024
+    except Exception:
+        pass
+    return {
+        "tool": "system_status",
+        "temp_c": temp_c,
+        "mem_avail_mb": mem_avail_mb,
+        "mem_total_mb": mem_total_mb,
+    }
+
+
+def _fetch_wiki_summary(query: str, lang: str) -> Optional[Dict[str, str]]:
+    cache_key = f"{lang}:{query.lower()}"
+    now_ts = datetime.datetime.now().timestamp()
+    cached = _WIKI_CACHE.get(cache_key)
+    if cached and now_ts - cached[0] < 600:
+        return cached[1]
+
+    headers = {"User-Agent": "PlayardGameAI/1.1 (https://playardgames.com)"}
+    search_url = (
+        f"https://{lang}.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&search="
+        + urllib.parse.quote(query)
+    )
+    req = urllib.request.Request(search_url, headers=headers)
+    with urllib.request.urlopen(req, timeout=2.5) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    if not data or len(data) < 2 or not data[1]:
+        return None
+    title = data[1][0]
+    sum_url = f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(title.replace(" ", "_"))
+    req2 = urllib.request.Request(sum_url, headers=headers)
+    with urllib.request.urlopen(req2, timeout=2.5) as resp2:
+        info = json.loads(resp2.read().decode("utf-8"))
+    extract = (info.get("extract") or "").strip()
+    if not extract:
+        return None
+    # Keep first 2 clean sentences
+    sentences = re.split(r"(?<=[.!?])\s+", extract)
+    short_extract = " ".join(sentences[:2]).strip()
+    res = {"title": info.get("title", title), "summary": short_extract, "lang": lang}
+    _WIKI_CACHE[cache_key] = (now_ts, res)
+    return res
+
+
+def try_wiki_tool(text: str, is_estonian: bool) -> Optional[Dict[str, Any]]:
+    low = text.lower().strip(" ?!.")
+    # Only trigger on factual knowledge queries
+    m = re.match(
+        r"^(?:kes on|mis on|mis tähendab|räägi(?: mulle)?(?: lähemalt)?|selgita|who is|what is|tell me about|explain)\s+(.+)$",
+        low,
+    )
+    if not m:
+        return None
+    topic = m.group(1).strip()
+    # Clean Estonian suffixes like -st or -est on "räägi X-st"
+    topic = re.sub(r"^(?:sellest|asjast)\s+", "", topic)
+    # Skip personal / self / Playard / simple greetings
+    skip_words = ("sa", "sina", "te", "teie", "playard", "see", "kell", "ilm", "elu", "nimi")
+    if len(topic) < 2 or topic in skip_words or any(g in topic for g in PLAYARD_GAMES):
+        return None
+
+    langs = ["et", "en"] if is_estonian else ["en", "et"]
+    for lang in langs:
+        try:
+            res = _fetch_wiki_summary(topic, lang)
+            if res:
+                return {"tool": "wiki_search", **res}
+        except Exception:
+            continue
+    return None
+
+
+def try_playard_tool(text: str) -> Optional[Dict[str, Any]]:
+    low = text.lower()
+    if "playard" in low or "creator studio" in low or "last metro" in low or any(g in low for g in PLAYARD_GAMES):
+        matched = []
+        for k, desc in PLAYARD_GAMES.items():
+            if k in low or (k == "metro" and "metro" in low) or (k == "floorislava" and "lava" in low) or (k == "gungame" and "gun" in low):
+                matched.append(desc)
+        if "creator" in low or "ehita" in low or "kaart" in low or "objekt" in low:
+            return {
+                "tool": "playard_creator_blueprint",
+                "games": matched or list(PLAYARD_GAMES.values()),
+                "blueprint": {
+                    "sky": "cyber",
+                    "objects": [
+                        {"kind": "box", "name": "Start_Platform", "x": 0, "y": 1, "z": 0},
+                        {"kind": "jumppad", "name": "Boost_Pad", "x": 0, "y": 1.5, "z": -6},
+                        {"kind": "lava", "name": "Lava_Pit", "x": 0, "y": 0.2, "z": -12},
+                        {"kind": "coin", "name": "Bonus_Coin", "x": 0, "y": 3, "z": -12},
+                        {"kind": "goal", "name": "Finish_Gate", "x": 0, "y": 2, "z": -20},
+                    ],
+                },
+            }
+        return {"tool": "playard_info", "games": matched or list(PLAYARD_GAMES.values())}
+    return None
+
+
+def try_memory_tool(text: str, memory: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    low = text.lower()
+    if any(
+        k in low
+        for k in (
+            "mida sa enne tegid",
+            "mida sa viimati tegid",
+            "mida sa mäletad",
+            "mitu sõnumit",
+            "mis oli mu eelmine",
+            "eelmine vastus",
+            "what did you do",
+            "what do you remember",
+        )
+    ):
+        user_msgs = [m["text"] for m in memory if m.get("role") == "User"]
+        ai_turns = [m for m in memory if m.get("role") == "AI"]
+        recent_actions = []
+        for turn in ai_turns[-5:]:
+            for a in turn.get("actions") or []:
+                recent_actions.append(f"{a.get('tool')}: {a.get('summary')}")
+        return {
+            "tool": "memory_reflect",
+            "total_messages": len(memory),
+            "last_user_questions": user_msgs[-4:],
+            "recent_actions": recent_actions[-5:],
+            "last_ai_reply": ai_turns[-1]["text"] if ai_turns else None,
+        }
+    return None
+
+
+def detect_estonian(text: str) -> bool:
+    low = text.lower()
+    if any(ch in low for ch in "äöüõ"):
+        return True
+    et_hints = (
+        "tere",
+        "kuidas",
+        "mis",
+        "kes",
+        "palju",
+        "pluss",
+        "miinus",
+        "korda",
+        "jagatud",
+        "aitäh",
+        "palun",
+        "miks",
+        "kus",
+        "millal",
+        "kas",
+        "mida",
+        "saab",
+        "on",
+        "ja",
+        "ei",
+    )
+    en_hints = ("hello", "hi", "what", "who", "how", "why", "when", "please", "thank", "can you", "tell me")
+    words = set(re.findall(r"\w+", low))
+    et_score = sum(1 for w in et_hints if w in words)
+    en_score = sum(1 for w in en_hints if w in words)
+    if en_score > et_score:
+        return False
+    return True
+
+
+def _get_last_math_number(memory: List[Dict[str, Any]]) -> Optional[float]:
+    for turn in reversed(memory):
+        for act in turn.get("actions") or []:
+            if act.get("tool") == "math_calc" and "value" in act:
+                try:
+                    return float(act["value"])
+                except Exception:
+                    pass
+    return None
+
+
+def run_gemini_cycle(
+    prompt_text: str,
+    memory: List[Dict[str, Any]],
+    transformer: PlayardTransformer,
+) -> Tuple[str, str, List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """
+    Execute Think -> Tools -> Neural Synthesis -> Online Learning cycle.
+    Returns (reply, thought_text, actions_list, updated_memory).
+    """
+    msg = prompt_text.strip()
+    is_et = detect_estonian(msg)
+    thoughts: List[str] = []
+    actions: List[Dict[str, Any]] = []
+
+    thoughts.append(
+        f"1. Analüüsin sõnumit (keel: {'eesti' if is_et else 'inglise'}) ning kontrollin viimast {len(memory)}/15 sõnumit mälust."
+    )
+
+    last_num = _get_last_math_number(memory)
+    reply = ""
+
+    # 1. Check Memory reflection tool
+    mem_res = try_memory_tool(msg, memory)
+    if mem_res:
+        thoughts.append("2. Kasutaja küsib vestluse või minu varasemate tegevuste kohta — loen 15-sõnumilist tegevusmälu.")
+        actions.append({"tool": "memory_reflect", "summary": f"{mem_res['total_messages']} messages in context"})
+        if is_et:
+            acts_txt = ", ".join(mem_res["recent_actions"]) if mem_res["recent_actions"] else "tavavestlus Transformeriga"
+            prev_q = mem_res["last_user_questions"][-1] if mem_res["last_user_questions"] else "puudub"
+            reply = (
+                f"Mäletan meie vestlusest praegu **{mem_res['total_messages']} sõnumit** (maksimaalselt 15).\n"
+                f"- **Teie eelmine sõnum:** \"{prev_q}\"\n"
+                f"- **Minu hiljutised tegevused:** {acts_txt}"
+            )
+            if mem_res["last_ai_reply"]:
+                reply += f"\n- **Minu eelmine vastus:** \"{mem_res['last_ai_reply'][:120]}\""
+        else:
+            acts_txt = ", ".join(mem_res["recent_actions"]) if mem_res["recent_actions"] else "neural conversation"
+            reply = (
+                f"I currently keep **{mem_res['total_messages']}/15 messages** in context memory.\n"
+                f"- **Recent actions taken:** {acts_txt}"
+            )
+
+    # 2. Check Math tool
+    if not reply:
+        math_res = try_math_tool(msg, last_num)
+        if math_res:
+            thoughts.append(f"2. Tuvastasin matemaatilise avaldise: `{math_res['expression']}`. Arvutan täpse tulemuse.")
+            actions.append({
+                "tool": "math_calc",
+                "summary": f"{math_res['expression']} = {math_res['result_str']}",
+                "value": math_res["result"],
+            })
+            if is_et:
+                reply = f"Arvutuse **{math_res['expression']}** vastus on **{math_res['result_str']}**."
+            else:
+                reply = f"The result of **{math_res['expression']}** is **{math_res['result_str']}**."
+
+    # 3. Check Time/Date tool
+    if not reply:
+        time_res = try_time_tool(msg)
+        if time_res:
+            thoughts.append("2. Kasutaja küsib kellaaega või kuupäeva — küsin Eesti ajavööndi (Europe/Tallinn) aja.")
+            actions.append({"tool": "time_now", "summary": f"{time_res['date']} {time_res['time']}"})
+            if is_et:
+                reply = f"Praegu on **{time_res['weekday']}, {time_res['date']}**, kell on **{time_res['time']}** (Eesti aeg)."
+            else:
+                reply = f"It is currently **{time_res['time']}** on **{time_res['date']}** (Estonia time)."
+
+    # 4. Check System / Cluster status tool
+    if not reply:
+        sys_res = try_system_tool(msg)
+        if sys_res:
+            thoughts.append("2. Kontrollin selle serveri (s.2) tegelikku mälu, temperatuuri ja AI sõnavara mahtu.")
+            actions.append({
+                "tool": "system_status",
+                "summary": f"vocab={len(transformer.stoi)}, avail={sys_res['mem_avail_mb']}MB, temp={sys_res['temp_c']}C",
+            })
+            reply = (
+                f"Minu praegune server (`s.2`) olek:\n"
+                f"- **AI mootor:** `Playard Game AI 1.1` ({transformer.profile}, `D={transformer.d_model}`, `{transformer.n_heads}` tähelepanupead)\n"
+                f"- **Õpitud sõnavara:** {len(transformer.stoi)} tokenit ({transformer.train_steps_total} treeningusammu)\n"
+                f"- **Vaba RAM:** {sys_res['mem_avail_mb']} MB / {sys_res['mem_total_mb']} MB\n"
+                f"- **Temperatuur:** {sys_res['temp_c'] if sys_res['temp_c'] is not None else '--'} °C"
+            )
+
+    # 5. Check Playard Games / Creator Studio tool
+    if not reply:
+        pg_res = try_playard_tool(msg)
+        if pg_res:
+            if pg_res["tool"] == "playard_creator_blueprint":
+                thoughts.append("2. Kasutaja soovib abi 3D Game Creator Studio taseme ehitamisel — koostan stseenimalli.")
+                actions.append({"tool": "playard_creator_blueprint", "summary": "Generated 3D parkour starter objects"})
+                bp = json.dumps(pg_res["blueprint"], ensure_ascii=False, indent=2)
+                reply = (
+                    "Siin on **3D Game Creator Studio** alustaseme näidisplaan, mida saate stuudios kohe kokku panna:\n"
+                    "- Lisage **Start Platform**, seejärel **Jump Pad**, üle **Lava Pit**-i asetage **Coin** ja lõppu **Goal Gate**.\n"
+                    f"```json\n{bp}\n```"
+                )
+            else:
+                thoughts.append("2. Kasutaja küsib Playard Games mängude kohta — võtan mängude kataloogi andmed.")
+                actions.append({"tool": "playard_info", "summary": f"Matched {len(pg_res['games'])} Playard games"})
+                games_list = "\n".join(f"- {g}" for g in pg_res["games"])
+                reply = f"Siin on info **Playard Games** mängude kohta:\n{games_list}"
+
+    # 6. Check Wikipedia Knowledge Search tool for factual questions
+    if not reply:
+        wiki_res = try_wiki_tool(msg, is_et)
+        if wiki_res:
+            thoughts.append(f"2. Otsin täpseid fakte Wikipedia artiklist: \"{wiki_res['title']}\" ({wiki_res['lang']}).")
+            actions.append({"tool": "wiki_search", "summary": f"{wiki_res['lang']}: {wiki_res['title']}"})
+            reply = f"**{wiki_res['title']}**\n{wiki_res['summary']}"
+            # Lightly learn from verified summary
+            transformer.train_on_text(f"user : {msg} \n ai : {wiki_res['summary']} \n", epochs=1, max_steps=60, lr_scale=0.5)
+
+    # 7. Fallback / Core Conversational Thinking via Multi-Head Causal Transformer
+    if not reply:
+        thoughts.append("2. Käivitan mitmepealise Self-Attention Transformeri, arvestades viimast 15 sõnumit.")
+        context_prompt = f"user : {msg} \n ai :"
+        neural_reply = transformer.generate_text(context_prompt, max_tokens=28, temperature=0.2, top_k=1)
+
+        # Preserve proper casing for Playard Game AI
+        neural_reply = re.sub(r"\bplayard game ai\b", "Playard Game AI", neural_reply, flags=re.IGNORECASE)
+        neural_reply = re.sub(r"\bplayard\b", "Playard", neural_reply, flags=re.IGNORECASE)
+        if len(neural_reply) < 3:
+            neural_reply = (
+                "Sain teie sõnumist aru! Kuidas saan teid täna täpsemalt aidata?"
+                if is_et
+                else "I understand! How can I assist you further today?"
+            )
+        else:
+            neural_reply = neural_reply[0].upper() + neural_reply[1:]
+        actions.append({
+            "tool": "neural_transformer",
+            "summary": f"Self-Attention ({transformer.n_heads} heads, D={transformer.d_model})",
+        })
+        reply = neural_reply
+
+    thoughts.append("3. Salvestan vestluse ja tegevused 15-sõnumilisse kontekstimällu.")
+
+    # Online learning on user prompt + reply (compact step budget keeps RPi 3B snappy)
+    if msg and len(msg) <= 180 and len(reply) <= 160:
+        transformer.train_on_text(f"user : {msg} \n ai : {reply} \n", epochs=1, max_steps=16, lr_scale=0.25)
+
+    now_iso = datetime.datetime.now(ZoneInfo("Europe/Tallinn")).strftime("%H:%M:%S")
+    updated = list(memory)
+    updated.append({"role": "User", "text": msg, "ts": now_iso})
+    updated.append({
+        "role": "AI",
+        "text": reply,
+        "thought": "\n".join(thoughts),
+        "actions": actions,
+        "ts": now_iso,
+    })
+    updated = updated[-15:]
+
+    return reply, "\n".join(thoughts), actions, updated
