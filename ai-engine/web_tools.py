@@ -186,10 +186,19 @@ def try_weather_tool(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
             city = _clean_city_name(cand)
 
     try:
-        geo = _get_json(f"https://geocoding-api.open-meteo.com/v1/search?name={urllib.parse.quote(city)}&count=1&language=en", timeout=2.8)
+        geo = _get_json(f"https://geocoding-api.open-meteo.com/v1/search?name={urllib.parse.quote(city)}&count=5&language=en", timeout=2.8)
         results = geo.get("results") or []
         if not results:
             return None
+        city_low = city.lower()
+        results = sorted(
+            results,
+            key=lambda r: (
+                0 if (r.get("name") or "").lower() == city_low and (not is_et or r.get("country_code") == "EE") else
+                1 if (r.get("name") or "").lower() == city_low else
+                2 if (is_et and r.get("country_code") == "EE") else 3
+            ),
+        )
         loc = results[0]
         lat, lon = loc["latitude"], loc["longitude"]
         name = loc.get("name", city)

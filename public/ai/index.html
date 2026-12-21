@@ -474,7 +474,7 @@
     if (currentList) container.appendChild(currentList);
   }
 
-  function addMessage(role, text, meta) {
+  function buildMessageNode(role, text, meta) {
     const wrap = document.createElement('div');
     wrap.className = 'msg-wrap ' + role;
 
@@ -514,7 +514,11 @@
       bubble.textContent = text;
     }
     wrap.appendChild(bubble);
+    return wrap;
+  }
 
+  function addMessage(role, text, meta) {
+    const wrap = buildMessageNode(role, text, meta);
     chat.appendChild(wrap);
     chat.scrollTop = chat.scrollHeight;
     return wrap;
@@ -541,20 +545,42 @@
   }
 
   function refreshStatus() {
-    fetch('/ai-api/status')
+    fetch('/ai-api/status', { cache: 'no-store', signal: AbortSignal.timeout(4000) })
       .then((r) => r.json())
       .then((d) => {
+        const memLimit = d.memory_limit || 40;
         statusEl.textContent =
           'Ready · ' + (d.profile || 'rpi3b').toUpperCase() +
           ' · L=' + (d.layers || 2) +
           ' · D=' + d.d_model +
           ' · H=' + (d.heads || 4) +
           ' · Vocab=' + d.vocab +
-          ' · Mem=' + d.memory_count + '/15';
+          ' · Mem=' + d.memory_count + '/' + memLimit;
       })
       .catch(() => {
         statusEl.textContent = 'Offline';
       });
+  }
+
+  async function restoreHistory() {
+    try {
+      const r = await fetch('/ai-api/memory', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const mem = Array.isArray(d.memory) ? d.memory : [];
+      if (mem.length > 0) {
+        const nodes = mem.map((turn) => {
+          const role = turn.role === 'User' ? 'user' : 'ai';
+          return buildMessageNode(role, turn.text || '', turn);
+        });
+        chat.replaceChildren(...nodes);
+        chat.scrollTop = chat.scrollHeight;
+        return;
+      }
+    } catch {}
+    if (chat.children.length === 0) {
+      addMessage('ai', 'Tere! Kuidas saan teid täna aidata?');
+    }
   }
 
   gateForm.addEventListener('submit', (e) => {
@@ -564,9 +590,7 @@
       pwErr.hidden = true;
       gate.hidden = true;
       appShell.removeAttribute('inert');
-      if (chat.children.length === 0) {
-        addMessage('ai', 'Tere! Kuidas saan teid täna aidata?');
-      }
+      restoreHistory();
       refreshStatus();
       inp.focus();
     } else {

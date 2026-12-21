@@ -22,8 +22,10 @@ from knowledge_researcher import (
 from language_nlu import detect_language, normalize_text, stem_word
 from math_solver import try_solve_math
 from reasoning_engine import (
+    MEMORY_LIMIT,
     build_working_memory_frame,
     critic_verify_reply,
+    try_contextual_followup,
     try_doubt_or_transform_followup,
     try_logic_puzzles_and_word_problems,
     try_memory_and_facts,
@@ -43,7 +45,7 @@ def _extract_action_record(cand: Dict[str, Any]) -> Dict[str, Any]:
         "tool": cand.get("tool", "reasoning"),
         "summary": cand.get("summary", ""),
     }
-    for key in ("value", "expression", "result", "op_template", "verify_check", "title", "topic"):
+    for key in ("value", "expression", "result", "op_template", "verify_check", "title", "topic", "rate", "hours", "unit"):
         if key in cand and cand[key] is not None:
             act[key] = cand[key]
     return act
@@ -74,7 +76,7 @@ def run_gemini_cycle(
 
     thoughts: List[str] = [
         f"1. Tajun sisendit (keel: {'eesti' if is_et else 'inglise'}, normitud: `{norm[:60]}`)"
-        + (f" ning laadin 15-sõnumilisest mälust ({len(memory)}/15, aktiivne teema: `{frame['active_topic']}`)." if frame.get("active_topic") else f" ning kontrollin mälu ({len(memory)}/15).")
+        + (f" ning laadin {MEMORY_LIMIT}-sõnumilisest mälust ({len(memory)}/{MEMORY_LIMIT}, aktiivne teema: `{frame['active_topic']}`)." if frame.get("active_topic") else f" ning kontrollin mälu ({len(memory)}/{MEMORY_LIMIT}).")
     ]
     actions: List[Dict[str, Any]] = []
     chosen: Optional[Dict[str, Any]] = None
@@ -85,6 +87,7 @@ def run_gemini_cycle(
         lambda: try_memory_and_facts(msg, memory, frame, transformer, is_et),
         lambda: try_reactions_and_greetings(msg, frame, is_et),
         lambda: try_doubt_or_transform_followup(msg, memory, frame, transformer, is_et),
+        lambda: try_contextual_followup(msg, memory, frame, is_et),
         lambda: try_topic_followup(msg, memory, frame, is_et),
         lambda: try_time_tool(msg, is_et),
         lambda: try_solve_math(msg, memory, is_et),
@@ -156,7 +159,7 @@ def run_gemini_cycle(
 
     reply, critic_thought = critic_verify_reply(msg, chosen, is_et)
     thoughts.append(critic_thought)
-    thoughts.append("4. Uuendan 15-sõnumilist töömälu ja tegevusjälge.")
+    thoughts.append(f"4. Uuendan {MEMORY_LIMIT}-sõnumilist töömälu ja tegevusjälge.")
     actions.append(_extract_action_record(chosen))
 
     # Gentle verified online learning for clean everyday conversational turns
@@ -182,5 +185,5 @@ def run_gemini_cycle(
             "topic": chosen.get("topic") or frame.get("active_topic"),
         },
     })
-    updated = updated[-15:]
+    updated = updated[-MEMORY_LIMIT:]
     return reply, "\n".join(thoughts), actions, updated

@@ -12,14 +12,32 @@ from math_solver import fmt_num
 from transformer_engine import PlayardTransformer
 
 
+MEMORY_LIMIT = 40
+
+
+def _to_float_or_none(val: Any) -> Optional[float]:
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).replace(" ", "").replace(",", ".").replace("€", "").strip()
+    m = re.match(r"^-?\d+(?:\.\d+)?$", s)
+    return float(s) if m else None
+
+
 def build_working_memory_frame(memory: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Reconstruct active context across all stored turns (last 15 messages)."""
+    """Reconstruct active context across all stored turns (up to 40 messages)."""
     user_name: Optional[str] = None
     active_topic: Optional[str] = None
     last_wiki_title: Optional[str] = None
     last_ai_reply: Optional[str] = None
     last_user_msg: Optional[str] = None
     last_actions: List[Dict[str, Any]] = []
+    last_tool: str = ""
+    last_calc_value: Optional[float] = None
+    last_rate: Optional[float] = None
+    last_hours: Optional[float] = None
+    user_turns: List[str] = []
     facts: Dict[str, str] = {}
     recent_actions: List[str] = []
 
@@ -28,6 +46,7 @@ def build_working_memory_frame(memory: List[Dict[str, Any]]) -> Dict[str, Any]:
         txt = (turn.get("text") or "").strip()
         if role == "User":
             last_user_msg = txt
+            user_turns.append(txt)
             # Name detection
             m_n = re.search(
                 r"(?:mu nimi on|minu nimi on|ma olen|my name is|call me|i am)\s+([A-ZÕÄÖÜa-zõäöü][a-zõäöüA-ZÕÄÖÜ0-9_-]{1,24})",
@@ -57,12 +76,22 @@ def build_working_memory_frame(memory: List[Dict[str, Any]]) -> Dict[str, Any]:
             acts = turn.get("actions") or []
             last_actions = acts
             for a in acts:
+                last_tool = a.get("tool", "") or last_tool
                 recent_actions.append(f"{a.get('tool')}: {a.get('summary')}")
                 if a.get("topic"):
                     active_topic = a["topic"]
                 if a.get("tool") == "wiki_search" and a.get("title"):
                     last_wiki_title = a["title"]
                     active_topic = a["title"]
+                cv = _to_float_or_none(a.get("result") if a.get("result") is not None else a.get("value"))
+                if cv is not None:
+                    last_calc_value = cv
+                rv = _to_float_or_none(a.get("rate"))
+                hv = _to_float_or_none(a.get("hours"))
+                if rv is not None:
+                    last_rate = rv
+                if hv is not None:
+                    last_hours = hv
             meta = turn.get("meta") or {}
             if meta.get("topic"):
                 active_topic = meta["topic"]
@@ -74,6 +103,11 @@ def build_working_memory_frame(memory: List[Dict[str, Any]]) -> Dict[str, Any]:
         "last_ai_reply": last_ai_reply,
         "last_user_msg": last_user_msg,
         "last_actions": last_actions,
+        "last_tool": last_tool,
+        "last_calc_value": last_calc_value,
+        "last_rate": last_rate,
+        "last_hours": last_hours,
+        "user_turns": user_turns,
         "facts": facts,
         "recent_actions": recent_actions,
         "msg_count": len(memory),
@@ -148,9 +182,9 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "summary": "Status smalltalk",
             "thought": "2. Kasutaja uurib, kuidas mul läheb — vastan sõbralikult ja lühidalt.",
             "reply": (
-                f"Tänan küsimast, mul läheb suurepäraselt! Mäletan praegu **{frame['msg_count']}/15 sõnumit** ja olen valmis mõtlema ning arvutama. Kuidas teil läheb?"
+                f"Tänan küsimast, mul läheb suurepäraselt! Mäletan praegu **{frame['msg_count']}/{MEMORY_LIMIT} sõnumit** ja olen valmis mõtlema ning arvutama. Kuidas teil läheb?"
                 if is_et
-                else f"I'm doing great, thank you! I have **{frame['msg_count']}/15 messages** in working memory and I'm ready to help. How are you doing?"
+                else f"I'm doing great, thank you! I have **{frame['msg_count']}/{MEMORY_LIMIT} messages** in working memory and I'm ready to help. How are you doing?"
             ),
         }
 
@@ -289,7 +323,7 @@ def try_memory_and_facts(
             return {
                 "tool": "memory_update",
                 "summary": f"Saved name: {name}",
-                "thought": f"2. Salvestasin kasutaja nime ({name}) 15-sõnumilisse kontekstimällu.",
+                "thought": f"2. Salvestasin kasutaja nime ({name}) {MEMORY_LIMIT}-sõnumilisse kontekstimällu.",
                 "reply": f"Meeldiv tutvuda, **{name}**! Jätan selle meelde." if is_et else f"Nice to meet you, **{name}**! I'll remember that.",
             }
 
@@ -298,7 +332,7 @@ def try_memory_and_facts(
         return {
             "tool": "memory_update",
             "summary": f"Saved user fact ({facts_str})",
-            "thought": "2. Kasutaja jagas enda kohta infot — salvestan töömällu (15 sõnumit).",
+            "thought": f"2. Kasutaja jagas enda kohta infot — salvestan töömällu ({MEMORY_LIMIT} sõnumit).",
             "reply": (
                 f"Selge, jätan meelde! (Salvestatud mällu: `{facts_str}`.)"
                 if is_et
@@ -306,13 +340,13 @@ def try_memory_and_facts(
             ),
         }
 
-    # 3. Recall questions ("kes ma olen", "kus ma elan", "mis mu lemmikvärv on", "mida sa mäletad", "mis oli mu esimene sõnum")
+    # 3. Recall questions ("kes ma olen", "kus ma elan", "mis mu lemmikvärv on", "mida sa mäletad", "kas sa näed ajalugu")
     if any(k in norm for k in ("kes ma olen", "mis mu nimi", "tead kes ma", "arva kes ma", "who am i")):
         if frame.get("user_name"):
             return {
                 "tool": "identity_deduce",
                 "summary": f"Recalled name: {frame['user_name']}",
-                "thought": "2. Leidsin nime 15-sõnumilisest mälust.",
+                "thought": f"2. Leidsin nime {MEMORY_LIMIT}-sõnumilisest mälust.",
                 "reply": f"Teie nimi on **{frame['user_name']}**!" if is_et else f"You are **{frame['user_name']}**!",
             }
         return {
@@ -335,34 +369,56 @@ def try_memory_and_facts(
     if any(k in norm for k in ("kui vana ma", "how old am i")) and "age" in facts:
         return {"tool": "memory_reflect", "summary": f"Recalled age={facts['age']}", "thought": "2. Loen mälust vanuse.", "reply": f"Ütlesite varem, et olete **{facts['age']}-aastane**." if is_et else f"You mentioned being **{facts['age']} years old**."}
 
-    if any(
+    asks_chat_history = any(
         k in norm
         for k in (
             "mida sa enne tegid", "mida sa viimati tegid", "mida sa mäletad", "mitu sõnumit",
-            "mis oli mu eelmine", "mis oli mu esimene", "mida ma alguses", "mida me rääkisime",
-            "kokkuvõte vestlusest", "eelmine vastus", "what did you do", "what do you remember",
-            "first message", "last message",
+            "mis oli mu eelmine", "mis oli mu esimene", "mida ma alguses", "mida ma just küsisin",
+            "mida ma enne", "mida me rääkisime", "millest me rääkisime", "mis teemast me",
+            "kokkuvõte vestlusest", "eelmine vastus", "näita ajalugu", "vestluse ajalugu",
+            "näed sa ajalugu", "näed ajalugu", "näe ajalugu", "kas sa näed ajalugu",
+            "meie ajalugu", "mida sa näed mälus", "what did you do", "what do you remember",
+            "first message", "last message", "conversation history", "show history", "see history",
         )
-    ):
-        user_qs = [m["text"] for m in memory if m.get("role") == "User"]
+    ) or norm in ("ajalugu", "mälu", "history")
+    if asks_chat_history:
+        user_qs = frame.get("user_turns") or [m["text"] for m in memory if m.get("role") == "User"]
         acts_txt = ", ".join(frame["recent_actions"][-5:]) or ("tavavestlus" if is_et else "conversation")
         facts_note = f"\n- **Salvestatud faktid:** {facts}" if facts else ""
-        first_q = user_qs[0] if user_qs else ("puudub" if is_et else "none")
-        prev_q = user_qs[-1] if user_qs else ("puudub" if is_et else "none")
-        reply = (
-            f"Mäletan meie vestlusest praegu **{len(memory)}/15 sõnumit**.\n"
-            f"- **Vanim mälus olev sõnum:** \"{first_q}\"\n"
-            f"- **Teie viimane sõnum:** \"{prev_q}\"\n"
-            f"- **Minu hiljutised tegevused:** {acts_txt}"
-            + (f"\n- **Minu eelmine vastus:** \"{frame['last_ai_reply'][:130]}\"" if frame["last_ai_reply"] else "")
-            + facts_note
-            if is_et
-            else f"I currently remember **{len(memory)}/15 messages**.\n- **Earliest in memory:** \"{first_q}\"\n- **Latest user message:** \"{prev_q}\"\n- **Recent actions:** {acts_txt}"
-        )
+        if not memory:
+            reply = (
+                f"Jah, näen vestlusmälu (kuni **{MEMORY_LIMIT} sõnumit**), kuid praegu on see täiesti tühi (`0/{MEMORY_LIMIT}`) — küsi midagi ja ma hoian konteksti kogu vestluse vältel!"
+                if is_et
+                else f"Yes, I have live conversation memory (up to **{MEMORY_LIMIT} messages**), currently empty (`0/{MEMORY_LIMIT}`)."
+            )
+        else:
+            turn_lines: List[str] = []
+            for m_item in memory[-8:]:
+                who = "Sina" if m_item.get("role") == "User" else ("Mina" if is_et else "AI")
+                if not is_et and m_item.get("role") == "User":
+                    who = "You"
+                snippet = (m_item.get("text") or "").replace("\n", " ").strip()
+                if len(snippet) > 95:
+                    snippet = snippet[:92] + "..."
+                turn_lines.append(f"  - **{who}:** \"{snippet}\"")
+            history_block = "\n".join(turn_lines)
+            topic_line = f"\n- **Aktiivne teema:** **{frame['active_topic']}**" if frame.get("active_topic") else ""
+            reply = (
+                f"Jah — ma näen ja mäletan meie vestluse ajalugu (**{len(memory)}/{MEMORY_LIMIT} sõnumit**).{topic_line}\n"
+                f"- **Viimased sõnumid kronoloogias:**\n{history_block}\n"
+                f"- **Minu hiljutised tegevused:** {acts_txt}"
+                + facts_note
+                if is_et
+                else (
+                    f"Yes — I can see our conversation history (**{len(memory)}/{MEMORY_LIMIT} messages**).{topic_line}\n"
+                    f"- **Recent turns:**\n{history_block}\n"
+                    f"- **Recent actions:** {acts_txt}"
+                )
+            )
         return {
             "tool": "memory_reflect",
-            "summary": f"Recalled {len(memory)}/15 messages",
-            "thought": "2. Loen 15-sõnumilist töömälu ja varasemaid tegevuslogisid.",
+            "summary": f"Recalled {len(memory)}/{MEMORY_LIMIT} messages",
+            "thought": f"2. Loen {MEMORY_LIMIT}-sõnumilist töömälu ja esitan kronoloogilise vestlusajaloo.",
             "reply": reply,
         }
     return None
@@ -430,8 +486,8 @@ def try_doubt_or_transform_followup(
     if not is_doubt and not is_challenge:
         return None
 
-    # Verify Math / Algebra / Sequence / Units
-    if last_tool in ("math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert", "word_problem"):
+    # Verify Math / Algebra / Sequence / Units / Contextual Calc
+    if last_tool in ("math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert", "word_problem", "context_calc", "math_stats"):
         expr = last_act.get("expression") or last_act.get("summary", "").split("=")[0].strip()
         val = last_act.get("result") or last_act.get("value") or ""
         check = last_act.get("verify_check") or f"{expr} = {val}"
@@ -492,7 +548,7 @@ def try_doubt_or_transform_followup(
 
     return {
         "tool": "logic_verify",
-        "summary": f"Reviewed reply ({len(memory)}/15 msgs)",
+        "summary": f"Reviewed reply ({len(memory)}/{MEMORY_LIMIT} msgs)",
         "thought": f"2. Vaatan üle oma eelmise vastuse küsimusele \"{prev_q}\" ja põhjendan loogikat.",
         "reply": (
             f"Jah, pidasin eelmises vastuses (*\"{last_text[:110]}\"*) silmas täpselt teie eelmist küsimust (*\"{prev_q}\"*). "
@@ -501,6 +557,222 @@ def try_doubt_or_transform_followup(
             else f"Yes — my previous answer (*\"{last_text[:110]}\"*) directly addressed *\"{prev_q}\"*. Would you like me to verify a specific detail or explain further?"
         ),
     }
+
+
+def _build_rate_hours_result(
+    rate: float,
+    hours: float,
+    topic: Optional[str],
+    is_et: bool,
+    note: str = "",
+) -> Dict[str, Any]:
+    monthly = rate * hours
+    yearly = monthly * 12.0
+    weekly_hrs = hours / 4.33
+    daily_avg = monthly / 21.75
+    ctx_label = f" teemal **{topic}**" if (is_et and topic) else (f" for **{topic}**" if topic else "")
+    prefix_note = f"{note}\n" if note else ""
+    if is_et:
+        reply = (
+            f"{prefix_note}Arvestades eelmist konteksti{ctx_label} (`{fmt_num(rate)} €/h` × `{fmt_num(hours)} h/kuu`):\n"
+            f"- **Kuukäive / brutotasu:** **{fmt_num(monthly)} €**\n"
+            f"- **Aastakäive (12 kuud):** **{fmt_num(yearly)} €**\n"
+            f"- **Koormus:** ~**{weekly_hrs:.1f} h nädalas** (keskmiselt `{daily_avg:.0f} €` tööpäeva kohta).\n"
+            f"- Küsige julgelt näiteks *\"aga 60 tundi kuus?\"* või *\"palju see netos umbes on?\"*!"
+        )
+    else:
+        reply = (
+            f"{prefix_note}Using `{fmt_num(rate)} €/h` × `{fmt_num(hours)} h/month`{ctx_label}:\n"
+            f"- **Monthly gross:** **{fmt_num(monthly)} €**\n"
+            f"- **Annual gross (12 mo):** **{fmt_num(yearly)} €**\n"
+            f"- **Workload:** ~**{weekly_hrs:.1f} h/week** (~`{daily_avg:.0f} €` per workday)."
+        )
+    return {
+        "tool": "context_calc",
+        "topic": topic or ("tunnitasu" if is_et else "hourly_rate"),
+        "expression": f"{fmt_num(rate)} × {fmt_num(hours)}",
+        "result": fmt_num(monthly),
+        "value": fmt_num(monthly),
+        "rate": rate,
+        "hours": hours,
+        "unit": "€",
+        "verify_check": f"{fmt_num(monthly)} / {fmt_num(hours)} = {fmt_num(rate)}",
+        "summary": f"{fmt_num(rate)}€/h × {fmt_num(hours)}h = {fmt_num(monthly)}€/mo",
+        "thought": f"2. Seon sisendi varasema vestlusajalooga ({topic or 'tunnitasu'}) ja arvutan kuu- ning aastakäibe: {fmt_num(rate)} × {fmt_num(hours)} = {fmt_num(monthly)} €.",
+        "reply": reply,
+    }
+
+
+def try_contextual_followup(
+    msg: str,
+    memory: List[Dict[str, Any]],
+    frame: Dict[str, Any],
+    is_et: bool,
+) -> Optional[Dict[str, Any]]:
+    """Handle messages that depend directly on prior AI turns, active numbers, or ongoing salary/math threads."""
+    raw_low = re.sub(r"\s+", " ", msg.lower()).strip()
+    norm = normalize_text(msg, repair_typos=True).strip(" ?!.")
+    active_topic = frame.get("active_topic")
+    last_ai_low = (frame.get("last_ai_reply") or "").lower()
+    last_rate = frame.get("last_rate")
+    last_hours = frame.get("last_hours")
+    last_val = frame.get("last_calc_value")
+
+    # 1. Hourly rate × monthly hours ("50€ h 40 h kuus", "35 eurot tund 80 tundi", "40h 50€")
+    cur_clean = re.sub(r"(\d)\s*€", r"\1 eur", raw_low)
+    cur_clean = cur_clean.replace("€", " eur ")
+    cur_clean = re.sub(r"\s+", " ", cur_clean).strip(" ?!.")
+
+    m_money = re.search(
+        r"(\d+(?:[.,]\d+)?)\s*(?:eur(?:ot|o|i)?|usd|\$)(?:\s*/?\s*(?:h|tund|tunnis|hr|hour))?\b",
+        cur_clean,
+    )
+    if m_money:
+        rate_cand = float(m_money.group(1).replace(",", "."))
+        rest = (cur_clean[: m_money.start()] + " " + cur_clean[m_money.end() :]).strip()
+        m_hrs = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:h|tund|tundi|tundide|hrs|hours)\b", rest)
+        if m_hrs:
+            hours_cand = float(m_hrs.group(1).replace(",", "."))
+            if hours_cand > 0:
+                return _build_rate_hours_result(rate_cand, hours_cand, active_topic, is_et)
+        # Single rate tweak after previous rate*hours calculation ("aga 35€?" / "kui 65 eurot tund?")
+        if last_rate is not None and last_hours is not None and len(cur_clean.split()) <= 6:
+            return _build_rate_hours_result(
+                rate_cand,
+                last_hours,
+                active_topic,
+                is_et,
+                note=f"Uuendan tunnitasu (`{fmt_num(last_rate)} €` → `{fmt_num(rate_cand)} €`), jättes koormuse `{fmt_num(last_hours)} h/kuu` samaks:" if is_et else "",
+            )
+
+    # AI just asked specifically for hourly rate & monthly hours and user answered with two numbers (e.g. "50 ja 40")
+    asked_for_rate_hours = ("tunnihinn" in last_ai_low and "tundide arv" in last_ai_low) or ("hourly rate" in last_ai_low and "monthly hours" in last_ai_low)
+    if asked_for_rate_hours and not any(op in cur_clean for op in ("+", "-", "*", "/", "=")):
+        bare_nums = re.findall(r"\b\d+(?:[.,]\d+)?\b", cur_clean)
+        if len(bare_nums) == 2:
+            r_v = float(bare_nums[0].replace(",", "."))
+            h_v = float(bare_nums[1].replace(",", "."))
+            if r_v > 0 and h_v > 0:
+                return _build_rate_hours_result(r_v, h_v, active_topic, is_et)
+
+    # 2. Adjust hours in active rate*hours context ("aga 60 h?", "aga 80 tundi kuus?")
+    if last_rate is not None and last_hours is not None and len(norm.split()) <= 6:
+        m_only_hrs = re.search(r"^(?:aga\s+|kui\s+|ent\s+|ja\s+|what if\s+)?(\d+(?:[.,]\d+)?)\s*(?:h|tund|tundi|tundide|hrs|hours)(?:\s+kuus)?$", cur_clean)
+        if m_only_hrs:
+            new_hrs = float(m_only_hrs.group(1).replace(",", "."))
+            if new_hrs > 0:
+                return _build_rate_hours_result(
+                    last_rate,
+                    new_hrs,
+                    active_topic,
+                    is_et,
+                    note=f"Muudan kuutunde (`{fmt_num(last_hours)} h` → `{fmt_num(new_hrs)} h`), jättes tunnitasu `{fmt_num(last_rate)} €/h` samaks:" if is_et else "",
+                )
+
+    # 3. Period / tax follow-ups on active salary or monthly calc ("aastas?", "nädalas?", "palju netos?")
+    if last_rate is not None and last_hours is not None and len(norm.split()) <= 7:
+        monthly_val = last_rate * last_hours
+        if any(k in norm for k in ("netos", "netopalk", "peale makse", "pärast makse", "kätte", "after tax", "net")):
+            # Standard Estonian employee approximation vs contractor/OÜ note
+            est_net = monthly_val * 0.78
+            return {
+                "tool": "context_calc",
+                "topic": active_topic or "tunnitasu",
+                "value": fmt_num(round(est_net, 2)),
+                "rate": last_rate,
+                "hours": last_hours,
+                "summary": f"Estimated net from {fmt_num(monthly_val)}€",
+                "thought": f"2. Kasutan eelmist kuusummat (`{fmt_num(monthly_val)} €`) ja hindan ligikaudse netosummaga.",
+                "reply": (
+                    f"Eelmise bruto-/käibesumma **`{fmt_num(monthly_val)} € / kuu`** põhjal:\n"
+                    f"- **Tavapalgatöötajana** (maksuvaba tulu + tulumaks 22% + töötuskindlustus 1,6% + II sammas 2%): kätte jääb orienteeruvalt **~{fmt_num(round(est_net))}–{fmt_num(round(monthly_val * 0.82))} € / kuu**.\n"
+                    f"- **OÜ / ettevõtjana** on kogu `{fmt_num(monthly_val)} €` ettevõtte käive, kust arvatakse maha kulud ning palga/dividendide maksud."
+                    if is_et
+                    else f"From previous **`{fmt_num(monthly_val)} € / month`**: estimated employee take-home is roughly **~{fmt_num(round(est_net))}–{fmt_num(round(monthly_val * 0.82))} €**, while a business bills the full gross amount."
+                ),
+            }
+        if any(k in norm for k in ("aastas", "aastakäive", "aastapalk", "per year", "yearly", "annual")):
+            yr = monthly_val * 12.0
+            return {
+                "tool": "context_calc",
+                "topic": active_topic or "tunnitasu",
+                "value": fmt_num(yr),
+                "rate": last_rate,
+                "hours": last_hours,
+                "summary": f"Annual total {fmt_num(yr)}€",
+                "thought": f"2. Korrutan eelmise kuusumma ({fmt_num(monthly_val)} €) 12 kuuga.",
+                "reply": f"Eelmise kuutulemuse (`{fmt_num(monthly_val)} €`) põhjal on aastane summa kokku **{fmt_num(yr)} €**." if is_et else f"Annual total from `{fmt_num(monthly_val)} €/mo` is **{fmt_num(yr)} €**.",
+            }
+        if any(k in norm for k in ("nädalas", "per week", "weekly")):
+            wk = monthly_val / 4.33
+            return {
+                "tool": "context_calc",
+                "topic": active_topic or "tunnitasu",
+                "value": fmt_num(round(wk, 2)),
+                "rate": last_rate,
+                "hours": last_hours,
+                "summary": f"Weekly average {wk:.2f}€",
+                "thought": f"2. Jagan eelmise kuusumma ({fmt_num(monthly_val)} €) keskmiste nädalatega (4,33).",
+                "reply": f"Keskmiselt teeb `{fmt_num(monthly_val)} € / kuu` umbes **{wk:.2f} € nädalas**." if is_et else f"`{fmt_num(monthly_val)} €/mo` averages **{wk:.2f} €/week**.",
+            }
+
+    # 4. Direct arithmetic continuation on previous numeric answer ("+ 500", "jaga 2-ga", "korruta 3-ga", "pool sellest")
+    if last_val is not None and len(norm.split()) <= 5:
+        if any(k in norm for k in ("pool sellest", "half of that", "aga pool")):
+            res = last_val / 2.0
+            return {
+                "tool": "context_calc",
+                "expression": f"{fmt_num(last_val)} / 2",
+                "result": fmt_num(res),
+                "value": fmt_num(res),
+                "verify_check": f"{fmt_num(res)} × 2 = {fmt_num(last_val)}",
+                "summary": f"Half of {fmt_num(last_val)} = {fmt_num(res)}",
+                "thought": f"2. Võtan poole eelmisest tulemusest ({fmt_num(last_val)}).",
+                "reply": f"Pool eelmisest tulemusest (`{fmt_num(last_val)}`) on **{fmt_num(res)}**." if is_et else f"Half of `{fmt_num(last_val)}` is **{fmt_num(res)}**.",
+            }
+        m_delta = re.match(
+            r"^(?:\+\s*(-?\d+(?:[.,]\d+)?)|-\s*(\d+(?:[.,]\d+)?)|\*\s*(\d+(?:[.,]\d+)?)|/\s*(\d+(?:[.,]\d+)?)|(?:lisa|liida|pluss|add|plus)\s+(-?\d+(?:[.,]\d+)?)|(?:lahuta|võta maha|miinus|subtract|minus)\s+(\d+(?:[.,]\d+)?)|(?:korruta|multiply(?: by)?)\s+(-?\d+(?:[.,]\d+)?)(?:-ga|ga)?|(?:jaga|divide(?: by)?)\s+(-?\d+(?:[.,]\d+)?)(?:-ga|ga)?)$",
+            norm,
+        )
+        if m_delta:
+            g = m_delta.groups()
+            op, rhs = None, None
+            if g[0] or g[4]:
+                op, rhs = "+", float((g[0] or g[4]).replace(",", "."))
+                res = last_val + rhs
+                chk = f"{fmt_num(res)} - {fmt_num(rhs)} = {fmt_num(last_val)}"
+            elif g[1] or g[5]:
+                op, rhs = "-", float((g[1] or g[5]).replace(",", "."))
+                res = last_val - rhs
+                chk = f"{fmt_num(res)} + {fmt_num(rhs)} = {fmt_num(last_val)}"
+            elif g[2] or g[6]:
+                op, rhs = "×", float((g[2] or g[6]).replace(",", "."))
+                res = last_val * rhs
+                chk = f"{fmt_num(res)} / {fmt_num(rhs)} = {fmt_num(last_val)}" if rhs != 0 else ""
+            elif g[3] or g[7]:
+                rhs = float((g[3] or g[7]).replace(",", "."))
+                if rhs != 0:
+                    op = "/"
+                    res = last_val / rhs
+                    chk = f"{fmt_num(res)} × {fmt_num(rhs)} = {fmt_num(last_val)}"
+            if op and rhs is not None:
+                return {
+                    "tool": "context_calc",
+                    "topic": active_topic,
+                    "expression": f"{fmt_num(last_val)} {op} {fmt_num(rhs)}",
+                    "result": fmt_num(res),
+                    "value": fmt_num(res),
+                    "verify_check": chk,
+                    "summary": f"{fmt_num(last_val)} {op} {fmt_num(rhs)} = {fmt_num(res)}",
+                    "thought": f"2. Jätkan eelmise tulemuse ({fmt_num(last_val)}) pealt tehtega `{op} {fmt_num(rhs)}`.",
+                    "reply": (
+                        f"Eelmise tulemuse (**{fmt_num(last_val)}**) põhjal:\n`{fmt_num(last_val)} {op} {fmt_num(rhs)} =` **{fmt_num(res)}**"
+                        if is_et
+                        else f"Continuing from **{fmt_num(last_val)}**:\n`{fmt_num(last_val)} {op} {fmt_num(rhs)} =` **{fmt_num(res)}**"
+                    ),
+                }
+
+    return None
 
 
 def try_logic_puzzles_and_word_problems(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:

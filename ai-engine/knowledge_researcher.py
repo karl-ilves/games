@@ -94,7 +94,7 @@ def try_self_and_system_introspection(
     norm = normalize_text(msg, repair_typos=True).lower().strip(" ?!.")
 
     # Avoid colliding with conversational memory questions
-    if any(k in norm for k in ("mida sa mäletad", "mida sa enne", "mitu sõnumit meil", "eelmine vastus")):
+    if any(k in norm for k in ("mida sa mäletad", "mida sa enne", "mitu sõnumit meil", "eelmine vastus", "näed ajalugu", "vestluse ajalugu")):
         return None
 
     # Direct AI language / capability / identity checks (prevent alien neural gibberish!)
@@ -104,9 +104,9 @@ def try_self_and_system_introspection(
         elif any(k in norm for k in ("teha oskad", "what can you do")):
             reply = (
                 "Oskan lahendada matemaatikat, võrrandeid ja arvujadasid, arutleda loogikamõistatusi, otsida reaalajas fakte Wikipediast, "
-                "aidata Pythoni/JS koodi ja Playard Creator Studioga ning pidada meeles viimased **15 sõnumit** ja oma tegevused!"
+                "aidata Pythoni/JS koodi ja Playard Creator Studioga ning pidada meeles viimased **40 sõnumit** ja oma tegevused!"
                 if is_et
-                else "I can solve math, equations, and number sequences, deduce logic puzzles, research Wikipedia live, write Python/JS code, help with Playard Creator Studio, and keep 15 messages of working memory!"
+                else "I can solve math, equations, and number sequences, deduce logic puzzles, research Wikipedia live, write Python/JS code, help with Playard Creator Studio, and keep 40 messages of working memory!"
             )
         else:
             reply = (
@@ -190,10 +190,10 @@ def try_self_and_system_introspection(
         reply = (
             f"Mina olen **Playard Game AI 1.1** — spetsiaalselt selle serveri (`s.2`) jaoks nullist ehitatud mõtlev ja iseõppiv tehisintellekt (mitte valmis andmebaas ega väline ChatGPT).\n"
             f"- **Minu närvivõrk:** **{layers}-kihiline Causal Multi-Head Transformer** (`D={transformer.d_model}`, `{transformer.n_heads}` tähelepanupead, kontekstiaken `{transformer.context_len}` tokenit)\n"
-            f"- **Sõnavara & mälu:** hetkel **{len(transformer.stoi)}** õpitud tokenit (`~{param_count:,}` parameetrit, `{transformer.train_steps_total}` treeningusammu) + **15-sõnumiline töömälu** (`{memory_count}/15`)\n"
+            f"- **Sõnavara & mälu:** hetkel **{len(transformer.stoi)}** õpitud tokenit (`~{param_count:,}` parameetrit, `{transformer.train_steps_total}` treeningusammu) + **40-sõnumiline töömälu** (`{memory_count}/40`)\n"
             f"- **Mõtlemisprotsess:**\n"
             f"  1. Esmalt parandan kirjavead ja analüüsin tähendust (*eesti + inglise* morfoloogia).\n"
-            f"  2. Kontrollin meie 15 sõnumi konteksti, fakte ja eelmisi tehteid.\n"
+            f"  2. Kontrollin meie 40 sõnumi konteksti, fakte ja eelmisi tehteid.\n"
             f"  3. Arvutuste, võrrandite, jada-mustrite ja loogika jaoks kasutan täpset sümboolset arutlusmootorit koos järelkontrolliga.\n"
             f"  4. Maailmafaktide jaoks otsin ja loen reaalajas Wikipedia artiklitest sobivaima vastuse.\n"
             f"  5. Pi 5 peale kolides saan lihtsalt `PLAYARD_AI_PROFILE=pi5` abil kordades suurema mudeli (`D=128`, `3` kihti, `6000` tokenit)!"
@@ -204,7 +204,7 @@ def try_self_and_system_introspection(
             f"- **Live Token Stats:** I currently have **{len(transformer.stoi)} learned tokens** (max `{transformer.max_vocab}` in `{transformer.profile}` mode), **`{transformer.context_len}`-token context window**, **{layers} Transformer layers**, **`{transformer.n_heads}` attention heads**, `D={transformer.d_model}` (`~{param_count:,}` parameters, `{transformer.train_steps_total}` training steps).\n"
             f"- **How I Think (Step-by-Step):**\n"
             f"  1. **Language & Typo Understanding:** Fixes shorthand/typos and analyzes Estonian/English word stems.\n"
-            f"  2. **15-Message Working Memory:** Tracks active topics, personal facts, and previous math/answers (`{memory_count}/15` active).\n"
+            f"  2. **40-Message Working Memory:** Tracks active topics, personal facts, and previous math/answers (`{memory_count}/40` active).\n"
             f"  3. **Symbolic & Logic Reasoning:** Solves math, powers/roots, equations, number sequences, riddles, and double-checks itself (`are you sure?`).\n"
             f"  4. **Live Research & Reading:** Searches Wikipedia with multi-sentence scoring when factual info is needed.\n"
             f"  5. **Neural Transformer Core:** Learns online from conversations and `õpi:` teachings."
@@ -212,7 +212,7 @@ def try_self_and_system_introspection(
     return {
         "tool": "self_introspect",
         "summary": f"Explained AI architecture (vocab={len(transformer.stoi)}, L={layers}, D={transformer.d_model})",
-        "thought": f"2. Vastan enesereflektsiooniga — loen oma elavad parameetrid ({len(transformer.stoi)} tokenit, {layers} kihti, {memory_count}/15 mälu).",
+        "thought": f"2. Vastan enesereflektsiooniga — loen oma elavad parameetrid ({len(transformer.stoi)} tokenit, {layers} kihti, {memory_count}/40 mälu).",
         "reply": reply,
     }
 
@@ -235,6 +235,12 @@ def _reformulate_search_queries(msg: str, active_topic: Optional[str]) -> Tuple[
         kw = m_fix.group(1)
         return [kw], "general", [kw]
 
+    # Handle comparative switch follow-up like "aga Bill Gates?" / "what about Mars?"
+    m_switch = re.match(r"^(?:aga|ja|ent|what about|how about)\s+([a-zõäöü0-9 -]{2,36})$", low)
+    if m_switch and active_topic:
+        tgt = m_switch.group(1).strip()
+        return [tgt], "general", [w for w in tgt.split() if len(w) >= 2] or [tgt]
+
     # Classify question intent type
     q_kind = "general"
     if any(low.startswith(w) for w in ("miks ", "why ")) or " miks " in low or " why " in low:
@@ -248,8 +254,8 @@ def _reformulate_search_queries(msg: str, active_topic: Optional[str]) -> Tuple[
 
     # Strip question frames & expand pronouns using active_topic
     expanded = low
-    if active_topic and re.search(r"\b(see|seda|selle|ta|tema|teda|it|they|its|this|that)\b", low) and len(low.split()) <= 8:
-        expanded = re.sub(r"\b(see|seda|selle|ta|tema|teda|it|this|that)\b", active_topic.lower(), low)
+    if active_topic and re.search(r"\b(see|seda|selle|sellest|selles|seal|sealt|ta|tema|teda|tal|talle|it|they|its|this|that|there)\b", low) and len(low.split()) <= 8:
+        expanded = re.sub(r"\b(see|seda|selle|sellest|selles|seal|sealt|ta|tema|teda|tal|talle|it|this|that|there)\b", active_topic.lower(), low)
 
     words = [w for w in re.findall(r"[a-zõäöü0-9-]+", expanded) if w not in QUESTION_STOPWORDS and len(w) >= 2]
     # Domain hints for tricky colloquial queries like "what humans breath" -> breathing/respiration
@@ -390,10 +396,16 @@ def try_web_and_weather_tools(msg: str, frame: Dict[str, Any], is_et: bool) -> O
     if tr_res:
         return tr_res
 
-    # 2. Live Weather via Open-Meteo
+    # 2. Live Weather via Open-Meteo (direct OR follow-up city switch like "aga Tartu?")
     wx_res = try_weather_tool(msg, is_et)
     if wx_res:
         return wx_res
+    if frame.get("last_tool") in ("live_weather", "weather_live"):
+        m_city_sw = re.match(r"^(?:aga|ja|ent|kuidas|what about|how about)\s+([a-zõäöüA-ZÕÄÖÜ -]{2,28})$", msg.strip(" ?!."), re.IGNORECASE)
+        if m_city_sw:
+            wx_sw = try_weather_tool(f"mis ilm on {m_city_sw.group(1).strip()}", is_et)
+            if wx_sw:
+                return wx_sw
 
     # 3. Direct URL or domain lookup ("otsi netist playardgame.com", "ava err.ee", "https://...")
     m_dom = re.search(r"(https?://[^\s]+|\b[a-z0-9-]{2,}\.(?:com|ee|org|net|io|dev|eu|edu|gov)\b(?:/[^\s]*)?)", msg.lower())

@@ -8,7 +8,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from language_nlu import normalize_text
 from logic_and_memory import (
+    MEMORY_LIMIT,
     build_working_memory_frame,
+    try_contextual_followup,
     try_doubt_or_transform_followup,
     try_logic_puzzles_and_word_problems,
     try_memory_and_facts,
@@ -38,14 +40,14 @@ def critic_verify_reply(
     if reply and reply[0].islower():
         reply = reply[0].upper() + reply[1:]
 
-    if tool in ("math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert", "word_problem"):
+    if tool in ("math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert", "word_problem", "context_calc", "math_stats", "math_calendar"):
         chk = candidate.get("verify_check")
         step_note = f" (kontroll: `{chk}` ✓)" if chk else " ✓"
         thought = f"3. Kriitikakontroll: matemaatiline ja loogiline vastus kinnitatud{step_note}."
     elif tool == "wiki_search":
         thought = f"3. Kriitikakontroll: vastus on kinnitatud artikliga `{candidate.get('title', 'Wikipedia')}` ja vastab esitatud küsimusele."
-    elif tool in ("logic_verify", "logic_deduce", "logic_syllogism", "logic_riddle", "logic_compare", "logic_number"):
-        thought = "3. Kriitikakontroll: loogiline järeldus ja eeldused on üle kontrollitud."
+    elif tool in ("logic_verify", "logic_deduce", "logic_syllogism", "logic_riddle", "logic_compare", "logic_number", "memory_reflect"):
+        thought = "3. Kriitikakontroll: loogiline järeldus, vestlusajalugu ja eeldused on üle kontrollitud."
     elif tool == "self_introspect" or tool == "system_status":
         thought = "3. Kriitikakontroll: näitajad loetud otse töötavast mudelist ja serverist."
     else:
@@ -55,11 +57,13 @@ def critic_verify_reply(
 
 
 __all__ = [
+    "MEMORY_LIMIT",
     "normalize_casual_estonian",
     "build_working_memory_frame",
     "try_reactions_and_greetings",
     "try_memory_and_facts",
     "try_doubt_or_transform_followup",
+    "try_contextual_followup",
     "try_logic_puzzles_and_word_problems",
     "critic_verify_reply",
 ]

@@ -18,6 +18,7 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 CHECKPOINT_PATH = os.path.join(DATA_DIR, "checkpoint.json")
 MEMORY_PATH = os.path.join(DATA_DIR, "memory.json")
 
+MEMORY_LIMIT = 40
 PROFILE = os.environ.get("PLAYARD_AI_PROFILE", "rpi3b").strip().lower()
 PORT = int(os.environ.get("PLAYARD_AI_PORT", "5010"))
 
@@ -33,7 +34,7 @@ def _load_memory() -> list:
         with open(MEMORY_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, list):
-                return data[-15:]
+                return data[-MEMORY_LIMIT:]
     except Exception:
         pass
     return []
@@ -43,7 +44,7 @@ def _save_memory(mem: list) -> None:
     os.makedirs(DATA_DIR, exist_ok=True)
     tmp = MEMORY_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(mem[-15:], f, ensure_ascii=False, indent=1)
+        json.dump(mem[-MEMORY_LIMIT:], f, ensure_ascii=False, indent=1)
     os.replace(tmp, MEMORY_PATH)
 
 
@@ -100,7 +101,7 @@ class PlayardAiHandler(BaseHTTPRequestHandler):
             with STATE_LOCK:
                 global MEMORY
                 reply, thought, actions, updated_mem = run_gemini_cycle(msg, MEMORY, TRANSFORMER)
-                MEMORY = updated_mem[-15:]
+                MEMORY = updated_mem[-MEMORY_LIMIT:]
                 _save_memory(MEMORY)
             elapsed_ms = int((time.monotonic() - t0) * 1000)
             self._json({
@@ -141,9 +142,10 @@ class PlayardAiHandler(BaseHTTPRequestHandler):
                     "params": TRANSFORMER.estimate_param_count(),
                     "train_steps": TRANSFORMER.train_steps_total,
                     "memory_count": len(MEMORY),
+                    "memory_limit": MEMORY_LIMIT,
                     "tools": [
                         "language_nlu", "math_solver", "math_algebra", "math_sequence",
-                        "logic_deduce", "logic_verify", "time_now", "wiki_search",
+                        "logic_deduce", "logic_verify", "context_calc", "time_now", "wiki_search",
                         "playard_info", "code_helper", "self_introspect", "memory_reflect",
                         "system_status", "neural_transformer",
                     ],
