@@ -150,9 +150,8 @@ def try_self_and_system_introspection(
             "pi 5", "rpi", "tehisintellekt", "transformer",
         )
     )
-    asks_hardware = any(
-        k in norm
-        for k in ("server", "temperatuur", "ram", "mälu on alles", "s.2", "olek", "cpu", "status")
+    asks_hardware = bool(
+        re.search(r"\b(?:server\w*|temperatuur\w*|ram|cpu|s\.2|status)\b|\bmälu on alles|\bserveri olek", norm)
     )
 
     if not asks_tokens_or_arch and not asks_hardware:

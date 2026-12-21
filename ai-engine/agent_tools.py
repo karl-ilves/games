@@ -2,9 +2,9 @@
 Deep Cognitive Reasoning, Working Memory & Tool Orchestration Engine for Playard Game AI 1.1.
 Executes:
   1. Perception & Language Continuity + Typo Repair
-  2. 15-Message Working Memory Reconstruction (Facts, Topics, Math State, Actions)
-  3. Multi-Expert Solvers (Symbolic Math/Algebra/Sequences, Logic/Riddles, Self-Introspection,
-     Playard 3D Studio, Coding, Live Wikipedia Reading Comprehension)
+  2. 40-Message Working Memory Reconstruction (Facts, Topics, Math State, Actions)
+  3. Multi-Clause Decomposer + Multi-Expert Solvers (Applied Science/Finance/FX,
+     Symbolic Math/Algebra/Sequences, Logic/Decisions, Live Research, Code Brain)
   4. 2-Layer Causal Transformer Synthesis + Internal Critic Verification + Online Learning.
 """
 import datetime
@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 from creative_and_code import try_coding_and_planning, try_playard_assistant
+from genius_brain import try_genius_brain
 from knowledge_researcher import (
     try_live_research_qa,
     try_self_and_system_introspection,
@@ -62,6 +63,104 @@ def _build_neural_context(msg: str, memory: List[Dict[str, Any]]) -> str:
     return " ".join(parts)
 
 
+def _run_single_expert(
+    clause: str,
+    memory: List[Dict[str, Any]],
+    frame: Dict[str, Any],
+    transformer: PlayardTransformer,
+    is_et: bool,
+) -> Optional[Dict[str, Any]]:
+    stages = [
+        lambda: try_memory_and_facts(clause, memory, frame, transformer, is_et),
+        lambda: try_reactions_and_greetings(clause, frame, is_et),
+        lambda: try_doubt_or_transform_followup(clause, memory, frame, transformer, is_et),
+        lambda: try_contextual_followup(clause, memory, frame, is_et),
+        lambda: try_topic_followup(clause, memory, frame, is_et),
+        lambda: try_genius_brain(clause, frame, is_et),
+        lambda: try_time_tool(clause, is_et),
+        lambda: try_solve_math(clause, memory, is_et),
+        lambda: try_logic_puzzles_and_word_problems(clause, is_et),
+        lambda: try_self_and_system_introspection(clause, transformer, len(memory), is_et),
+        lambda: try_web_and_weather_tools(clause, frame, is_et),
+        lambda: try_compare_concepts(clause, is_et),
+        lambda: try_creative_writer(clause, is_et),
+        lambda: try_playard_assistant(clause, is_et),
+        lambda: try_coding_and_planning(clause, is_et),
+        lambda: try_practical_or_economic_synthesis(clause, is_et),
+        lambda: try_live_research_qa(clause, frame, is_et),
+    ]
+    for stage_fn in stages:
+        res = stage_fn()
+        if res:
+            return res
+    return None
+
+
+def _try_compound_clauses(
+    msg: str,
+    memory: List[Dict[str, Any]],
+    frame: Dict[str, Any],
+    transformer: PlayardTransformer,
+    is_et: bool,
+) -> Optional[Dict[str, Any]]:
+    low = msg.lower().strip()
+    # Never break single cohesive comparisons, logic chains, or word problems
+    cohesive_guards = (
+        "mis vahe on", "erinevus", "võrdle", "compare", "kumb on", "kas valida",
+        "mul on", "ostan", "jagan", "kõik ", "pikem kui", "suurem kui", "allahindlus", "intress",
+        "pindala", "ümbermõõt", "kolmnurk", "ristkülik", "keskmine", "statistika",
+    )
+    if any(g in low for g in cohesive_guards):
+        return None
+    # Strip trailing conversational banter like "tere. lollpea" stays single
+    if "lollpea" in low or "tobu" in low or "idioot" in low:
+        return None
+
+    raw_parts: List[str] = []
+    if re.search(r"[;?\n]", msg) or re.search(r"!\s+[a-zõäöüA-ZÕÄÖÜ]{3,}", msg):
+        raw_parts = [p.strip() for p in re.split(r"(?<=[!?])\s+|[;\n]+", msg) if len(p.strip()) >= 3]
+    else:
+        raw_parts = [msg.strip()]
+
+    # Expand ' ja ' / ' and ' within parts when right side looks like a distinct question or calculation
+    parts: List[str] = []
+    q_markers = ("mis", "kes", "palju", "kui", "mitu", "millal", "miks", "kuidas", "lahenda", "kirjuta", "arvuta", "otsi", "what", "who", "how", "solve", "write")
+    for p in raw_parts:
+        m_ja = re.split(r"\s+(?:ja|ning|and)\s+", p, maxsplit=1, flags=re.IGNORECASE)
+        if len(m_ja) == 2 and len(m_ja[0].strip()) >= 5 and len(m_ja[1].strip()) >= 5 and (any(m in m_ja[1].lower() for m in q_markers) or re.search(r"\d", m_ja[1])):
+            parts.extend([m_ja[0].strip(), m_ja[1].strip()])
+        else:
+            parts.append(p)
+        if len(parts) >= 3:
+            break
+    parts = parts[:3]
+
+    if len(parts) < 2:
+        return None
+
+    results: List[Dict[str, Any]] = []
+    for p in parts:
+        res = _run_single_expert(p, memory, frame, transformer, is_et)
+        if not res or res.get("tool") == "reasoning_clarify":
+            return None
+        results.append(res)
+
+    combined_reply = "\n\n".join(f"**{idx + 1})** {r['reply']}" for idx, r in enumerate(results))
+    main_res = results[-1] if results[0].get("tool") == "conversation_greeting" else results[0]
+    return {
+        "tool": main_res.get("tool", "compound_reasoning"),
+        "topic": results[-1].get("topic") or main_res.get("topic"),
+        "title": results[-1].get("title") or main_res.get("title"),
+        "value": results[-1].get("value") if results[-1].get("value") is not None else main_res.get("value"),
+        "result": results[-1].get("result") if results[-1].get("result") is not None else main_res.get("result"),
+        "rate": results[-1].get("rate") or main_res.get("rate"),
+        "hours": results[-1].get("hours") or main_res.get("hours"),
+        "summary": "Compound (" + " + ".join(r.get("tool", "") for r in results) + ")",
+        "thought": f"2. Jaotasin liitküsimuse {len(results)} iseseisvaks osaks (`{'` + `'.join(p[:22] for p in parts)}`) ja lahendasin kõik järgemööda.",
+        "reply": combined_reply,
+    }
+
+
 def run_gemini_cycle(
     prompt_text: str,
     memory: List[Dict[str, Any]],
@@ -79,33 +178,11 @@ def run_gemini_cycle(
         + (f" ning laadin {MEMORY_LIMIT}-sõnumilisest mälust ({len(memory)}/{MEMORY_LIMIT}, aktiivne teema: `{frame['active_topic']}`)." if frame.get("active_topic") else f" ning kontrollin mälu ({len(memory)}/{MEMORY_LIMIT}).")
     ]
     actions: List[Dict[str, Any]] = []
-    chosen: Optional[Dict[str, Any]] = None
+    chosen: Optional[Dict[str, Any]] = _try_compound_clauses(msg, memory, frame, transformer, is_et)
     allow_online_learn = False
 
-    # Run ordered multi-expert cognitive stages
-    stages = [
-        lambda: try_memory_and_facts(msg, memory, frame, transformer, is_et),
-        lambda: try_reactions_and_greetings(msg, frame, is_et),
-        lambda: try_doubt_or_transform_followup(msg, memory, frame, transformer, is_et),
-        lambda: try_contextual_followup(msg, memory, frame, is_et),
-        lambda: try_topic_followup(msg, memory, frame, is_et),
-        lambda: try_time_tool(msg, is_et),
-        lambda: try_solve_math(msg, memory, is_et),
-        lambda: try_logic_puzzles_and_word_problems(msg, is_et),
-        lambda: try_self_and_system_introspection(msg, transformer, len(memory), is_et),
-        lambda: try_web_and_weather_tools(msg, frame, is_et),
-        lambda: try_compare_concepts(msg, is_et),
-        lambda: try_creative_writer(msg, is_et),
-        lambda: try_playard_assistant(msg, is_et),
-        lambda: try_coding_and_planning(msg, is_et),
-        lambda: try_practical_or_economic_synthesis(msg, is_et),
-        lambda: try_live_research_qa(msg, frame, is_et),
-    ]
-
-    for stage_fn in stages:
-        chosen = stage_fn()
-        if chosen:
-            break
+    if not chosen:
+        chosen = _run_single_expert(msg, memory, frame, transformer, is_et)
 
     # Final Neural + Semantic Synthesis stage
     if not chosen:

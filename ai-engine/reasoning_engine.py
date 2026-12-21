@@ -40,13 +40,17 @@ def critic_verify_reply(
     if reply and reply[0].islower():
         reply = reply[0].upper() + reply[1:]
 
-    if tool in ("math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert", "word_problem", "context_calc", "math_stats", "math_calendar"):
+    if tool in (
+        "math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert",
+        "word_problem", "context_calc", "math_stats", "math_calendar",
+        "live_currency", "applied_finance", "applied_physics", "applied_health", "applied_math",
+    ):
         chk = candidate.get("verify_check")
         step_note = f" (kontroll: `{chk}` ✓)" if chk else " ✓"
         thought = f"3. Kriitikakontroll: matemaatiline ja loogiline vastus kinnitatud{step_note}."
     elif tool == "wiki_search":
         thought = f"3. Kriitikakontroll: vastus on kinnitatud artikliga `{candidate.get('title', 'Wikipedia')}` ja vastab esitatud küsimusele."
-    elif tool in ("logic_verify", "logic_deduce", "logic_syllogism", "logic_riddle", "logic_compare", "logic_number", "memory_reflect"):
+    elif tool in ("logic_verify", "logic_deduce", "logic_syllogism", "logic_riddle", "logic_compare", "logic_number", "memory_reflect", "decision_matrix", "science_reasoning"):
         thought = "3. Kriitikakontroll: loogiline järeldus, vestlusajalugu ja eeldused on üle kontrollitud."
     elif tool == "self_introspect" or tool == "system_status":
         thought = "3. Kriitikakontroll: näitajad loetud otse töötavast mudelist ja serverist."

@@ -119,67 +119,139 @@ def try_playard_assistant(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     }
 
 
+CODE_TEMPLATES = [
+    (
+        ("algarv", "prime"),
+        "Prime check O(√n)",
+        "def is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for d in range(2, int(n ** 0.5) + 1):\n        if n % d == 0:\n            return False\n    return True",
+        "function isPrime(n) {\n  if (n < 2) return false;\n  for (let i = 2; i * i <= n; i++) {\n    if (n % i === 0) return false;\n  }\n  return true;\n}",
+    ),
+    (
+        ("fibonacci",),
+        "Iterative Fibonacci O(n)",
+        "def fibonacci(n: int) -> int:\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a",
+        "function fibonacci(n) {\n  let a = 0, b = 1;\n  for (let i = 0; i < n; i++) [a, b] = [b, a + b];\n  return a;\n}",
+    ),
+    (
+        ("faktoriaal", "factorial"),
+        "Factorial function",
+        "def factorial(n: int) -> int:\n    res = 1\n    for i in range(2, n + 1):\n        res *= i\n    return res",
+        "function factorial(n) {\n  let res = 1;\n  for (let i = 2; i <= n; i++) res *= i;\n  return res;\n}",
+    ),
+    (
+        ("palindroom", "palindrome", "tagurpidi", "reverse"),
+        "Palindrome & reverse string check",
+        "def is_palindrome(text: str) -> bool:\n    clean = ''.join(c.lower() for c in text if c.isalnum())\n    return clean == clean[::-1]",
+        "function isPalindrome(text) {\n  const clean = text.toLowerCase().replace(/[^a-z0-9õäöü]/g, '');\n  return clean === [...clean].reverse().join('');\n}",
+    ),
+    (
+        ("binaarotsing", "binary search"),
+        "Binary Search O(log n)",
+        "def binary_search(arr: list[int], target: int) -> int:\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        lo, hi = (mid + 1, hi) if arr[mid] < target else (lo, mid - 1)\n    return -1",
+        "function binarySearch(arr, target) {\n  let lo = 0, hi = arr.length - 1;\n  while (lo <= hi) {\n    const mid = (lo + hi) >> 1;\n    if (arr[mid] === target) return mid;\n    if (arr[mid] < target) lo = mid + 1; else hi = mid - 1;\n  }\n  return -1;\n}",
+    ),
+    (
+        ("sorteeri", "quicksort", "bubble sort", "sort list", "sort array"),
+        "Quicksort / Clean sort",
+        "def quicksort(arr: list[int]) -> list[int]:\n    if len(arr) <= 1:\n        return arr\n    pivot = arr[len(arr) // 2]\n    return quicksort([x for x in arr if x < pivot]) + [x for x in arr if x == pivot] + quicksort([x for x in arr if x > pivot])",
+        "function sortNumbers(arr) {\n  return arr.toSorted((a, b) => a - b);\n}",
+    ),
+    (
+        ("süt", "gcd", "ühisosa"),
+        "Euclidean GCD",
+        "def gcd(a: int, b: int) -> int:\n    while b:\n        a, b = b, a % b\n    return abs(a)",
+        "function gcd(a, b) {\n  while (b !== 0) [a, b] = [b, a % b];\n  return Math.abs(a);\n}",
+    ),
+    (
+        ("fizzbuzz",),
+        "Classic FizzBuzz",
+        "for i in range(1, 31):\n    print(('Fizz' * (i % 3 == 0) + 'Buzz' * (i % 5 == 0)) or i)",
+        "for (let i = 1; i <= 30; i++) {\n  console.log((i % 3 === 0 ? 'Fizz' : '') + (i % 5 === 0 ? 'Buzz' : '') || i);\n}",
+    ),
+    (
+        ("parool", "password"),
+        "Secure random password generator",
+        "import secrets, string\nchars = string.ascii_letters + string.digits + '!@#$%'\npw = ''.join(secrets.choice(chars) for _ in range(14))\nprint(pw)",
+        "const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';\nconst bytes = crypto.getRandomValues(new Uint32Array(14));\nconst pw = Array.from(bytes, (b) => chars[b % chars.length]).join('');",
+    ),
+    (
+        ("fetch", "api", "json"),
+        "Async HTTP JSON request",
+        "import json, urllib.request\nwith urllib.request.urlopen('https://api.example.com/data', timeout=5) as r:\n    data = json.loads(r.read().decode())",
+        "async function loadData(url) {\n  const res = await fetch(url, { signal: AbortSignal.timeout(5000) });\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return res.json();\n}",
+    ),
+    (
+        ("three", "kuubik", "cube", "3d"),
+        "Three.js 3D animated mesh",
+        "const geo = new THREE.BoxGeometry(1, 1, 1);\nconst mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });\nconst cube = new THREE.Mesh(geo, mat);\nscene.add(cube);",
+        "const geo = new THREE.BoxGeometry(1, 1, 1);\nconst mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });\nconst cube = new THREE.Mesh(geo, mat);\nscene.add(cube);",
+    ),
+    (
+        ("html", "nupp", "button", "css"),
+        "Accessible HTML button snippet",
+        "<button type=\"button\" class=\"play-btn\">Alusta</button>\n<style>.play-btn{padding:10px 18px;border-radius:10px;border:0;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;}</style>",
+        "<button type=\"button\" class=\"play-btn\">Alusta</button>\n<style>.play-btn{padding:10px 18px;border-radius:10px;border:0;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;}</style>",
+    ),
+    (
+        ("loop", "tsükkel", "1 kuni 10", "1 to 10"),
+        "1..10 loop example",
+        "for i in range(1, 11):\n    print(i)",
+        "for (let i = 1; i <= 10; i++) {\n  console.log(i);\n}",
+    ),
+]
+
+
+def _diagnose_error_or_bigo(norm: str, is_et: bool) -> Optional[Dict[str, Any]]:
+    if any(k in norm for k in ("big o", "big-o", "ajaline keerukus", "o(n)", "o(log n)", "keerukus")):
+        reply = (
+            "**Algoritmi ajaline keerukus (Big-O spikker):**\n"
+            "- **`O(1)`** — Kohene (nt listi indeksi lugemine `arr[0]` või dict lookup).\n"
+            "- **`O(log n)`** — Väga kiire, poolitab otsingu igal sammul (*binaarotsing*).\n"
+            "- **`O(n)`** — Lineaarne, käib läbi iga elemendi ühe korra (*lihtne tsükkel*).\n"
+            "- **`O(n log n)`** — Optimaalne üldine sorteerimine (*Timsort / Quicksort*).\n"
+            "- **`O(n²)`** — Kaks pesastatud tsüklit (*aeglane suurtel andmetel*)."
+            if is_et
+            else "**Big-O Cheat Sheet:** `O(1)` constant < `O(log n)` binary search < `O(n)` single loop < `O(n log n)` optimal sort < `O(n²)` nested loops."
+        )
+        return {"tool": "code_explain", "topic": "Big-O", "summary": "Explained Big-O notation", "thought": "2. Selgitan algoritmide ajalise keerukuse klasse.", "reply": reply}
+
+    err_guides = {
+        "syntaxerror": "Süntaksiviga: puudub koolon `:`, sulg `)`/`}`, jutumärk või taane on paigast ära.",
+        "typeerror": "Tüübiviga: proovitakse liita/kasutada sobimatuid tüüpe (nt number + tekst või kutsutakse välja väärtust, mis pole funktsioon).",
+        "indexerror": "Indeksiviga: proovitakse lugeda listist positsiooni, mida seal pole (nt 3-elemendilisest listist indeksit `[3]`).",
+        "keyerror": "Võtmeviga: otsitakse sõnastikust (`dict`) võtit, mida seal ei eksisteeri (kasuta `.get('key')`!).",
+        "referenceerror": "Viiteviga (JS): kasutatakse muutujat enne selle deklareerimist (`let`/`const`) või nimi on valesti kirjutatud.",
+        "nonetype": "`NoneType` viga: funktsioon tagastas `None` (tühi väärtus), aga kood eeldas objekti/listi/numbrit.",
+    }
+    for key, desc in err_guides.items():
+        if key in norm:
+            return {
+                "tool": "code_explain",
+                "topic": key,
+                "summary": f"Explained {key}",
+                "thought": f"2. Diagnoosin programmeerimisvea `{key}` ja annan parandusvihje.",
+                "reply": f"**Vea `{key}` põhjus ja lahendus:**\n- {desc}" if is_et else f"**`{key}` cause:** check null/type/bounds matching this error class.",
+            }
+    return None
+
+
 def try_coding_and_planning(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=True).lower()
     if re.match(r"^(?:kuidas õppida|kuidas alustada|how to learn)\b", norm) and "kood" not in norm and "näide" not in norm:
         return None
-    wants_code = any(k in norm for k in ("kood", "funktsioon", "skript", "python", "javascript", "typescript", "html", "three.js", "threejs", "loop", "for tsükkel", "function", "code snippet", "algorithm"))
+
+    diag = _diagnose_error_or_bigo(norm, is_et)
+    if diag:
+        return diag
+
+    wants_code = any(k in norm for k in ("kood", "funktsioon", "skript", "python", "javascript", "typescript", "html", "three.js", "threejs", "loop", "for tsükkel", "function", "code snippet", "algorithm", "algoritm", "binaarotsing", "binary search", "sorteeri", "quicksort", "palindroom", "palindrome", "fizzbuzz", "faktoriaal", "factorial", "parool", "stopper", "süt", "gcd"))
     if not wants_code:
-        # Also detect comparison queries like "võrdle python ja javascript"
-        m_cmp_txt = re.match(r"^(?:võrdle|compare)\s+(.+?)\s+(?:ja|vs|and|with)\s+(.+)$", norm)
-        if m_cmp_txt:
-            a, b = m_cmp_txt.group(1).strip(), m_cmp_txt.group(2).strip(" ?!.")
-            if ("python" in a or "python" in b) and ("javascript" in a or "js" in b or "javascript" in b or "js" in a):
-                reply = (
-                    "**Python vs JavaScript** võrdlus:\n"
-                    "- **Python:** väga loetav süntaks, suurepärane tehisintellekti, andmeteaduse ja taustaserverite (nagu see AI mootor!) jaoks.\n"
-                    "- **JavaScript / TypeScript:** töötab otse igas brauseris, hädavajalik veebilehtede, 3D mängude (*Three.js*) ja reaalajas kasutajaliideste ehitamiseks."
-                    if is_et
-                    else "**Python vs JavaScript**:\n- **Python:** clean syntax, ideal for AI, scripting, and backend logic.\n- **JavaScript/TypeScript:** native browser execution, ideal for UI and Three.js 3D games."
-                )
-                return {
-                    "tool": "reasoning_compare",
-                    "topic": f"{a} vs {b}",
-                    "summary": "Compared Python vs JavaScript",
-                    "thought": "2. Analüüsin ja võrdlen kahe programmeerimiskeele tugevusi ja kasutuskohti.",
-                    "reply": reply,
-                }
         return None
 
-    is_js = any(k in norm for k in ("javascript", "js", "typescript", "three"))
-    lang_tag = "javascript" if is_js else "python"
+    is_js = any(k in norm for k in ("javascript", "js", "typescript", "three", "html"))
+    lang_tag = "html" if "html" in norm else ("javascript" if is_js else "python")
 
-    if any(k in norm for k in ("algarv", "prime")):
-        code = (
-            "function isPrime(n) {\n  if (n < 2) return false;\n  for (let i = 2; i * i <= n; i++) {\n    if (n % i === 0) return false;\n  }\n  return true;\n}"
-            if is_js
-            else "def is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for d in range(2, int(n ** 0.5) + 1):\n        if n % d == 0:\n            return False\n    return True"
-        )
-        summary_note = "Prime check algorithm O(√n)"
-    elif "fibonacci" in norm:
-        code = (
-            "function fibonacci(n) {\n  let a = 0, b = 1;\n  for (let i = 0; i < n; i++) [a, b] = [b, a + b];\n  return a;\n}"
-            if is_js
-            else "def fibonacci(n: int) -> int:\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a"
-        )
-        summary_note = "Iterative Fibonacci generator"
-    elif "three" in norm or "kuubik" in norm or "cube" in norm or "3d" in norm:
-        lang_tag = "javascript"
-        code = (
-            "const geo = new THREE.BoxGeometry(1, 1, 1);\n"
-            "const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });\n"
-            "const cube = new THREE.Mesh(geo, mat);\n"
-            "scene.add(cube);"
-        )
-        summary_note = "Three.js 3D cube mesh setup"
-    elif any(k in norm for k in ("loop", "tsükkel", "1 kuni 10", "1 to 10")):
-        code = (
-            "for (let i = 1; i <= 10; i++) {\n  console.log(i);\n}"
-            if is_js
-            else "for i in range(1, 11):\n    print(i)"
-        )
-        summary_note = "1..10 loop example"
-    elif "python" in norm and not is_js and ("mis on" in norm or "what is" in norm or "explain" in norm or "seleta" in norm):
+    if "python" in norm and not is_js and ("mis on" in norm or "what is" in norm or "explain" in norm or "seleta" in norm) and not any(k in norm for k in ("kood", "näide", "funktsioon", "tee", "kirjuta")):
         return {
             "tool": "code_explain",
             "topic": "Python",
@@ -191,9 +263,19 @@ def try_coding_and_planning(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
                 else "**Python** is a readable, versatile programming language widely used for AI, backend servers (including this Playard AI engine!), and scientific computing."
             ),
         }
-    else:
+
+    code, summary_note = None, ""
+    for kws, note, py_snip, js_snip in CODE_TEMPLATES:
+        if any(k in norm for k in kws):
+            if "three" in kws or "html" in kws:
+                lang_tag = "html" if "html" in kws else "javascript"
+            code = js_snip if is_js else py_snip
+            summary_note = note
+            break
+
+    if not code:
         code = (
-            "function greet(name) {\n  return `Tere, ${name}!`;\n}\nconsole.log(greet('Playard'));"
+            "function solve(items) {\n  return items.reduce((a, b) => a + b, 0);\n}\nconsole.log(solve([2, 4, 6]));"
             if is_js
             else "def solve(items: list[int]) -> int:\n    return sum(items)\n\nprint(solve([2, 4, 6]))"
         )

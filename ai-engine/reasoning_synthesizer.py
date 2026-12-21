@@ -97,13 +97,8 @@ def _short_wiki_def(term: str, is_et: bool, skip_bio: bool = False, prefer_tech:
 def try_compare_concepts(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     raw_low = msg.lower().strip(" ?!.")
     norm = normalize_text(msg, repair_typos=True).strip(" ?!.")
-    m = re.search(
-        r"(?:mis vahe on|mis on vahe|erinevus|difference between)\s+(.+?)\s+(?:ja|ning|vs|and)\s+(.+?)(?:\s+vahel)?$",
-        raw_low,
-    ) or re.search(
-        r"(?:mis vahe on|mis on vahe|erinevus|difference between)\s+(.+?)\s+(?:ja|ning|vs|and)\s+(.+?)(?:\s+vahel)?$",
-        norm,
-    )
+    pat = r"(?:mis vahe on|mis on vahe|erinevus|võrdle|compare|difference between)\s+(.+?)\s+(?:ja|ning|vs|and|with)\s+(.+?)(?:\s+vahel)?$"
+    m = re.search(pat, raw_low) or re.search(pat, norm)
     if not m:
         return None
     a = m.group(1).strip(" \"'")
@@ -111,8 +106,9 @@ def try_compare_concepts(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     if len(a) < 2 or len(b) < 2:
         return None
 
-    da = _short_wiki_def(a, is_et, skip_bio=True)
-    db = _short_wiki_def(b, is_et, skip_bio=True)
+    tech_kws = ("python", "javascript", "js", "typescript", "html", "css", "sql", "java", "c++")
+    da = _short_wiki_def(a, is_et, skip_bio=True, prefer_tech=any(k in a for k in tech_kws))
+    db = _short_wiki_def(b, is_et, skip_bio=True, prefer_tech=any(k in b for k in tech_kws))
     if not da and not db:
         return None
 

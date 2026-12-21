@@ -145,7 +145,9 @@ class PlayardAiHandler(BaseHTTPRequestHandler):
                     "memory_limit": MEMORY_LIMIT,
                     "tools": [
                         "language_nlu", "math_solver", "math_algebra", "math_sequence",
-                        "logic_deduce", "logic_verify", "context_calc", "time_now", "wiki_search",
+                        "logic_deduce", "logic_verify", "context_calc", "live_currency",
+                        "applied_finance", "applied_physics", "applied_health",
+                        "decision_matrix", "science_reasoning", "time_now", "wiki_search",
                         "playard_info", "code_helper", "self_introspect", "memory_reflect",
                         "system_status", "neural_transformer",
                     ],
