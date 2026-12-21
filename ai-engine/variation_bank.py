@@ -518,15 +518,25 @@ def generate_compliment(is_et: bool, seen_fps: Optional[Set[str]] = None) -> str
     )
 
 
-def generate_bored_suggestion(is_et: bool, seen_fps: Optional[Set[str]] = None) -> str:
+def generate_bored_suggestion(is_et: bool, seen_fps: Optional[Set[str]] = None, is_plan: bool = False) -> str:
     if is_et:
-        intros = [
-            "🎯 Peletame igavuse sekundiga minema! Vali siit üks:",
-            "🔥 Igavus kadugu kohe! Vaata, mida võiksime proovida:",
-            "🚀 Mul on sulle värske valik ägedaid ideid valmis:",
-            "⚡ Aeg mängida mõtetega! Kas katsetame ühte neist?",
-            "🎮 Täiuslik hetk millegi laheda jaoks — näiteks:",
-        ]
+        intros = (
+            [
+                "🚀 Vaatame, mida ägedat me koos ette võtame! Vali siit üks:",
+                "🎯 Mul on kohe mitu head mõtet, mida teha võiksime:",
+                "⚡ Haara siit üks põnev suund ja hakkame pihta:",
+                "🎮 Valik on sinu — teeme näiteks ühe neist:",
+                "💡 Siin on värske valik asju, mida koos katsetada saame:",
+            ]
+            if is_plan
+            else [
+                "🎯 Peletame igavuse sekundiga minema! Vali siit üks:",
+                "🔥 Igavus kadugu kohe! Vaata, mida võiksime proovida:",
+                "🚀 Mul on sulle värske valik ägedaid ideid valmis:",
+                "⚡ Aeg mängida mõtetega! Kas katsetame ühte neist?",
+                "🎮 Täiuslik hetk millegi laheda jaoks — näiteks:",
+            ]
+        )
         ideas = [
             "🧮 Pane mind proovile: `lahenda x^2 - 5x + 6 = 0` või `2, 6, 12, 20, ?`",
             "🌤️ Küsi reaalaja ilma või kurssi: `mis ilm on Tallinnas?`, `100 USD eurodes`",
@@ -546,9 +556,14 @@ def generate_bored_suggestion(is_et: bool, seen_fps: Optional[Set[str]] = None) 
 
         return pick_fresh_generated(_build, seen_fps)
 
+    en_intros = (
+        ["🚀 Here are 3 fun things we can do right now:", "🎯 What shall we tackle? Try one of these:", "⚡ Ready whenever you are — pick an idea:"]
+        if is_plan
+        else ["🎯 Let us cure boredom right now!", "🚀 Here are 3 fresh things we can try:", "🔥 Ready for a quick challenge?"]
+    )
     return pick_fresh_generated(
         lambda: (
-            f"{_RNG.choice(['🎯 Let us cure boredom right now!', '🚀 Here are 3 fresh things we can try:', '🔥 Ready for a quick challenge?'])}\n- "
+            f"{_RNG.choice(en_intros)}\n- "
             + "\n- ".join(_RNG.sample([
                 "🧮 Math puzzle: `solve x^2 - 5x + 6 = 0` or `2, 6, 12, 20, ?`",
                 "🌤️ Live check: `weather in Tallinn` or `100 USD in EUR`",

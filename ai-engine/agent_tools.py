@@ -70,6 +70,7 @@ def _run_single_expert(
     frame: Dict[str, Any],
     transformer: PlayardTransformer,
     is_et: bool,
+    allow_greet_strip: bool = True,
 ) -> Optional[Dict[str, Any]]:
     stages = [
         lambda: try_memory_and_facts(clause, memory, frame, transformer, is_et),
@@ -94,6 +95,25 @@ def _run_single_expert(
         res = stage_fn()
         if res:
             return res
+
+    # If user combined a greeting + request without punctuation separation ("tšau mida teeme", "tere mis ilm on")
+    if allow_greet_strip:
+        m_greet = re.match(
+            r"^(tere(?:\s+hommikust|\s+päevast|\s+õhtust)?|t[sš]au(?:ki)?|[sš]au|hei+|tervist|jou+|hi|hello|hey)\b[.,!?\s]+(.+)$",
+            clause.strip(),
+            re.IGNORECASE,
+        )
+        if m_greet:
+            greet_raw = m_greet.group(1).strip()
+            rest = m_greet.group(2).strip()
+            if len(rest) >= 2 and rest.lower().strip(" ?!.") not in ("seal", "taas", "ka", "palun", "ai", "playard", "there", "again", "everyone"):
+                sub = _run_single_expert(rest, memory, frame, transformer, is_et, allow_greet_strip=False)
+                if sub:
+                    g_lbl = greet_raw[:1].upper() + greet_raw[1:].lower()
+                    if sub.get("tool") not in ("conversation_greeting", "conversation_banter"):
+                        sub = dict(sub)
+                        sub["reply"] = f"👋 {g_lbl}! {sub['reply']}"
+                    return sub
     return None
 
 
@@ -118,8 +138,8 @@ def _try_compound_clauses(
         return None
 
     raw_parts: List[str] = []
-    if re.search(r"[;?\n]", msg) or re.search(r"!\s+[a-zõäöüA-ZÕÄÖÜ]{3,}", msg):
-        raw_parts = [p.strip() for p in re.split(r"(?<=[!?])\s+|[;\n]+", msg) if len(p.strip()) >= 3]
+    if re.search(r"[;?\n]", msg) or re.search(r"(?<=[a-zõäöüA-ZÕÄÖÜ!?])\.\s+\S+|!\s+[a-zõäöüA-ZÕÄÖÜ]{3,}", msg):
+        raw_parts = [p.strip() for p in re.split(r"(?<=[a-zõäöüA-ZÕÄÖÜ!?])\.\s+|(?<=[!?])\s+|[;\n]+", msg) if len(p.strip()) >= 3]
     else:
         raw_parts = [msg.strip()]
 
@@ -146,8 +166,15 @@ def _try_compound_clauses(
             return None
         results.append(res)
 
-    combined_reply = "\n\n".join(f"**{idx + 1})** {r['reply']}" for idx, r in enumerate(results))
-    main_res = results[-1] if results[0].get("tool") == "conversation_greeting" else results[0]
+    if len(results) == 2 and results[0].get("tool") == "conversation_greeting":
+        g_word = parts[0].strip(" .!?")
+        g_clean = g_word[:1].upper() + g_word[1:].lower()
+        combined_reply = f"👋 {g_clean}! {results[1]['reply']}"
+        main_res = results[1]
+    else:
+        combined_reply = "\n\n".join(f"**{idx + 1})** {r['reply']}" for idx, r in enumerate(results))
+        main_res = results[-1] if results[0].get("tool") == "conversation_greeting" else results[0]
+
     return {
         "tool": main_res.get("tool", "compound_reasoning"),
         "topic": results[-1].get("topic") or main_res.get("topic"),

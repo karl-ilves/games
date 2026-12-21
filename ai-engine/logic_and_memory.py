@@ -284,12 +284,20 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_plead_smart(is_plead_smart, is_et, seen_fps),
         }
 
-    if clean_smalltalk in ("igav", "bored") or any(k in norm for k in ("mul on igav", "igav on", "on igav", "igavaks kisub", "mida teha", "mida võiks teha", "i am bored", "bored")):
+    plan_phrases = (
+        "mida teeme", "mis teeme", "mida me teeme", "mis me teeme", "mida täna teeme",
+        "mis täna teeme", "mida me täna teeme", "mida teha", "mida võiks teha",
+        "mida võiksime teha", "mida saaks teha", "mida teeme nüüd", "mida me teha võiks",
+        "what should we do", "what shall we do", "what are we doing", "what can we do", "what do we do",
+    )
+    is_bored_q = clean_smalltalk in ("igav", "bored") or any(k in norm for k in ("mul on igav", "igav on", "on igav", "igavaks kisub", "i am bored", "bored"))
+    is_plan_q = clean_smalltalk in plan_phrases or any(k in norm for k in plan_phrases)
+    if is_bored_q or is_plan_q:
         return {
             "tool": "creative_suggest",
             "summary": "Suggested smart activities",
-            "thought": "2. Kasutajal on igav — komponeerin värske valiku tegevusi ja mõistatusi.",
-            "reply": generate_bored_suggestion(is_et, seen_fps),
+            "thought": "2. Kasutaja küsib tegevusplaani või ideid — pakun välja värske valiku võimalusi.",
+            "reply": generate_bored_suggestion(is_et, seen_fps, is_plan=(is_plan_q and not is_bored_q)),
         }
 
     if re.search(r"\b(?:nali|nalja|naljakas|naljakat|huumor\w*|joke\w*|funny)\b", norm) and not any(x in norm for x in ("ei ole nali", "pole nali", "not funny")):

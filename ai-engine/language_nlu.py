@@ -37,6 +37,7 @@ ET_HINTS = {
     "vaikselt", "normaalselt", "olgu", "davai", "kõik", "midagi", "küsinud",
     "toimub", "teoksil", "plaanis", "suva", "isegi", "aimugi", "tšillin", "tsillin",
     "igav", "selge", "lahe", "äge", "tubli", "okei", "nõus", "mhm", "jep", "noh", "värk",
+    "tšau", "tsau", "teeme", "teha", "plaan", "plaani",
 }
 
 EN_HINTS = {
@@ -116,6 +117,10 @@ SLANG_MAP_ET = {
     "tereee": "tere",
     "jouuu": "jou",
     "tsauki": "tsau",
+    "tšau": "tsau",
+    "tšauki": "tsau",
+    "šau": "tsau",
+    "sau": "tsau",
     "nsm": "niisama",
     "dvj": "davai",
     "sup": "whats up",
