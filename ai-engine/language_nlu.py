@@ -40,6 +40,10 @@ ET_HINTS = {
     "tšau", "tsau", "teeme", "teha", "plaan", "plaani",
     "neti", "netis", "nett", "netti", "interneti", "internetis", "veebis", "veebist",
     "koodi", "koodis", "mängus", "mängust", "arvutis", "sellega", "selles", "sellest",
+    "keel", "keelt", "keeles", "keelde", "maailmas", "iga", "igat", "kõiki",
+    "räägid", "räägib", "küsi", "küsid", "küsida", "mõtlen", "mõtled", "tööta",
+    "mäleta", "mäletad", "käib", "läheb", "soome", "saksa", "prantsuse", "hispaania",
+    "vene", "jaapani", "rootsi", "läti", "itaalia", "tõlgi", "olene", "oleneb",
 }
 
 EN_HINTS = {
@@ -55,6 +59,11 @@ EN_HINTS = {
     "number", "sequence", "code", "python", "write", "make", "build", "create",
     "draw", "generate", "image", "picture", "plot", "graph", "pixel", "robot",
     "game", "games", "bored", "joke", "name", "between", "bigger", "smaller",
+    "nothing", "chilling", "same", "alright", "dunno", "asked",
+    "language", "languages", "translate", "every", "world", "typos", "typo",
+    "weather", "solve", "equation", "country", "capital", "morning", "evening",
+    "hello", "friend", "friends", "feels", "feeling",
+    "helsinki", "london", "berlin", "paris", "madrid", "tokyo", "tallinn", "tartu",
 }
 
 SLANG_MAP_ET = {
@@ -67,14 +76,20 @@ SLANG_MAP_ET = {
     "tl": "teil",
     "mdagi": "midagi",
     "midgi": "midagi",
+    "midgai": "midagi",
     "kle": "kuule",
     "plz": "palun",
     "pls": "palun",
+    "plun": "palun",
+    "paln": "palun",
     "tegelt": "tegelikult",
+    "tegelkt": "tegelikult",
     "oke": "okei",
     "okidoki": "okei",
     "tänks": "aitäh",
     "tänud": "aitäh",
+    "aitah": "aitäh",
+    "aith": "aitäh",
     "thx": "thanks",
     "ty": "thanks",
     "prageu": "praegu",
@@ -86,8 +101,17 @@ SLANG_MAP_ET = {
     "eestikeeles": "eesti keeles",
     "inglisekeel": "inglise keel",
     "inglisekeeles": "inglise keeles",
+    "soomekeel": "soome keel",
+    "soomekeeles": "soome keeles",
+    "saksakeel": "saksa keel",
+    "saksakeeles": "saksa keeles",
+    "venekeel": "vene keel",
+    "venekeeles": "vene keeles",
+    "igatkeelt": "igat keelt",
     "wut": "what",
     "wat": "what",
+    "waht": "what",
+    "hwat": "what",
     "hav": "have",
     "hve": "have",
     "toknes": "tokens",
@@ -100,6 +124,23 @@ SLANG_MAP_ET = {
     "hingvad": "hingavad",
     "kalkuleeri": "arvuta",
     "kalguleeri": "arvuta",
+    "arvta": "arvuta",
+    "lahnda": "lahenda",
+    "vorand": "võrrand",
+    "vorrand": "võrrand",
+    "ruutjur": "ruutjuur",
+    "rudus": "ruudus",
+    "kuubs": "kuubis",
+    "kudas": "kuidas",
+    "kuidass": "kuidas",
+    "milal": "millal",
+    "misk": "miks",
+    "mikss": "miks",
+    "kusimus": "küsimus",
+    "kusimusi": "küsimusi",
+    "moistatus": "mõistatus",
+    "kiruta": "kirjuta",
+    "krjuta": "kirjuta",
     "joonisa": "joonista",
     "joonisda": "joonista",
     "jonista": "joonista",
@@ -109,24 +150,54 @@ SLANG_MAP_ET = {
     "kosmasest": "kosmosest",
     "kosmase": "kosmose",
     "luletus": "luuletus",
+    "luulets": "luuletus",
     "luuletst": "luuletus",
+    "lultus": "luuletus",
     "suvalne": "suvaline",
     "tallinas": "tallinnas",
+    "tallin": "tallinn",
+    "tallnas": "tallinnas",
     "tartuss": "tartus",
     "kuidasläheb": "kuidas läheb",
     "miskeell": "mis kell",
-    "mikss": "miks",
+    "miskell": "mis kell",
+    "mison": "mis on",
+    "keson": "kes on",
+    "kuson": "kus on",
+    "kason": "kas on",
+    "misilm": "mis ilm",
+    "misikka": "mis ikka",
+    "räägiveel": "räägi veel",
+    "midateeme": "mida teeme",
+    "eitea": "ei tea",
+    "eiole": "ei ole",
     "tereee": "tere",
+    "tre": "tere",
     "jouuu": "jou",
     "tsauki": "tsau",
     "tšau": "tsau",
     "tšauki": "tsau",
+    "tsua": "tsau",
     "šau": "tsau",
     "sau": "tsau",
+    "nlai": "nali",
     "nsm": "niisama",
+    "lhb": "läheb",
+    "kds": "kuidas",
+    "plj": "palju",
+    "mtd": "mõtled",
+    "rgi": "räägi",
+    "mll": "millal",
     "dvj": "davai",
     "sup": "whats up",
     "idk": "ma ei tea",
+    "how are u": "how are you",
+    "how r u": "how are you",
+    "how r you": "how are you",
+    "r u": "are you",
+    "thank u": "thank you",
+    "thx u": "thank you",
+    "weathr": "weather",
 }
 
 CORE_LEXICON = sorted(
@@ -158,6 +229,9 @@ CORE_LEXICON = sorted(
         "mäed", "meri", "mets", "päikeseloojang", "robot", "kass", "koer",
         "auto", "maja", "rakett", "kroon", "süda", "mõõk", "draakon",
         "luuletus", "luuletuse", "luuletust", "mänguidee",
+        "küsimus", "mõistatus", "vastus", "kirjaviga", "kirjavigadest", "vigadest",
+        "paranda", "vabandust", "ütle", "täna", "rõõm", "külm", "õun", "jää", "öö",
+        "sõna", "sõnad", "töö", "lahenda", "lühidalt", "koosta",
     }
 )
 
@@ -249,40 +323,93 @@ def stem_word(word: str) -> str:
     return w
 
 
+_VALID_SHORT_WORDS = {
+    "mis", "kes", "kas", "kus", "siis", "nii", "see", "too", "kui", "aga", "ja", "või",
+    "ei", "jah", "oli", "ole", "on", "saab", "teeb", "teen", "teeme", "anna", "mina", "sina",
+    "tema", "meie", "teie", "nad", "kaks", "kolm", "neli", "viis", "kuus", "kass", "koer",
+    "auto", "maja", "vesi", "tuli", "mets", "meri", "lind", "kala", "roos", "kuu", "päev",
+    "aeg", "kool", "töö", "raha", "hind", "nimi", "ilm", "ilma", "kell", "kood", "mäng",
+    "tere", "tsau", "hei", "jou", "nalja", "nali", "suur", "väga", "tark", "loll", "tobu",
+    "ikka", "neti", "nett", "suva", "olgu", "igav", "lahe", "äge", "vau", "hea", "halb",
+    "uus", "vana", "külm", "soe", "öö", "jää", "õun", "rõõm", "sõna", "keel", "üks",
+    "kahe", "teha", "veel", "juba", "seal", "siin", "nüüd", "küll", "vist", "äkki", "mhm",
+    "jep", "jap", "okei", "dvj", "sau", "tšau", "šau",
+    "what", "who", "whom", "how", "why", "when", "from", "with", "this", "that", "have",
+    "make", "code", "game", "joke", "poem", "time", "news", "test", "play", "work", "word",
+    "good", "cool", "nice", "blue", "dark", "moon", "star", "math", "help", "sure", "find",
+    "same", "real", "true", "done", "fast", "best", "name", "year", "life", "love",
+    "you", "your", "are", "was", "were", "can", "will", "not", "yes", "the", "and", "for",
+    "hey", "bye", "lol",
+}
+
+_SHORT_TYPO_TARGETS = (
+    "tere", "tsau", "miks", "mis", "kes", "kas", "kus", "kell", "ilm", "kood", "nali",
+    "mäng", "tark", "what", "when", "with", "from", "time", "joke", "poem", "code",
+    "game", "help", "good", "cool", "nice", "math", "word", "play",
+)
+
+
+def _collapse_all_runs(w: str) -> str:
+    return re.sub(r"(.)\1+", r"\1", w)
+
+
 def fuzzy_repair_word(word: str) -> str:
     w = word.lower()
     if len(w) <= 2 or not w.isalpha():
         return w
     if w in SLANG_MAP_ET:
         return SLANG_MAP_ET[w]
-    if w in ET_HINTS or w in EN_HINTS or w in CORE_LEXICON:
+    if w in ET_HINTS or w in EN_HINTS or w in CORE_LEXICON or w in _VALID_SHORT_WORDS:
         return w
-    # Never corrupt short words (<=4 chars) or valid inflected Estonian/English words
+
+    # Short words (3-4 chars): fix omitted täpitähed + clear single-edit intent typos ONLY when not already a valid word
     if len(w) <= 4:
-        # Still fix exact täpitäht omissions of >=4 char words (e.g. "mäng" vs "mang" handled safely only when exact folded match)
         w_fold = fold_estonian(w)
         if w_fold != w:
             return w
         for cand in CORE_LEXICON:
             if len(cand) == 4 and any(ch in cand for ch in ET_CHARS) and fold_estonian(cand) == w:
                 return cand
+        collapsed_short = _collapse_all_runs(w)
+        if collapsed_short in SLANG_MAP_ET:
+            return SLANG_MAP_ET[collapsed_short]
+        if collapsed_short in _VALID_SHORT_WORDS and len(collapsed_short) >= 3:
+            return collapsed_short
+        for tgt in _SHORT_TYPO_TARGETS:
+            if abs(len(w) - len(tgt)) <= 1 and edit_distance_bounded(w, tgt, max_d=1) == 1:
+                if sorted(w) == sorted(tgt) or (len(tgt) == 4 and w[0] == tgt[0]):
+                    return tgt
         return w
+
     if stem_word(w) in CORE_LEXICON:
         return w
-    # Collapse 3+ repeated chars like "tereeee", "miksss"
-    collapsed = re.sub(r"(.)\1{2,}", r"\1\1", w)
-    if collapsed != w and collapsed in SLANG_MAP_ET:
-        return SLANG_MAP_ET[collapsed]
-    collapsed1 = re.sub(r"(.)\1+", r"\1", w)
-    if collapsed1 in ("tere", "tsau", "hei", "miks", "kuidas", "palun", "aitah", "what", "why", "how", "yes", "no"):
-        return collapsed1 if collapsed1 != "aitah" else "aitäh"
 
-    max_d = 1 if len(w) <= 6 else 2
+    # Collapse exaggerated repeated letters (e.g. "tereeee", "tallliinn", "luuuuuleeetus")
+    collapsed = re.sub(r"(.)\1{2,}", r"\1\1", w)
+    if collapsed != w:
+        if collapsed in SLANG_MAP_ET:
+            return SLANG_MAP_ET[collapsed]
+        if collapsed in CORE_LEXICON:
+            return collapsed
+    collapsed1 = _collapse_all_runs(w)
+    if collapsed1 != w:
+        if collapsed1 in SLANG_MAP_ET:
+            return SLANG_MAP_ET[collapsed1]
+        if collapsed1 in CORE_LEXICON:
+            return collapsed1
+        c1_fold = fold_estonian(collapsed1)
+        for cand in CORE_LEXICON:
+            if _collapse_all_runs(cand) == collapsed1 or _collapse_all_runs(fold_estonian(cand)) == c1_fold:
+                return cand
+
+    max_d = 1 if len(w) <= 7 else 2
     best = w
     best_d = max_d + 1
     w_fold = fold_estonian(w)
     for cand in CORE_LEXICON:
         if abs(len(cand) - len(w)) > max_d:
+            continue
+        if abs(len(cand) - len(w)) >= 2 and fold_estonian(cand) != w_fold:
             continue
         if len(w) == len(cand) + 1 and w.startswith(cand) and w[-1] in "dbslt":
             continue
@@ -296,7 +423,7 @@ def fuzzy_repair_word(word: str) -> str:
             best = cand
             if d == 1 and len(w) <= 5:
                 break
-        df = edit_distance_bounded(w_fold, fold_estonian(cand), max_d=1 if len(w) <= 6 else 2)
+        df = edit_distance_bounded(w_fold, fold_estonian(cand), max_d=max_d)
         if df == 0 and any(ch in cand for ch in ET_CHARS):
             return cand
     return best if best_d <= max_d else w
@@ -336,29 +463,185 @@ def normalize_text(text: str, repair_typos: bool = True) -> str:
     return re.sub(r"\s+", " ", low).strip()
 
 
+WORLD_LANG_NAMES: Dict[str, str] = {
+    "eesti": "et", "estonian": "et",
+    "inglise": "en", "english": "en",
+    "soome": "fi", "finnish": "fi", "suomi": "fi", "suomea": "fi", "suomeksi": "fi",
+    "saksa": "de", "german": "de", "deutsch": "de",
+    "prantsuse": "fr", "french": "fr", "français": "fr", "francais": "fr",
+    "hispaania": "es", "spanish": "es", "español": "es", "espanol": "es",
+    "itaalia": "it", "italian": "it", "italiano": "it",
+    "portugali": "pt", "portuguese": "pt", "português": "pt",
+    "rootsi": "sv", "swedish": "sv", "svenska": "sv",
+    "norra": "no", "norwegian": "no", "norsk": "no",
+    "taani": "da", "danish": "da", "dansk": "da",
+    "hollandi": "nl", "dutch": "nl", "nederlands": "nl",
+    "poola": "pl", "polish": "pl", "polski": "pl",
+    "tšehhi": "cs", "czech": "cs",
+    "slovaki": "sk", "slovak": "sk",
+    "ungari": "hu", "hungarian": "hu",
+    "rumeenia": "ro", "romanian": "ro",
+    "türgi": "tr", "turkish": "tr",
+    "vene": "ru", "russian": "ru",
+    "ukraina": "uk", "ukrainian": "uk",
+    "läti": "lv", "latvian": "lv",
+    "leedu": "lt", "lithuanian": "lt",
+    "jaapani": "ja", "japanese": "ja",
+    "hiina": "zh-CN", "chinese": "zh-CN",
+    "korea": "ko", "korean": "ko",
+    "araabia": "ar", "arabic": "ar",
+    "kreeka": "el", "greek": "el",
+    "heebrea": "he", "hebrew": "he",
+    "tai": "th", "thai": "th",
+    "vietnami": "vi", "vietnamese": "vi",
+    "indoneesia": "id", "indonesian": "id",
+    "hindi": "hi",
+    "ladina": "la", "latin": "la",
+    "bulgaaria": "bg", "bulgarian": "bg",
+    "horvaatia": "hr", "croatian": "hr",
+    "serbia": "sr", "serbian": "sr",
+    "sloveenia": "sl", "slovenian": "sl",
+    "islandi": "is", "icelandic": "is",
+    "katalaani": "ca", "catalan": "ca",
+    "suahiili": "sw", "swahili": "sw",
+}
+
+WORLD_LANG_LABELS_ET: Dict[str, str] = {
+    "et": "eesti", "en": "inglise", "fi": "soome", "de": "saksa", "fr": "prantsuse",
+    "es": "hispaania", "it": "itaalia", "pt": "portugali", "sv": "rootsi", "no": "norra",
+    "da": "taani", "nl": "hollandi", "pl": "poola", "cs": "tšehhi", "sk": "slovaki",
+    "hu": "ungari", "ro": "rumeenia", "tr": "türgi", "ru": "vene", "uk": "ukraina",
+    "lv": "läti", "lt": "leedu", "ja": "jaapani", "zh-CN": "hiina", "ko": "korea",
+    "ar": "araabia", "el": "kreeka", "he": "heebrea", "th": "tai", "vi": "vietnami",
+    "id": "indoneesia", "hi": "hindi", "la": "ladina", "bg": "bulgaaria", "hr": "horvaatia",
+    "sr": "serbia", "sl": "sloveenia", "is": "islandi", "ca": "katalaani", "sw": "suahiili",
+}
+
+_FOREIGN_HINTS: Dict[str, Tuple[Tuple[str, ...], str]] = {
+    "fi": (("mitä", "mikä", "paljonko", "kuinka", "kiitos", "huomenta", "terve", "moi", "heippa", "missä", "milloin", "kuka", "olet", "suomi", "suomea", "hyvää", "hyvin", "minä", "sinä", "haluan", "osaa", "ymmärtää", "kyllä", "miten", "tänään", "huomenna", "kuuluu", "sää", "helsingissä"), ""),
+    "de": (("hallo", "guten", "wie", "geht", "gehts", "ich", "bist", "sind", "nicht", "warum", "wann", "welches", "welche", "deutsch", "danke", "bitte", "über", "können", "weiß", "morgen", "wetter", "erzähl", "witz", "rechnen", "wurzel", "heiße", "heisse"), "ß"),
+    "fr": (("bonjour", "salut", "merci", "comment", "pourquoi", "quand", "quel", "quelle", "suis", "avec", "dans", "français", "francais", "cest", "quest", "demain", "temps", "raconte", "blague", "combien", "pouvez", "allez", "vous", "parlez"), ""),
+    "es": (("hola", "gracias", "buenos", "buenas", "cómo", "estás", "qué", "quién", "cuándo", "cuánto", "dónde", "español", "espanol", "tiempo", "clima", "cuéntame", "chiste", "puedes", "tengo", "quiero", "hacer", "hablas"), "¿¡ñ"),
+    "it": (("ciao", "buongiorno", "grazie", "prego", "perché", "quando", "quanto", "dove", "italiano", "racconta", "barzelletta", "puoi", "sono", "stai", "cosa", "come"), ""),
+    "pt": (("olá", "obrigado", "obrigada", "você", "voce", "tudo", "bem", "bom", "por", "quando", "quanto", "onde", "português", "piada", "vocês"), "ãç"),
+    "sv": (("hej", "hallå", "tack", "hur", "vad", "vem", "varför", "när", "mycket", "väder", "svenska", "berätta", "skämt", "jag", "heter"), "å"),
+    "da": (("hej", "tak", "hvordan", "hvad", "hvem", "hvorfor", "hvornår", "hvor", "vejr", "dansk", "fortæl"), "æøå"),
+    "no": (("hei", "takk", "hvordan", "hva", "hvem", "hvorfor", "når", "hvor", "vær", "norsk", "fortell"), "æøå"),
+    "nl": (("hallo", "bedankt", "dank", "hoe", "wat", "waarom", "wanneer", "waar", "hoeveel", "weer", "nederlands", "vertel", "grap", "goed", "ben"), ""),
+    "pl": (("cześć", "czesc", "dzień", "dobry", "dziękuję", "dziekuje", "dlaczego", "kiedy", "gdzie", "ile", "pogoda", "polski", "żart", "opowiedz", "jestem", "jaka", "jest"), "łąęśźżćń"),
+    "cs": (("ahoj", "dobrý", "děkuji", "dekuji", "jak", "proč", "kdy", "kde", "kolik", "počasí", "česky", "vtip", "co", "jsi"), "řěůč"),
+    "hu": (("szia", "köszönöm", "hogy", "miért", "mikor", "hol", "mennyi", "időjárás", "magyar", "vicc", "vagy"), "őű"),
+    "ro": (("salut", "bună", "mulțumesc", "multumesc", "cum", "ce", "de", "când", "unde", "cât", "vremea", "română", "glumă"), "ăășțâî"),
+    "tr": (("merhaba", "selam", "teşekkür", "tesekkur", "nasıl", "nasil", "nedir", "neden", "nerede", "hava", "türkçe", "fıkra", "anlat", "kaç", "günaydın"), "ğşı"),
+    "lv": (("sveiki", "sveiks", "labdien", "paldies", "cik", "kad", "kur", "kāpēc", "laiks", "latviešu", "joks", "pastāsti", "esmu"), "āēīūķļņģ"),
+    "lt": (("labas", "ačiū", "aciu", "kaip", "kiek", "kada", "kur", "kodėl", "oras", "lietuvių", "pokštas", "papasakok"), "ėįų"),
+    "id": (("halo", "selamat", "terima", "kasih", "apa", "siapa", "mengapa", "kapan", "berapa", "cuaca", "ceritakan", "lelucon"), ""),
+    "vi": (("xin", "chào", "cảm", "bạn", "tại", "bao", "nhiêu", "thời", "tiết", "tiếng"), ""),
+    "sw": (("habari", "jambo", "asante", "nini", "nani", "kwa", "lini", "wapi", "ngapi", "hali", "hewa"), ""),
+    "is": (("hvað", "klukkan", "halló", "góðan", "daginn", "takk", "íslenska", "veður"), "ðþ"),
+}
+
+
+def _detect_unicode_script(text: str) -> Optional[str]:
+    """Instant script detection for Cyrillic, CJK, Kana, Hangul, Arabic, Greek, Hebrew, Devanagari, Thai."""
+    cyr = 0
+    for ch in text:
+        cp = ord(ch)
+        if 0x3040 <= cp <= 0x30FF or 0x31F0 <= cp <= 0x31FF:
+            return "ja"
+        if 0xAC00 <= cp <= 0xD7AF or 0x1100 <= cp <= 0x11FF:
+            return "ko"
+        if 0x0600 <= cp <= 0x06FF or 0x0750 <= cp <= 0x077F:
+            return "ar"
+        if 0x0900 <= cp <= 0x097F:
+            return "hi"
+        if 0x0370 <= cp <= 0x03FF:
+            return "el"
+        if 0x0590 <= cp <= 0x05FF:
+            return "he"
+        if 0x0E00 <= cp <= 0x0E7F:
+            return "th"
+        if 0x10A0 <= cp <= 0x10FF:
+            return "ka"
+        if 0x0530 <= cp <= 0x058F:
+            return "hy"
+        if 0x0980 <= cp <= 0x09FF:
+            return "bn"
+        if 0x0B80 <= cp <= 0x0BFF:
+            return "ta"
+        if 0x0400 <= cp <= 0x04FF:
+            cyr += 1
+    if any(0x4E00 <= ord(ch) <= 0x9FFF for ch in text):
+        return "zh-CN"
+    if cyr >= 2 or cyr > 0 and not re.search(r"[a-zA-Z]{4,}", text):
+        low = text.lower()
+        if any(ch in low for ch in ("і", "ї", "є", "ґ")):
+            return "uk"
+        if "ъ" in low and "ы" not in low and "э" not in low:
+            return "bg"
+        return "ru"
+    return None
+
+
 def detect_language(text: str, memory: Optional[List[Dict[str, Any]]] = None) -> str:
-    """Return 'et' or 'en', respecting explicit overrides and conversation continuity."""
-    low = text.lower().strip()
+    """Detect user's ISO language ('et', 'en', 'fi', 'de', 'ja', etc.) or 'unknown' for remote auto-detect."""
+    raw = text.strip()
+    low = raw.lower()
+
+    # 1. Explicit imperative switch commands ("räägi soome keeles", "speak german", "in spanish")
     if any(p in low for p in ("räägi eesti", "vasta eesti", "eesti keeles palun", "in estonian", "speak estonian")):
         return "et"
-    if any(p in low for p in ("speak english", "in english", "answer in english", "inglise keeles palun", "räägi inglise")):
+    if any(p in low for p in ("speak english", "in english", "answer in english", "inglise keeles palun", "räägi inglise", "vasta inglise")):
         return "en"
+    if not re.match(r"^(?:kas sa|kas te|can you|do you|mis on|kuidas on|tõlgi|translate)\b", low):
+        m_sw = re.search(r"\b(?:räägi|vasta|kirjuta|speak|answer|reply\s+in|write\s+in|in|auf|en|parle|puhu)\s+([a-zõäöüšžñçáéíóú]{3,16})(?:\s+keeles|\s+keelde)?\b", low)
+        if m_sw:
+            code = WORLD_LANG_NAMES.get(m_sw.group(1).strip())
+            if code:
+                return code
 
-    if any(ch in low for ch in ET_CHARS):
-        return "et"
+    # 2. Instant Unicode script detection (Cyrillic, Japanese, Korean, Chinese, Arabic, Hindi, etc.)
+    script_lang = _detect_unicode_script(raw)
+    if script_lang:
+        return script_lang
 
-    words = [w for w in re.findall(r"[a-z]+", low)]
-    if not words:
+    # 3. Check Latin words (with typo repair on copy for et/en scoring so broken Estonian still scores 'et')
+    words_raw = re.findall(r"[a-zõäöüšžñáéíóúàèìòùâêîôûąćęłńśźżřěůőűășițāēīūķļņģæøåç-]+", low)
+    if not words_raw:
         if memory:
             for turn in reversed(memory[-4:]):
                 lang = (turn.get("meta") or {}).get("lang")
-                if lang in ("et", "en"):
+                if lang and lang != "unknown":
                     return lang
         return "et"
 
-    et_score = sum(2 if w in ET_HINTS else 0 for w in words)
-    en_score = sum(2 if w in EN_HINTS else 0 for w in words)
-    for w in words:
+    # Score foreign European/global Latin-script candidates first
+    best_f_lang = ""
+    best_f_score = 0
+    for code, (kws, uniq_chars) in _FOREIGN_HINTS.items():
+        sc = 0
+        if uniq_chars and any(ch in low for ch in uniq_chars):
+            sc += 3
+        for w in words_raw:
+            if w in kws:
+                sc += 3 if len(w) >= 4 else 2
+        for phrase in kws:
+            if " " in phrase and phrase in low:
+                sc += 3
+        if sc > best_f_score:
+            best_f_score = sc
+            best_f_lang = code
+
+    # Score Estonian + English using both raw tokens and typo-repaired forms
+    repaired_low = normalize_text(raw, repair_typos=True)
+    words_rep = re.findall(r"[a-zõäöüšž]+", repaired_low)
+    et_score = (3 if "õ" in low else 0) + (2 if any(ch in low for ch in ("š", "ž")) else 0)
+    en_score = 0
+    for w in set(words_raw + words_rep):
+        if w in ET_HINTS or (w in _VALID_SHORT_WORDS and w not in EN_HINTS):
+            et_score += 2
+        if w in EN_HINTS:
+            en_score += 2
         sw = stem_word(w)
         if sw != w:
             if sw in ET_HINTS:
@@ -366,15 +649,32 @@ def detect_language(text: str, memory: Optional[List[Dict[str, Any]]] = None) ->
             elif sw in EN_HINTS:
                 en_score += 1
 
+    if best_f_score >= 2 and best_f_score > et_score and best_f_score > en_score:
+        return best_f_lang
     if en_score > et_score:
         return "en"
-    if et_score > en_score:
+    if et_score > 0 or any(ch in low for ch in ("õ", "ä", "ö", "ü", "š", "ž")):
         return "et"
+
+    # Ambiguous pure-gibberish / domain / single capitalized entity stays with conversation language
+    toks_raw = raw.split()
+    is_proper_entity = bool(toks_raw) and all(t[:1].isupper() for t in toks_raw)
+    if is_gibberish_or_sound(raw)[0] or re.search(r"https?://|\.[a-z]{2,4}\b", low) or is_proper_entity:
+        if memory:
+            for turn in reversed(memory[-4:]):
+                lang = (turn.get("meta") or {}).get("lang")
+                if lang and lang != "unknown":
+                    return lang
+        return "et"
+
+    # Unknown Latin-script phrase -> signal caller to run universal auto-detection
+    if len(words_raw) >= 2 or (len(words_raw) == 1 and len(words_raw[0]) >= 4):
+        return "unknown"
 
     if memory:
         for turn in reversed(memory[-6:]):
             lang = (turn.get("meta") or {}).get("lang")
-            if lang in ("et", "en"):
+            if lang and lang != "unknown":
                 return lang
     return "et"
 

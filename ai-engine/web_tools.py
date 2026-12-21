@@ -16,7 +16,7 @@ import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 import xml.etree.ElementTree as ET
 
-from language_nlu import detect_language, normalize_text
+from language_nlu import WORLD_LANG_LABELS_ET, WORLD_LANG_NAMES, detect_language, normalize_text
 
 UA = "PlayardGameAI/1.1 (https://playardgames.com; info@playardgames.com)"
 
@@ -178,12 +178,17 @@ def try_weather_tool(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     if "server" in norm or "cpu" in norm:
         return None
 
-    m_city = re.search(r"(?:ilm\w*|weather)(?:\s+(?:linnas|kohas|in|at))?\s+(?:on\s+)?([a-zõäöüA-ZÕÄÖÜ-]{3,28})", norm, re.IGNORECASE)
+    m_city = re.search(
+        r"(?:ilm\w*|weather)(?:\s+(?:like|today|now|currently|outside|praegu|täna|väljas|õues))?(?:\s+(?:linnas|kohas|in|at))?\s+(?:on\s+)?([a-zõäöüA-ZÕÄÖÜ-]{3,28})",
+        norm,
+        re.IGNORECASE,
+    )
     wx_stop = {
         "mis", "kas", "kuidas", "palju", "kui", "on", "ole", "teeb", "ilm", "ilma",
         "weather", "praegu", "täna", "homme", "eile", "väljas", "õues", "sooja", "külma",
         "sajab", "vihma", "lund", "linnas", "kohas", "today", "now", "like", "outside",
-        "tallinn", "in", "at", "the", "what", "how",
+        "tallinn", "in", "at", "the", "what", "whats", "how", "where", "tell", "please",
+        "currently", "forecast", "temperature", "is", "are", "for",
     }
     city = "Tallinn"
     if m_city and m_city.group(1).strip(" ?!.,").lower() not in wx_stop:
@@ -249,44 +254,65 @@ def try_weather_tool(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
 
 def try_cross_lang_translate(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=False).lower().strip(" ?!.")
-    m = re.match(r"^(?:mis on|kuidas on|tõlgi(?:\s+sõna)?|translate|how do you say)\s+[\"']?([a-zõäöüA-ZÕÄÖÜ -]{2,40}?)[\"']?\s+(?:inglise|eesti|in english|in estonian|to english|to estonian)(?:\s+keeles|\s+keelde)?$", norm)
+    lang_keys = "|".join(sorted((re.escape(k) for k in WORLD_LANG_NAMES.keys()), key=len, reverse=True))
+    m = re.match(
+        rf"^(?:mis\s+on|kuidas\s+on|kuidas\s+öelda|tõlgi(?:\s+sõna|\s+lause)?|translate|how\s+(?:do\s+you\s+say|to\s+say))\s+[\"']?(.+?)[\"']?\s+(?:in\s+|to\s+|into\s+)?({lang_keys})(?:\s+keeles|\s+keelde)?$",
+        norm,
+    )
     if not m:
         return None
-    phrase = m.group(1).strip()
-    to_en = ("inglise" in norm or "english" in norm)
-    src_lang = "et" if to_en else "en"
-    tgt_lang = "en" if to_en else "et"
-    try:
-        search_data = _get_json(
-            f"https://{src_lang}.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&search={urllib.parse.quote(phrase)}",
-            timeout=2.5,
-        )
-        if not search_data or len(search_data) < 2 or not search_data[1]:
-            return None
-        title = search_data[1][0]
-        ll_data = _get_json(
-            f"https://{src_lang}.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang={tgt_lang}&format=json&titles={urllib.parse.quote(title)}",
-            timeout=2.5,
-        )
-        pages = (ll_data.get("query") or {}).get("pages") or {}
-        for page in pages.values():
-            lls = page.get("langlinks") or []
-            if lls and lls[0].get("*"):
-                tr_word = lls[0]["*"]
-                reply = (
-                    f"**{title}** ({src_lang}) → **{tr_word}** ({'inglise keeles' if to_en else 'eesti keeles'})"
-                    if is_et
-                    else f"**{title}** ({src_lang}) → **{tr_word}** ({tgt_lang})"
+    phrase = m.group(1).strip(" \"'")
+    tgt_name = m.group(2).strip()
+    tgt_lang = WORLD_LANG_NAMES.get(tgt_name)
+    if not phrase or not tgt_lang:
+        return None
+
+    src_lang = detect_language(phrase)
+    if src_lang == "unknown":
+        src_lang = "et" if is_et else "en"
+    if src_lang == tgt_lang:
+        src_lang = "en" if tgt_lang != "en" else "et"
+
+    # Try Wikipedia langlinks first for short encyclopedia terms between languages
+    if len(phrase.split()) <= 2:
+        try:
+            search_data = _get_json(
+                f"https://{src_lang}.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&search={urllib.parse.quote(phrase)}",
+                timeout=2.2,
+            )
+            if search_data and len(search_data) >= 2 and search_data[1]:
+                title = search_data[1][0]
+                ll_data = _get_json(
+                    f"https://{src_lang}.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang={urllib.parse.quote(tgt_lang)}&format=json&titles={urllib.parse.quote(title)}",
+                    timeout=2.2,
                 )
-                return {
-                    "tool": "wiki_translate",
-                    "topic": tr_word,
-                    "summary": f"{title} -> {tr_word} ({tgt_lang})",
-                    "thought": f"2. Kasutan Wikipedia keeltevahelist linki (`{src_lang}->{tgt_lang}`) mõiste \"{title}\" täpseks tõlkimiseks.",
-                    "reply": reply,
-                }
-    except Exception:
-        pass
+                pages = (ll_data.get("query") or {}).get("pages") or {}
+                for page in pages.values():
+                    lls = page.get("langlinks") or []
+                    if lls and lls[0].get("*"):
+                        tr_word = lls[0]["*"]
+                        tgt_lbl = f"{WORLD_LANG_LABELS_ET.get(tgt_lang, tgt_lang)} keeles" if is_et else tgt_lang
+                        reply = f"**{title}** ({src_lang}) → **{tr_word}** ({tgt_lbl})"
+                        return {
+                            "tool": "wiki_translate",
+                            "topic": tr_word,
+                            "summary": f"{title} -> {tr_word} ({tgt_lang})",
+                            "thought": f"2. Kasutan Wikipedia keeltevahelist linki (`{src_lang}->{tgt_lang}`) mõiste \"{title}\" täpseks tõlkimiseks.",
+                            "reply": reply,
+                        }
+        except Exception:
+            pass
+
+    tr_phrase, ok = translate_text(phrase, src_lang, tgt_lang)
+    if ok and tr_phrase:
+        tgt_lbl = f"{WORLD_LANG_LABELS_ET.get(tgt_lang, tgt_lang)} keeles" if is_et else tgt_lang
+        return {
+            "tool": "wiki_translate",
+            "topic": tr_phrase,
+            "summary": f"Translated '{phrase[:20]}' ({src_lang}->{tgt_lang})",
+            "thought": f"2. Tõlkisin fraasi `{phrase}` keelest `{src_lang}` keelde `{tgt_lang}`.",
+            "reply": f"**{phrase}** ({src_lang}) → **{tr_phrase}** ({tgt_lbl})",
+        }
     return None
 
 
@@ -332,6 +358,37 @@ def fetch_wiktionary_def(word: str, is_et: bool) -> Optional[Dict[str, str]]:
 _TRANS_CACHE: Dict[Tuple[str, str, str], str] = {}
 
 
+def _mymemory_fetch(text: str, src_lang: str, tgt_lang: str) -> Tuple[List[str], bool, bool]:
+    """Return (candidates, has_mt, dropped_words) from MyMemory for a snippet."""
+    url = (
+        f"https://api.mymemory.translated.net/get?q={urllib.parse.quote(text)}"
+        f"&langpair={urllib.parse.quote(src_lang)}|{urllib.parse.quote(tgt_lang)}"
+    )
+    data = _get_json(url, timeout=4.2)
+    if data.get("responseStatus") != 200:
+        return [], False, False
+    matches = data.get("matches") or []
+    mt_cands: List[str] = []
+    for m in matches:
+        if (m.get("created-by") or "").upper() == "MT!" and m.get("translation"):
+            mt_cands.append(str(m["translation"]).strip())
+    cands = list(mt_cands)
+    main_tr = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+    if main_tr and main_tr not in cands:
+        cands.append(main_tr)
+    for m in matches:
+        tr_m = (m.get("translation") or "").strip()
+        if tr_m and tr_m not in cands:
+            cands.append(tr_m)
+    top_seg = (matches[0].get("segment") or "").strip() if matches else ""
+    dropped_words = bool(
+        not mt_cands
+        and top_seg
+        and len(re.findall(r"\w+", text)) > len(re.findall(r"\w+", top_seg))
+    )
+    return cands, bool(mt_cands), dropped_words
+
+
 def _translate_chunk(chunk: str, src_lang: str, tgt_lang: str) -> Optional[str]:
     """Translate a <=460-char snippet via MyMemory first, then TartuNLP Neurotõlge."""
     clean = chunk.strip()
@@ -341,15 +398,25 @@ def _translate_chunk(chunk: str, src_lang: str, tgt_lang: str) -> Optional[str]:
     # 1. MyMemory (faithful literal translation, <=500 chars limit)
     if len(clean) <= 460:
         try:
-            url = (
-                f"https://api.mymemory.translated.net/get?q={urllib.parse.quote(clean)}"
-                f"&langpair={urllib.parse.quote(src_lang)}|{urllib.parse.quote(tgt_lang)}"
-            )
-            data = _get_json(url, timeout=4.2)
-            if data.get("responseStatus") == 200:
-                tr = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+            cands, _has_mt, dropped = _mymemory_fetch(clean, src_lang, tgt_lang)
+            added_dot = False
+            if dropped and not clean.endswith((".", "!", "?", ";", ":")):
+                retry_cands, retry_mt, _ = _mymemory_fetch(clean + ".", src_lang, tgt_lang)
+                if retry_cands and (retry_mt or len(retry_cands[0]) > len(cands[0] if cands else "")):
+                    cands = retry_cands
+                    added_dot = True
+            for tr in cands:
                 up = tr.upper()
-                if tr and "MYMEMORY WARNING" not in up and "QUERY LENGTH LIMIT" not in up and "PLEASE SELECT TWO" not in up:
+                if not tr or "MYMEMORY WARNING" in up or "QUERY LENGTH LIMIT" in up or "PLEASE SELECT TWO" in up:
+                    continue
+                # Reject corrupt non-English glyphs (e.g. ẞ spam on Japanese->English)
+                if tgt_lang == "en" and any(ch in tr for ch in ("ß", "ẞ")):
+                    continue
+                if not clean.startswith(("-", "•")) and tr.startswith(("- ", "• ")):
+                    tr = tr[2:].strip()
+                if added_dot and tr.endswith("."):
+                    tr = tr[:-1].strip()
+                if tr:
                     return tr
         except Exception:
             pass
@@ -421,6 +488,87 @@ def translate_text(text: str, src_lang: str, tgt_lang: str) -> Tuple[str, bool]:
     return result, any_ok
 
 
+_DETECT_CACHE: Dict[str, Optional[str]] = {}
+
+
+def detect_world_language_remote(text: str) -> Optional[str]:
+    """Auto-detect any world language via MyMemory autodetect|en, pre-caching the English translation."""
+    clean = (text or "").strip()[:240]
+    if not clean:
+        return None
+    if clean in _DETECT_CACHE:
+        return _DETECT_CACHE[clean]
+    try:
+        url = (
+            "https://api.mymemory.translated.net/get?q="
+            + urllib.parse.quote(clean)
+            + "&langpair=autodetect|en"
+        )
+        data = _get_json(url, timeout=4.0)
+        if data.get("responseStatus") == 200:
+            rd = data.get("responseData") or {}
+            det = (rd.get("detectedLanguage") or "").strip().lower()
+            tr_en = (rd.get("translatedText") or "").strip()
+            if det and det != "autodetect":
+                norm_code = "zh-CN" if det.startswith("zh") else det.split("-", 1)[0]
+                if len(_DETECT_CACHE) >= 300:
+                    _DETECT_CACHE.clear()
+                _DETECT_CACHE[clean] = norm_code
+                if tr_en and "MYMEMORY WARNING" not in tr_en.upper() and norm_code != "en":
+                    _TRANS_CACHE[(norm_code, "en", text.strip())] = tr_en
+                return norm_code
+    except Exception:
+        pass
+    _DETECT_CACHE[clean] = None
+    return None
+
+
+def translate_preserving_markdown(text: str, src_lang: str, tgt_lang: str) -> Tuple[str, bool]:
+    """Translate natural prose lines while preserving fenced code blocks, inline code, and URLs untouched."""
+    raw = (text or "").strip()
+    if not raw or src_lang == tgt_lang:
+        return raw, False
+
+    segments = re.split(r"(```[\s\S]*?```)", raw)
+    out_segments: List[str] = []
+    any_tr = False
+    for idx, seg in enumerate(segments):
+        if idx % 2 == 1:
+            # Fenced code block -> keep verbatim
+            out_segments.append(seg)
+            continue
+
+        preserved: List[str] = []
+
+        def _stash(m: re.Match) -> str:
+            token = f"[{9000 + len(preserved)}]"
+            preserved.append(m.group(0))
+            return token
+
+        masked = re.sub(r"`[^`\n]+`|https?://[^\s)]+", _stash, seg)
+        out_lines: List[str] = []
+        for line in masked.split("\n"):
+            s_line = line.strip()
+            if not s_line:
+                out_lines.append("")
+                continue
+            lead_m = re.match(r"^([-*•]\s+|\d+[.)]\s+)", line)
+            prefix = lead_m.group(1) if lead_m else ""
+            body = line[len(prefix):].strip()
+            if not body:
+                out_lines.append(prefix)
+                continue
+            tr_body, ok = translate_text(body, src_lang, tgt_lang)
+            if ok:
+                any_tr = True
+            for p_idx, orig_tok in enumerate(preserved):
+                tr_body = re.sub(rf"\[{9000 + p_idx}\]", lambda _m, _o=orig_tok: _o, tr_body)
+            out_lines.append(prefix + tr_body)
+        out_segments.append("\n".join(out_lines))
+
+    return "".join(out_segments).strip(), any_tr
+
+
 def ensure_reply_language(text: str, is_et: bool, source_lang: Optional[str] = None) -> Tuple[str, bool]:
     """Translate fetched external snippets to match the user's language (Estonian or English)."""
     raw = (text or "").strip()
@@ -428,6 +576,8 @@ def ensure_reply_language(text: str, is_et: bool, source_lang: Optional[str] = N
         return raw, False
     tgt = "et" if is_et else "en"
     src = source_lang or detect_language(raw)
+    if src == "unknown":
+        src = detect_world_language_remote(raw) or tgt
     if src == tgt:
         return raw, False
     return translate_text(raw, src, tgt)

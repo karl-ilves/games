@@ -276,10 +276,11 @@ def _parse_linear_side(side: str, var: str) -> Optional[Tuple[float, float]]:
 def _solve_equation(text: str, is_et: bool) -> Optional[Dict[str, Any]]:
     # Strip multi-letter prose words (like "lahenda", "solve", "find") while keeping 2x, x, y, digits, and operators
     stripped = re.sub(r"\b[a-zõäöü]{2,}\b", " ", text.lower())
+    stripped = re.sub(r"(?<!\d)[.,]+|[.,]+(?!\d)", " ", stripped)
     m_eq = re.search(r"([0-9a-z.,+\-*/^()\s]+\s*=\s*[0-9a-z.,+\-*/^()\s]+)", stripped)
     if not m_eq:
         return None
-    eq = re.sub(r"\s+", " ", m_eq.group(1)).strip()
+    eq = re.sub(r"\s+", " ", m_eq.group(1)).strip(" .,;:")
     vars_found = sorted(set(re.findall(r"[a-z]", eq)))
     if len(vars_found) != 1:
         return None

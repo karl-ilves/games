@@ -64,10 +64,11 @@ def build_working_memory_frame(memory: List[Dict[str, Any]]) -> Dict[str, Any]:
         if role == "User":
             last_user_msg = txt
             user_turns.append(txt)
+            fact_txt = ((turn.get("meta") or {}).get("en_text") or txt).strip()
             # Name detection
             m_n = re.search(
                 r"(?:mu nimi on|minu nimi on|ma olen|my name is|call me|i am)\s+([A-ZÕÄÖÜa-zõäöü][a-zõäöüA-ZÕÄÖÜ0-9_-]{1,24})",
-                txt,
+                fact_txt,
                 re.IGNORECASE,
             )
             if m_n:
@@ -76,16 +77,16 @@ def build_working_memory_frame(memory: List[Dict[str, Any]]) -> Dict[str, Any]:
                     user_name = cand[0].upper() + cand[1:]
 
             # Personal preference & entity facts told during conversation
-            m_city = re.search(r"(?:ma elan|elan|i live in)\s+([A-ZÕÄÖÜa-zõäöü][a-zõäöüA-ZÕÄÖÜ\-]{2,28})", txt, re.IGNORECASE)
+            m_city = re.search(r"(?:ma elan|elan|i live in)\s+([A-ZÕÄÖÜa-zõäöü][a-zõäöüA-ZÕÄÖÜ\-]{2,28})", fact_txt, re.IGNORECASE)
             if m_city:
                 facts["location"] = m_city.group(1).strip(".,!?")
-            m_fav_color = re.search(r"(?:mu lemmikvärv on|mulle meeldib värv|my favorite color is)\s+([a-zõäöü]+)", txt, re.IGNORECASE)
+            m_fav_color = re.search(r"(?:mu lemmikvärv on|mulle meeldib värv|my favorite color is)\s+([a-zõäöü]+)", fact_txt, re.IGNORECASE)
             if m_fav_color:
                 facts["favorite_color"] = m_fav_color.group(1).strip(".,!?")
-            m_fav_game = re.search(r"(?:mu lemmikmäng on|lemmikmäng on|my favorite game is)\s+([A-ZÕÄÖÜa-zõäöü0-9 ]{2,32})", txt, re.IGNORECASE)
+            m_fav_game = re.search(r"(?:mu lemmikmäng on|lemmikmäng on|my favorite game is)\s+([A-ZÕÄÖÜa-zõäöü0-9 ]{2,32})", fact_txt, re.IGNORECASE)
             if m_fav_game:
                 facts["favorite_game"] = m_fav_game.group(1).strip(".,!?")
-            m_age = re.search(r"(?:ma olen|olen)\s+(\d{1,3})\s*(?:aastane|aastat vana)\b|(?:i am)\s+(\d{1,3})\s+years old\b", txt, re.IGNORECASE)
+            m_age = re.search(r"(?:ma olen|olen)\s+(\d{1,3})\s*(?:aastane|aastat vana)\b|(?:i am)\s+(\d{1,3})\s+years old\b", fact_txt, re.IGNORECASE)
             if m_age:
                 facts["age"] = m_age.group(1) or m_age.group(2)
         elif role == "AI":
@@ -391,13 +392,19 @@ def try_memory_and_facts(
         }
 
     # 3. Recall questions ("kes ma olen", "kus ma elan", "mis mu lemmikvärv on", "mida sa mäletad", "kas sa näed ajalugu")
-    if any(k in norm for k in ("kes ma olen", "mis mu nimi", "tead kes ma", "arva kes ma", "who am i")):
+    if any(
+        k in norm
+        for k in (
+            "kes ma olen", "mis mu nimi", "mis on mu nimi", "tead kes ma", "arva kes ma",
+            "who am i", "what is my name", "whats my name", "do you know my name", "tell me my name",
+        )
+    ):
         if frame.get("user_name"):
             return {
                 "tool": "identity_deduce",
                 "summary": f"Recalled name: {frame['user_name']}",
                 "thought": f"2. Leidsin nime {MEMORY_LIMIT}-sõnumilisest mälust.",
-                "reply": f"Teie nimi on **{frame['user_name']}**!" if is_et else f"You are **{frame['user_name']}**!",
+                "reply": f"Teie nimi on **{frame['user_name']}**!" if is_et else f"Your name is **{frame['user_name']}**!",
             }
         return {
             "tool": "identity_deduce",

@@ -102,22 +102,23 @@ def try_self_and_system_introspection(
         return None
 
     # Direct AI language / capability / identity checks (prevent alien neural gibberish!)
-    if any(k in norm for k in ("kas sa räägid", "do you speak", "kas oskad eesti", "kas räägid eesti", "ütle äöüõ", "äöüõ", "kas sa oled tark", "kas sa mõtled", "mis sa teha oskad", "what can you do")):
+    if any(k in norm for k in ("kas sa räägid", "do you speak", "kas oskad eesti", "kas räägid eesti", "ütle äöüõ", "äöüõ", "kas sa oled tark", "kas sa mõtled", "mis sa teha oskad", "what can you do", "mis keeli", "mis keeles", "igat keelt", "kõiki keeli", "what languages", "which languages", "every language")):
         if "äöüõ" in norm or "täpitäh" in norm:
             reply = "Jah, oskan eesti täpitähti vabalt: **ä, ö, ü, õ** (näiteks sõnades *öö, töö, jää, külm, õun, rõõm*)."
         elif any(k in norm for k in ("teha oskad", "what can you do")):
             reply = (
-                "Oskan lahendada matemaatikat, võrrandeid ja arvujadasid, arutleda loogikamõistatusi, otsida reaalajas fakte Wikipediast, "
-                "aidata Pythoni/JS koodi ja Playard Creator Studioga, kirjutada luuletusi ja nalju ning pidada meeles viimased **60 sõnumit** ja oma tegevused!"
+                "Oskan suhelda **peaaegu igas maailma keeles** vastavalt sellele, mis keeles küsid (eesti, inglise, soome, saksa, prantsuse, hispaania, jaapani, vene jne), "
+                "saan aru kirjavigadest, lahendan matemaatikat ja loogikat, otsin reaalajas fakte Wikipediast ja veebist, "
+                "aitan Pythoni/JS koodi ja Playard Creator Studioga, kirjutan luuletusi ning pean meeles viimased **60 sõnumit**!"
                 if is_et
-                else "I can solve math, equations, and sequences, deduce logic puzzles, research Wikipedia live, write Python/JS code and creative texts, help with Playard Creator Studio, and keep 60 messages of working memory!"
+                else "I can converse in **practically any language in the world** (Estonian, English, Finnish, German, French, Spanish, Japanese, Russian, and more), handle typos smartly, solve math and logic puzzles, research Wikipedia live, write Python/JS code, help with Playard Creator Studio, and remember 60 messages!"
             )
         else:
             reply = (
-                "Jah! Räägin ja mõtlen eesti keeles (koos täpitähtedega **ä, ö, ü, õ**), mõistan ka inglise keelt, "
-                f"ning kasutan selleks {getattr(transformer, 'n_layers', 2)}-kihilist Transformerit koos matemaatika-, loogika- ja otsingumootoriga."
+                "Jah! Räägin ja mõistan **peaaegu igat maailma keelt** (eesti, inglise, soome, saksa, prantsuse, hispaania, vene, ukraina, jaapani, hiina, araabia jne) vastavalt sellele, mis keeles minult küsid, ning parandan ka kirjavead! "
+                f"Selleks kasutan {getattr(transformer, 'n_layers', 2)}-kihilist Transformerit, nutikat keelemootorit ja reaalajas tõlkesilda."
                 if is_et
-                else f"Yes! I understand and reason fluently in English and Estonian using my {getattr(transformer, 'n_layers', 2)}-layer Transformer, symbolic solvers, and live Wikipedia reading."
+                else f"Yes! I understand and reply in **practically every language in the world** depending on the language you ask in, and I recover from typos automatically using my {getattr(transformer, 'n_layers', 2)}-layer Transformer, symbolic solvers, and live translation bridge."
             )
         return {
             "tool": "self_introspect",

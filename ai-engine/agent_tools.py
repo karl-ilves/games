@@ -20,7 +20,7 @@ from knowledge_researcher import (
     try_time_tool,
     try_web_and_weather_tools,
 )
-from language_nlu import detect_language, normalize_text, stem_word
+from language_nlu import WORLD_LANG_LABELS_ET, detect_language, normalize_text, stem_word
 from math_solver import try_solve_math
 from reasoning_engine import (
     MEMORY_LIMIT,
@@ -40,6 +40,7 @@ from reasoning_synthesizer import (
 )
 from transformer_engine import PlayardTransformer
 from variation_bank import fingerprint_text, generate_clarify_reply
+from web_tools import detect_world_language_remote, translate_preserving_markdown, translate_text
 
 
 def _extract_action_record(cand: Dict[str, Any]) -> Dict[str, Any]:
@@ -197,35 +198,88 @@ def run_gemini_cycle(
     """Execute full cognitive pipeline and return (reply, thought_text, actions, updated_memory)."""
     msg = prompt_text.strip()
     lang = detect_language(msg, memory)
+    if lang == "unknown":
+        det = detect_world_language_remote(msg)
+        if det:
+            lang = det
+        else:
+            lang = next(
+                (t.get("meta", {}).get("lang") for t in reversed(memory[-4:]) if t.get("meta", {}).get("lang") not in (None, "unknown")),
+                "et",
+            )
+
     is_et = (lang == "et")
-    norm = normalize_text(msg, repair_typos=True)
+    is_foreign = lang not in ("et", "en")
+    lang_lbl = WORLD_LANG_LABELS_ET.get(lang, lang)
     frame = build_working_memory_frame(memory)
 
-    thoughts: List[str] = [
-        f"1. Tajun sisendit (keel: {'eesti' if is_et else 'inglise'}, normitud: `{norm[:60]}`)"
-        + (f" ning laadin {MEMORY_LIMIT}-sõnumilisest mälust ({len(memory)}/{MEMORY_LIMIT}, aktiivne teema: `{frame['active_topic']}`)." if frame.get("active_topic") else f" ning kontrollin mälu ({len(memory)}/{MEMORY_LIMIT}).")
-    ]
+    # Pure bare imperative switch to any world language ("räägi soome keeles", "speak spanish")
+    if is_foreign and re.match(
+        r"^(?:räägi|vasta|kirjuta|speak|answer|reply\s+in|write\s+in|in|auf|en|parle|puhu)\s+[a-zõäöüšžñçáéíóú -]{3,24}$",
+        msg.lower().strip(" ?!."),
+    ):
+        ack_en = "Sure! From now on I will understand and reply in your language. What would you like to talk about or ask?"
+        ack_tr, _ = translate_text(ack_en, "en", lang)
+        now_iso = datetime.datetime.now(ZoneInfo("Europe/Tallinn")).strftime("%H:%M:%S")
+        thoughts_sw = [
+            f"1. Tuvastasin keelelülituse: `{lang_lbl}` (`{lang}`).",
+            f"2. Kinnitan keelevahetuse keeles `{lang}`.",
+            "3. Kriitikakontroll: keel ja viisakusregister kinnitatud.",
+            f"4. Uuendan {MEMORY_LIMIT}-sõnumilist töömälu ja tegevusjälge.",
+        ]
+        acts_sw = [{"tool": "language_nlu", "summary": f"Switched conversation language to {lang}"}]
+        updated_sw = (list(memory) + [
+            {"role": "User", "text": msg, "ts": now_iso, "meta": {"lang": lang}},
+            {"role": "AI", "text": ack_tr, "thought": "\n".join(thoughts_sw), "actions": acts_sw, "ts": now_iso, "meta": {"lang": lang, "topic": frame.get("active_topic")}},
+        ])[-MEMORY_LIMIT:]
+        return ack_tr, "\n".join(thoughts_sw), acts_sw, updated_sw
+
+    if is_foreign:
+        work_msg, _ = translate_text(msg, lang, "en")
+        work_msg = work_msg or msg
+        work_mem = [
+            dict(m, text=(m.get("meta") or {}).get("en_text") or m.get("text"))
+            for m in memory
+        ]
+        work_frame = build_working_memory_frame(work_mem)
+        work_is_et = False
+        norm = normalize_text(work_msg, repair_typos=False)
+        thoughts: List[str] = [
+            f"1. Tajun sisendit (keel: {lang_lbl} [`{lang}`], tõlgitud töökeelde `en`: `{work_msg[:55]}`)"
+            + (f" ning laadin mälust ({len(memory)}/{MEMORY_LIMIT}, aktiivne teema: `{work_frame['active_topic']}`)." if work_frame.get("active_topic") else f" ning kontrollin mälu ({len(memory)}/{MEMORY_LIMIT}).")
+        ]
+    else:
+        work_msg = msg
+        work_mem = memory
+        work_frame = frame
+        work_is_et = is_et
+        norm = normalize_text(msg, repair_typos=True)
+        thoughts = [
+            f"1. Tajun sisendit (keel: {'eesti' if is_et else 'inglise'}, normitud: `{norm[:60]}`)"
+            + (f" ning laadin {MEMORY_LIMIT}-sõnumilisest mälust ({len(memory)}/{MEMORY_LIMIT}, aktiivne teema: `{frame['active_topic']}`)." if frame.get("active_topic") else f" ning kontrollin mälu ({len(memory)}/{MEMORY_LIMIT}).")
+        ]
+
     actions: List[Dict[str, Any]] = []
-    chosen: Optional[Dict[str, Any]] = _try_compound_clauses(msg, memory, frame, transformer, is_et)
+    chosen: Optional[Dict[str, Any]] = _try_compound_clauses(work_msg, work_mem, work_frame, transformer, work_is_et)
     allow_online_learn = False
 
     if not chosen:
-        chosen = _run_single_expert(msg, memory, frame, transformer, is_et)
+        chosen = _run_single_expert(work_msg, work_mem, work_frame, transformer, work_is_et)
 
     # Final Neural + Semantic Synthesis stage
     if not chosen:
         known_ratio = transformer.known_token_ratio(norm)
         standalone_prompt = f"user : {norm} \n ai :"
-        ctx_prompt = _build_neural_context(norm, memory)
+        ctx_prompt = _build_neural_context(norm, work_mem)
         r1, c1 = transformer.generate_with_confidence(standalone_prompt, max_tokens=28, temperature=0.35, top_k=3)
-        if memory:
+        if work_mem:
             r2, c2 = transformer.generate_with_confidence(ctx_prompt, max_tokens=28, temperature=0.35, top_k=3)
             neural_reply, avg_conf = (r2, c2) if (c2 > c1 + 0.05 and len(r2) >= 8) else (r1, c1)
         else:
             neural_reply, avg_conf = r1, c1
         real_words = [w for w in re.findall(r"[a-zõäöü]+", neural_reply.lower()) if len(w) >= 2]
         has_stray_char = bool(re.search(r"(?:^|\s)[a-zõäöü][,.:;!?]?(?=\s|$)", neural_reply.lower()))
-        neural_lang_ok = (detect_language(neural_reply) == lang) if len(real_words) >= 3 else False
+        neural_lang_ok = (detect_language(neural_reply) == ("et" if work_is_et else "en")) if len(real_words) >= 3 else False
 
         if neural_lang_ok and not has_stray_char and known_ratio >= 0.72 and avg_conf >= 0.72 and len(neural_reply) >= 12:
             neural_reply = re.sub(r"([.!?]\s+)([a-zõäöü])", lambda m: m.group(1) + m.group(2).upper(), neural_reply)
@@ -235,15 +289,15 @@ def run_gemini_cycle(
                 "thought": f"2. Käivitan {getattr(transformer, 'n_layers', 2)}-kihilise Causal Transformeri (tuntud tüvesid {int(known_ratio * 100)}%, kindlus {int(avg_conf * 100)}%).",
                 "reply": neural_reply,
             }
-            allow_online_learn = True
+            allow_online_learn = not is_foreign
         else:
             topic_words = [
                 w for w in re.findall(r"[a-zõäöü0-9-]+", norm)
                 if len(w) >= 3 and w not in ("mis", "kes", "miks", "kuidas", "kas", "palun", "what", "why", "how", "the", "are", "you")
             ]
-            topic_label = ", ".join(topic_words[:3]) if topic_words else msg[:40]
-            seen_fps = {fingerprint_text(m.get("text") or "") for m in memory if m.get("role") == "AI"}
-            reply = generate_clarify_reply(msg, topic_label, is_et, seen_fps)
+            topic_label = ", ".join(topic_words[:3]) if topic_words else work_msg[:40]
+            seen_fps = {fingerprint_text(m.get("text") or "") for m in work_mem if m.get("role") == "AI"}
+            reply = generate_clarify_reply(work_msg, topic_label, work_is_et, seen_fps)
             chosen = {
                 "tool": "reasoning_clarify",
                 "topic": topic_label,
@@ -255,22 +309,38 @@ def run_gemini_cycle(
     if chosen.get("thought"):
         thoughts.append(chosen["thought"])
 
-    reply, critic_thought = critic_verify_reply(msg, chosen, is_et, memory=memory)
+    reply, critic_thought = critic_verify_reply(work_msg, chosen, work_is_et, memory=work_mem)
+    en_reply_for_mem = reply
+    if is_foreign:
+        reply_tr, did_tr_out = translate_preserving_markdown(reply, "en", lang)
+        if did_tr_out and reply_tr:
+            reply = reply_tr
+            critic_thought = f"3. Kriitikakontroll: loogika ja vorming kontrollitud ning vastus tõlgitud keelde `{lang}`."
+
     thoughts.append(critic_thought)
     thoughts.append(f"4. Uuendan {MEMORY_LIMIT}-sõnumilist töömälu ja tegevusjälge.")
     actions.append(_extract_action_record(chosen))
 
-    # Gentle verified online learning for clean everyday conversational turns
-    if allow_online_learn and len(msg) <= 120 and len(reply) <= 140 and "*" not in reply and "```" not in reply:
+    # Gentle verified online learning for clean everyday conversational turns (et/en)
+    if not is_foreign and allow_online_learn and len(msg) <= 120 and len(reply) <= 140 and "*" not in reply and "```" not in reply:
         transformer.train_on_text(f"user : {norm} \n ai : {reply} \n", epochs=1, max_steps=14, lr_scale=0.14)
 
     now_iso = datetime.datetime.now(ZoneInfo("Europe/Tallinn")).strftime("%H:%M:%S")
+    user_meta: Dict[str, Any] = {"lang": lang}
+    ai_meta: Dict[str, Any] = {
+        "lang": lang,
+        "topic": chosen.get("topic") or work_frame.get("active_topic"),
+    }
+    if is_foreign:
+        user_meta["en_text"] = work_msg
+        ai_meta["en_text"] = en_reply_for_mem
+
     updated = list(memory)
     updated.append({
         "role": "User",
         "text": msg,
         "ts": now_iso,
-        "meta": {"lang": lang},
+        "meta": user_meta,
     })
     updated.append({
         "role": "AI",
@@ -278,10 +348,7 @@ def run_gemini_cycle(
         "thought": "\n".join(thoughts),
         "actions": actions,
         "ts": now_iso,
-        "meta": {
-            "lang": lang,
-            "topic": chosen.get("topic") or frame.get("active_topic"),
-        },
+        "meta": ai_meta,
     })
     updated = updated[-MEMORY_LIMIT:]
     return reply, "\n".join(thoughts), actions, updated
