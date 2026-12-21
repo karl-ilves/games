@@ -31,10 +31,13 @@ QUESTION_STOPWORDS = {
     "palju", "mitu", "on", "oli", "ole", "see", "need", "üks", "kas", "aga", "ja", "või",
     "ning", "et", "kui", "siis", "mulle", "minu", "teie", "sa", "ta", "nad", "palun",
     "ütle", "räägi", "seleta", "selgita", "täpselt", "lähemalt", "tegelt", "kohta",
+    "ikka", "siiski", "vist", "äkki", "tegelikult", "päriselt", "lihtsalt", "üldse",
+    "niisama", "midagi", "seal", "siin", "nüüd", "praegu", "veel", "juba", "ju", "küll",
+    "väga", "päris", "nagu", "isegi", "ega", "noh",
     "what", "who", "whom", "whose", "why", "when", "where", "which", "how", "is", "are",
     "am", "was", "were", "do", "does", "did", "can", "could", "the", "a", "an", "in",
     "on", "of", "to", "for", "from", "with", "about", "tell", "me", "explain", "many",
-    "much", "there",
+    "much", "there", "just", "really", "actually", "something", "anything", "nothing", "even",
 }
 
 WH_CLUES = {
@@ -519,10 +522,15 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
         except Exception:
             pass
 
-    # Never send AI-directed conversational questions or bare follow-up phrases to Wikipedia!
-    if norm in ("räägi veel", "räägi lähemalt", "veel", "edasi", "more", "tell me more", "explain more", "continue"):
+    # Never send AI-directed conversational questions, idioms, or bare follow-up phrases to Wikipedia/News!
+    casual_blocks = (
+        "räägi veel", "räägi lähemalt", "veel", "edasi", "more", "tell me more", "explain more", "continue",
+        "mis ikka", "mis seal ikka", "mis mõttes", "mis asja", "mis värk", "kuidas nii", "miks nii",
+        "kes teab", "mis siis", "kui lahe", "kui äge", "kui tore", "ei küsinud",
+    )
+    if norm in casual_blocks or any(cb in norm for cb in ("mis ikka", "ei küsinud", "mis mõttes", "mis värk")):
         return None
-    if re.search(r"\b(?:kas sa|kas te|oled sa|oskad sa|räägi midagi|ütle midagi|mida sa arvad|can you|do you)\b", norm):
+    if re.search(r"\b(?:kas sa|kas te|oled sa|oskad sa|räägi midagi|ütle midagi|mida sa arvad|mis sa arvad|can you|do you)\b", norm):
         return None
 
     # Must look like an informational/science/world question OR contain "?" OR be 2+ meaningful words without pure smalltalk
@@ -569,8 +577,10 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
                     "thought": f"2. Wikipedia otsing ei andnud otsest vastust — pärin veebist (`DuckDuckGo`: \"{ddg['title']}\").",
                     "reply": f"**{ddg['title']}**\n{ddg['summary']}",
                 }
-            if "?" in msg or any(norm.startswith(w + " ") for w in ("mis", "kes", "millal", "kuidas", "kui", "mitu", "what", "who", "when", "how")):
-                news = fetch_google_news_rss(norm, is_et, limit=3)
+            has_news_cue = any(w in norm for w in ("uudis", "uudised", "täna", "eile", "eestis", "maailmas", "president", "news", "latest", "today"))
+            is_explicit_q = "?" in msg and len(keywords) >= 1 and len(queries[0]) >= 4 and len(words_raw) >= 3
+            if is_explicit_q or has_news_cue:
+                news = fetch_google_news_rss(queries[0], is_et, limit=3)
                 if news:
                     bullets = "\n".join(f"- **{n['title']}** *({n['source']})*" for n in news)
                     return {

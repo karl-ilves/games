@@ -237,6 +237,66 @@ def generate_smalltalk(msg_count: int, mem_limit: int, is_et: bool, seen_fps: Op
     )
 
 
+def generate_casual_checkin(kind: str, is_et: bool, seen_fps: Optional[Set[str]] = None) -> str:
+    """Natural, warm responses to relaxed small talk ('mis ikka', 'niisama', 'ei tea')."""
+    if kind == "idk":
+        if is_et:
+            leads = [
+                "😊 Pole üldse hullu, vahel ongi mõnus lihtsalt vabalt võtta!",
+                "🤷‍♂️ Täitsa arusaadav — valime koos midagi lihtsat!",
+                "💡 Ei peagi kohe suurt plaani olema!",
+                "✨ Pole viga, ma võin sulle paar suunda välja pakkuda:",
+            ]
+            opts = [
+                "Kui soovid, võin visata ühe värske **nalja**, jagada põneva **fakti Wikipediast** või pakkuda ühe **loogikamõistatuse**.",
+                "Ütle näiteks `räägi nali`, `ütle midagi põnevat` või küsi lihtsalt midagi ilmast või koodist!",
+                "Kas teeme väikese mõttepausi naljaga või uurime mõnda põnevat teemat?",
+            ]
+            return pick_fresh_generated(lambda: f"{_RNG.choice(leads)} {_RNG.choice(opts)} 🚀", seen_fps)
+        return pick_fresh_generated(
+            lambda: f"{_RNG.choice(['😊 No worries at all!', '💡 Totally fine!'])} {_RNG.choice(['Want a fresh joke, an interesting science fact, or a quick logic riddle?', 'Say `tell me a joke` or ask anything whenever an idea hits!'])} ✨",
+            seen_fps,
+        )
+
+    if is_et:
+        leads = [
+            "☕ Täitsa mõnus rahulik kulgemine!",
+            "😄 Kõlab hästi — vahel ongi kõige parem niisama vabalt võtta!",
+            "✨ Arusaadav, kiiret pole kuhugi!",
+            "🎮 Täpselt õige tempo — rahulik ja mõnus!",
+            "😎 Mõnikord on `mis ikka` parim vastus üldse!",
+            "🌟 Puhkehetk on ka igati asjalik plaan!",
+        ]
+        followups = [
+            "Kui sul mõni mõte tekib, olen kohe valmis aitama nii matemaatika, ilma, koodi kui ka naljadega.",
+            "Kas viskan tuju tõstmiseks ühe nalja, põneva fakti või vestleme lihtsalt edasi?",
+            "Ma istun seni vaikselt siin `s.2` serveris ja olen valmis kohe, kui millegi kohta küsida tahad.",
+            "Tahad, räägin sulle mõne lühikese fakti maailmast, loon luuletuse või testime üht mõistatust?",
+            "Anna aga märku, kui midagi huvitavat meelde tuleb!",
+        ]
+        tails = ["✨", "😊", "🚀", "☕", "💡"]
+        return pick_fresh_generated(
+            lambda: f"{_RNG.choice(leads)} {_RNG.choice(followups)} {_RNG.choice(tails)}",
+            seen_fps,
+        )
+
+    en_leads = [
+        "☕ Sounds nice and relaxed!",
+        "😄 Totally get the chill vibe!",
+        "✨ Nothing wrong with taking it easy!",
+        "😎 Same here — just cruising calmly on `s.2`!",
+    ]
+    en_followups = [
+        "Whenever you feel like it, we can chat, solve a puzzle, check weather, or write some code.",
+        "Want a quick joke or an interesting random fact, or are you just hanging out?",
+        "Just let me know whenever anything pops into your head!",
+    ]
+    return pick_fresh_generated(
+        lambda: f"{_RNG.choice(en_leads)} {_RNG.choice(en_followups)} ✨",
+        seen_fps,
+    )
+
+
 def generate_jokes(is_et: bool, seen_fps: Optional[Set[str]] = None) -> List[str]:
     if is_et:
         return [

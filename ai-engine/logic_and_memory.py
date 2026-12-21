@@ -15,6 +15,7 @@ from variation_bank import (
     generate_ack,
     generate_banter,
     generate_bored_suggestion,
+    generate_casual_checkin,
     generate_compliment,
     generate_farewell,
     generate_gibberish,
@@ -174,12 +175,45 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_greeting(who, is_et, seen_fps),
         }
 
-    if any(k in norm for k in ("kuidas läheb", "kuidas sul läheb", "kuidas päev", "how are you", "mis teed", "mis uudist", "what are you doing")):
+    clean_smalltalk = re.sub(r"^(?:noh|ah|oh|aga|kuule|eks|nju)\s+", "", norm).strip()
+
+    if any(k in norm for k in ("kuidas läheb", "kuidas sul läheb", "kuidas päev", "how are you", "mis teed", "mis uudist", "what are you doing", "mis toimub", "mis teoksil", "mis plaanis", "mis värk", "kuidas kulgeb", "kuidas elad", "whats up", "what is up", "how is it going", "how are things")):
         return {
             "tool": "conversation_chat",
             "summary": "Status smalltalk",
             "thought": "2. Kasutaja uurib, kuidas mul läheb — loon värske sõbraliku vastuse.",
             "reply": generate_smalltalk(frame["msg_count"], MEMORY_LIMIT, is_et, seen_fps),
+        }
+
+    nothing_much_phrases = {
+        "mis ikka", "mis seal ikka", "niisama", "lihtsalt niisama", "ega midagi",
+        "ei midagi", "ei ole midagi", "ei midagi erilist", "mitte midagi", "suurt midagi",
+        "vaikselt", "tasapisi", "normaalselt", "norm", "tavaline", "tavaliselt",
+        "kõik hästi", "hästi läheb", "mul läheb hästi", "täitsa hästi", "käib kah",
+        "ei ole viga", "ei ole paha", "ei ole hullu", "tšillin", "tsillin", "puhkan",
+        "olelen", "olen niisama", "nothing much", "not much", "same old",
+        "just chilling", "chilling", "all good", "doing good", "doing fine",
+        "pretty good", "i am good", "im good", "same here",
+    }
+    if clean_smalltalk in nothing_much_phrases or norm in nothing_much_phrases:
+        return {
+            "tool": "conversation_chat",
+            "summary": f"Casual check-in ({clean_smalltalk})",
+            "thought": "2. Tuvastasin loomuliku vaba vestluse (small talk) — vastan sõbralikult ja pingevabalt ilma liigse otsinguta.",
+            "reply": generate_casual_checkin("nothing_much", is_et, seen_fps),
+        }
+
+    idk_phrases = {
+        "ei tea", "ma ei tea", "ei oska öelda", "ei ole aimugi", "ei ole kindel",
+        "suva", "ükskõik", "mis vahet seal ei ole", "kuidas soovid", "sina vali",
+        "ütle sina", "no idea", "dont know", "dunno", "whatever", "anything", "up to you",
+    }
+    if clean_smalltalk in idk_phrases or norm in idk_phrases:
+        return {
+            "tool": "conversation_chat",
+            "summary": f"Handled open/indecisive reply ({clean_smalltalk})",
+            "thought": "2. Kasutaja jättis valiku vabaks või vastas ebamääraselt — pakun kergelt suunava idee.",
+            "reply": generate_casual_checkin("idk", is_et, seen_fps),
         }
 
     if norm in ("aitäh", "suur aitäh", "tänan", "aitähh", "thanks", "thank you") or (norm_words & {"aitäh", "tänan", "thanks"} and len(norm_words) <= 4):
@@ -198,7 +232,13 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_farewell(is_et, seen_fps),
         }
 
-    if norm in ("ok", "okei", "selge", "arusaadav", "hästi", "hea küll", "nõus", "jah", "mhm", "jep", "jap", "fine", "okay", "sure", "got it"):
+    ack_phrases = {
+        "ok", "okei", "selge", "arusaadav", "hästi", "hea küll", "nõus", "jah",
+        "mhm", "jep", "jap", "olgu", "davai", "las käia", "las olla", "tõesti",
+        "päriselt", "ausalt", "vist", "küllap", "fine", "okay", "sure", "got it",
+        "yep", "yup", "alright",
+    }
+    if clean_smalltalk in ack_phrases or norm in ack_phrases:
         topic_hint = f" (viimati rääkisime teemast **{frame['active_topic']}**)" if frame.get("active_topic") else ""
         return {
             "tool": "conversation_react",
@@ -207,7 +247,7 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_ack(topic_hint, is_et, seen_fps),
         }
 
-    if norm in ("lahe", "äge", "cool", "super", "tubli", "vau", "wow", "awesome", "nice", "good job", "smart", "tark", "väga lahe", "väga äge", "väga tubli"):
+    if norm in ("lahe", "äge", "cool", "super", "tubli", "vau", "wow", "awesome", "nice", "good job", "smart", "tark", "väga lahe", "väga äge", "väga tubli", "kui lahe", "kui äge"):
         return {
             "tool": "conversation_react",
             "summary": f"Positive feedback: {norm}",
@@ -221,11 +261,22 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "vihkan sind", "ei meeldi sa", "sa oled halb", "sa oled mõttetu", "oled kasutu",
             "palun sa targaks", "palun saa targaks", "saa targaks", "ole targem", "saa targemaks",
             "ei saa aru", "sõnadest aru", "laiemalt aru", "ole tark", "mingi jama", "oled loll", "ei oska",
-            "valesti aru", "rumal", "make no sense", "dumb", "i hate you", "you suck",
-            "get smarter", "be smarter", "useless",
+            "valesti aru", "rumal", "ei küsinud", "ma ei küsinud", "make no sense", "dumb",
+            "i hate you", "you suck", "get smarter", "be smarter", "useless", "did not ask", "didnt ask",
         )
     ):
         is_plead_smart = any(k in norm for k in ("saa targaks", "sa targaks", "targemaks", "laiemalt", "get smarter", "be smarter", "ole targem"))
+        if "ei küsinud" in norm or "did not ask" in norm or "didnt ask" in norm:
+            return {
+                "tool": "self_reflect",
+                "summary": "Apologized for off-topic reply",
+                "thought": "2. Kasutaja andis märku, et eelmist infot ei küsitud — vabandan ja annan sõna tagasi kasutajale.",
+                "reply": (
+                    "🙏 Vabandust — sain su eelmisest lühisõnumist valesti aru ja tõin liigset infot! Ütle lihtsalt, millest tegelikult räägime või mida uurime."
+                    if is_et
+                    else "🙏 Sorry about that — I misread your short message and went off-topic! Tell me what you would actually like to talk about."
+                ),
+            }
         return {
             "tool": "self_reflect",
             "summary": "Responded empathetically to user frustration/feedback",
@@ -233,7 +284,7 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_plead_smart(is_plead_smart, is_et, seen_fps),
         }
 
-    if any(k in norm for k in ("mul on igav", "igav on", "on igav", "mida teha", "mida võiks teha", "i am bored", "bored")):
+    if clean_smalltalk in ("igav", "bored") or any(k in norm for k in ("mul on igav", "igav on", "on igav", "igavaks kisub", "mida teha", "mida võiks teha", "i am bored", "bored")):
         return {
             "tool": "creative_suggest",
             "summary": "Suggested smart activities",

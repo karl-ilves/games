@@ -33,7 +33,10 @@ ET_HINTS = {
     "vihkan", "otsi", "otsid", "netist", "internet", "internetist", "veeb",
     "ilm", "ilma", "soovita", "palk", "palgad", "keskmine", "tasu", "hind",
     "vahe", "erinevus", "luuletus", "lugu", "idee", "kahendsüsteem", "rooma",
-    "jõulud", "jõuludeni", "kuu", "päeva", "mängu",
+    "jõulud", "jõuludeni", "kuu", "päeva", "mängu", "ikka", "niisama",
+    "vaikselt", "normaalselt", "olgu", "davai", "kõik", "midagi", "küsinud",
+    "toimub", "teoksil", "plaanis", "suva", "isegi", "aimugi", "tšillin", "tsillin",
+    "igav", "selge", "lahe", "äge", "tubli", "okei", "nõus", "mhm", "jep", "noh", "värk",
 }
 
 EN_HINTS = {
@@ -114,6 +117,8 @@ SLANG_MAP_ET = {
     "jouuu": "jou",
     "tsauki": "tsau",
     "nsm": "niisama",
+    "dvj": "davai",
+    "sup": "whats up",
     "idk": "ma ei tea",
 }
 
