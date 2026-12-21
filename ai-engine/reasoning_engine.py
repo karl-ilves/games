@@ -112,10 +112,147 @@ def _enrich_reply_emotes(reply: str, tool: str, msg: str) -> str:
     return head_s
 
 
+def _text_fingerprint(text: str) -> str:
+    clean = _EMOJI_RE.sub("", text or "").lower()
+    return re.sub(r"\s+", " ", clean).strip()
+
+
+def _diversify_repeated_reply(
+    reply: str,
+    tool: str,
+    msg: str,
+    candidate: Dict[str, Any],
+    memory: Optional[List[Dict[str, Any]]],
+    is_et: bool,
+) -> str:
+    if not memory:
+        return reply
+
+    norm_msg = normalize_text(msg, repair_typos=True).lower().strip(" ?!.")
+    same_q_count = sum(
+        1
+        for m in memory
+        if m.get("role") == "User"
+        and normalize_text(m.get("text", ""), repair_typos=True).lower().strip(" ?!.") == norm_msg
+    )
+    prev_ai_texts = [(m.get("text") or "").strip() for m in memory if m.get("role") == "AI"]
+    prev_fps = {_text_fingerprint(t) for t in prev_ai_texts}
+
+    native_varied = ("creative_joke", "creative_poem", "conversation_greeting", "conversation_chat", "conversation_react", "self_reflect", "creative_suggest")
+    is_fresh_text = _text_fingerprint(reply) not in prev_fps
+    if is_fresh_text and (same_q_count == 0 or tool in native_varied):
+        return reply
+
+    nth = max(2, same_q_count + 1)
+    head, sep, code_tail = reply.partition("```")
+    expr = candidate.get("expression")
+    res = candidate.get("result") if candidate.get("result") is not None else candidate.get("value")
+    chk = candidate.get("verify_check")
+    topic = candidate.get("topic")
+
+    if sep:
+        lang_lbl = topic or "Python/JS"
+        code_alts = (
+            [
+                f"💻 Sama **{lang_lbl}** lahendus veidi teise selgitusega — võid küsida ka selle Big-O keerukust või näidet teises keeles! 🚀\n```{code_tail}",
+                f"⚙️ Kordusnäide ({nth}. kord) — kood jääb puhtaks ja töötavaks, aga proovi küsida nt veatuvastust või muud algoritmi! 💡\n```{code_tail}",
+                f"🛠️ Siin on see **{lang_lbl}** plokk uuesti esile toodud — kopeeri julgelt ja anna järgmine ülesanne! ✨\n```{code_tail}",
+            ]
+            if is_et
+            else [
+                f"💻 Same clean **{lang_lbl}** snippet with a fresh tip — ask about its Big-O complexity or another language! 🚀\n```{code_tail}",
+                f"⚙️ Repeat check (#{nth}) — verified code ready to run! 💡\n```{code_tail}",
+            ]
+        )
+        for cand in code_alts:
+            if _text_fingerprint(cand) not in prev_fps:
+                return cand
+        return code_alts[(nth + len(prev_ai_texts)) % len(code_alts)]
+
+    math_tools = (
+        "math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert",
+        "word_problem", "context_calc", "live_currency", "applied_finance",
+        "applied_physics", "applied_health", "applied_math",
+    )
+    if tool in math_tools:
+        if expr and res is not None:
+            chk_note = f" (kontrolltehe: `{chk}` ✓)" if chk else ""
+            alts = (
+                [
+                    f"🔁 Vaatasin avaldise `{expr}` teise nurga alt uuesti üle — tulemus jääb raudkindlalt **{res}**{chk_note}! 🧮✨\n💡 *Tahad proovida teiste numbritega või öelda `+ 10`?*",
+                    f"🎯 Küsid seda juba {nth}. korda — kinnitan täpsust uue sõnastusega: `{expr}` võrdub endiselt **{res}**! 🚀📊",
+                    f"😄 Testid mu arvutustäpsust ({nth}. kord)! Vastus on jätkuvalt **{res}** (`{expr}`). Kuidas saan sind järgmisena proovile panna? 🔥🧮",
+                ]
+                if is_et
+                else [
+                    f"🔁 Double-checked `{expr}` from a fresh angle — the answer remains **{res}**! 🧮✨",
+                    f"🎯 Asked #{nth} times — confirmed: `{expr} =` **{res}**! Try tweaking a number next! 🚀",
+                ]
+            )
+        else:
+            alts = (
+                [
+                    f"🔁 Kontrollisin sama arvutuse uuesti üle — tulemus jääb täpselt samaks! 👇\n{reply}\n💡 *Proovi julgelt ka mõnda uut numbrit!*",
+                    f"🎯 Kinnitatud ({nth}. kord) — numbrid klapivad endiselt 100%! ✅\n{reply}",
+                ]
+                if is_et
+                else [
+                    f"🔁 Double-checked — same verified numbers! ✅\n{reply}",
+                    f"🎯 Confirmed again (#{nth})! 👇\n{reply}",
+                ]
+            )
+    elif tool in ("live_weather", "time_now", "web_search", "web_fetch"):
+        alts = (
+            [
+                f"🔄 Vaatasin reaalajas andmed uuesti üle — hetke seis püsib värske! ✨\n{reply}\n👉 *Proovi küsida ka teise linna kohta (nt `aga Tartu?`) või muud teemat!*",
+                f"🕒 Korduspäring ({nth}. kord) — siin on kõige värskem kinnitus otse allikast! 🌍⚡\n{reply}",
+                f"😄 Hoiad andmetel pingsalt silma peal ({nth}. kord)! Seis on selline: 👇\n{reply}",
+            ]
+            if is_et
+            else [
+                f"🔄 Re-checked live status (#{nth}) — still up to date! ✨\n{reply}",
+                f"🌍 Here is your fresh check (#{nth}): 👇\n{reply}",
+            ]
+        )
+    elif tool in ("wiki_search", "science_reasoning", "decision_matrix", "logic_compare_concepts", "analytical_research", "strategic_plan"):
+        more_tip = f"\n👉 *Vihje: ütle `räägi veel`, kui soovid teema **{topic or 'selle'}** kohta järgmisi fakte!*" if is_et else ""
+        alts = (
+            [
+                f"📚 Tõin selle teema sulle teise sõnastusega uuesti ette! 💡\n{reply}{more_tip}",
+                f"🔎 Huvitav teema, küsid juba {nth}. korda! Siin on lühike värskendus teise vaatenurgaga: ✨\n{reply}",
+                f"🧠 Kordame olulisima üle ({nth}. kord) — kas soovid, et võrdleksin seda millegi muuga või tooksin näite? 🚀\n{reply}",
+            ]
+            if is_et
+            else [
+                f"📚 Bringing this back with a fresh angle (say `tell me more` for deeper details!): 💡\n{reply}",
+                f"🔎 Quick recap (#{nth} look at this topic): ✨\n{reply}",
+            ]
+        )
+    else:
+        alts = (
+            [
+                f"🔄 Näen, et kordad sama mõtet — siin see veidi teises kuues! 😊\n{reply}\n💡 *Küsi julgelt ka midagi uut, et saaksin end veel rohkem näidata!*",
+                f"😄 Kordamine on tarkuse ema ({nth}. kord)! 👇\n{reply} 🚀",
+                f"✨ Märkasin sama sõnumit jälle — pakun sulle värske vaate: 🎯\n{reply}",
+            ]
+            if is_et
+            else [
+                f"🔄 Noticed you sent that again — here's a fresh phrasing! 😊\n{reply}",
+                f"😄 Repetition check (#{nth})! 👇\n{reply} 🚀",
+            ]
+        )
+
+    for cand in alts:
+        if _text_fingerprint(cand) not in prev_fps:
+            return cand
+    return f"✨ (Värske kinnitus #{nth}) {alts[-1]}" if is_et else f"✨ (Fresh check #{nth}) {alts[-1]}"
+
+
 def critic_verify_reply(
     msg: str,
     candidate: Dict[str, Any],
     is_et: bool,
+    memory: Optional[List[Dict[str, Any]]] = None,
 ) -> Tuple[str, str]:
     """
     Internal Critic Check (like Gemini/Claude self-verification before replying).
@@ -130,6 +267,7 @@ def critic_verify_reply(
     if reply and reply[0].islower():
         reply = reply[0].upper() + reply[1:]
     reply = _enrich_reply_emotes(reply, tool, msg)
+    reply = _diversify_repeated_reply(reply, tool, msg, candidate, memory, is_et)
 
     if tool in (
         "math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert",

@@ -83,7 +83,7 @@ def _run_single_expert(
         lambda: try_self_and_system_introspection(clause, transformer, len(memory), is_et),
         lambda: try_web_and_weather_tools(clause, frame, is_et),
         lambda: try_compare_concepts(clause, is_et),
-        lambda: try_creative_writer(clause, is_et),
+        lambda: try_creative_writer(clause, is_et, memory=memory),
         lambda: try_playard_assistant(clause, is_et),
         lambda: try_coding_and_planning(clause, is_et),
         lambda: try_practical_or_economic_synthesis(clause, is_et),
@@ -234,7 +234,7 @@ def run_gemini_cycle(
     if chosen.get("thought"):
         thoughts.append(chosen["thought"])
 
-    reply, critic_thought = critic_verify_reply(msg, chosen, is_et)
+    reply, critic_thought = critic_verify_reply(msg, chosen, is_et, memory=memory)
     thoughts.append(critic_thought)
     thoughts.append(f"4. Uuendan {MEMORY_LIMIT}-sõnumilist töömälu ja tegevusjälge.")
     actions.append(_extract_action_record(chosen))
