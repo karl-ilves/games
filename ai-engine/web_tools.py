@@ -173,17 +173,27 @@ def _clean_city_name(city: str) -> str:
 
 def try_weather_tool(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=True).lower()
-    if not any(k in norm for k in ("ilm", "weather", "temperatuur on õues", "kas sajab", "palju sooja", "palju külma")):
+    if not any(k in norm for k in ("ilm", "ilma", "weather", "temperatuur on õues", "kas sajab", "palju sooja", "palju külma")):
         return None
     if "server" in norm or "cpu" in norm:
         return None
 
-    m_city = re.search(r"(?:ilm\w*|weather)(?:\s+(?:linnas|kohas|in|at))?\s+(?:on\s+)?([a-zõäöüA-ZÕÄÖÜ-]{3,28})", msg, re.IGNORECASE)
+    m_city = re.search(r"(?:ilm\w*|weather)(?:\s+(?:linnas|kohas|in|at))?\s+(?:on\s+)?([a-zõäöüA-ZÕÄÖÜ-]{3,28})", norm, re.IGNORECASE)
+    wx_stop = {
+        "mis", "kas", "kuidas", "palju", "kui", "on", "ole", "teeb", "ilm", "ilma",
+        "weather", "praegu", "täna", "homme", "eile", "väljas", "õues", "sooja", "külma",
+        "sajab", "vihma", "lund", "linnas", "kohas", "today", "now", "like", "outside",
+        "tallinn", "in", "at", "the", "what", "how",
+    }
     city = "Tallinn"
-    if m_city:
-        cand = m_city.group(1).strip(" ?!.,")
-        if cand.lower() not in ("praegu", "täna", "homme", "väljas", "õues", "today", "now", "like", "outside", "mis", "kas", "on"):
-            city = _clean_city_name(cand)
+    if m_city and m_city.group(1).strip(" ?!.,").lower() not in wx_stop:
+        city = _clean_city_name(m_city.group(1))
+    else:
+        for tok in re.findall(r"[a-zõäöüA-ZÕÄÖÜ-]{3,28}", norm):
+            tl = tok.lower()
+            if tl not in wx_stop and not tl.startswith("ilm"):
+                city = _clean_city_name(tok)
+                break
 
     try:
         geo = _get_json(f"https://geocoding-api.open-meteo.com/v1/search?name={urllib.parse.quote(city)}&count=5&language=en", timeout=2.8)

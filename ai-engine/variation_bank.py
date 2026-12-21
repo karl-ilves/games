@@ -780,10 +780,10 @@ def generate_clarify_reply(msg: str, topic_label: str, is_et: bool, seen_fps: Op
             f"🧭 Püüan tabada su täpset mõtet teemal `{topic_label}`!",
         ]
         options = [
-            "Kas soovid selle kohta **veebiotsingut** (`otsi netist ...`), **arvutust**, **ilmaennustust** või **lühiselgitust**?",
-            "Ütle näiteks, kas teeme selle kohta `Wikipedia otsingu`, kirjutame `koodi` või arvutame midagi!",
-            "Anna ühe lausega märku — kas uurime tausta (`mis on ...`), võrdleme asju või koostame plaani?",
-            "Võid küsida näiteks `otsi netist ...`, `kirjuta luuletus ...` või küsida mõne valemi kohta!",
+            "Kas soovid selle kohta **veebiotsingut** (`otsi netist ...`), **pilti** (`joonista ...`), **arvutust** või **lühiselgitust**?",
+            "Ütle näiteks, kas teeme selle kohta `Wikipedia otsingu`, joonistame `pildi`, kirjutame `koodi` või arvutame midagi!",
+            "Anna ühe lausega märku — kas uurime tausta (`mis on ...`), joonistame midagi või koostame plaani?",
+            "Võid küsida näiteks `otsi netist ...`, `te mulle pilt ...`, `kirjuta luuletus ...` või küsida mõne valemi kohta!",
         ]
         return pick_fresh_generated(
             lambda: f"{_RNG.choice(openers)} {_RNG.choice(options)} ✨",

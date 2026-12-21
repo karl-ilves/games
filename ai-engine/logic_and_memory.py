@@ -159,8 +159,12 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_banter(has_hi, is_et, seen_fps),
         }
 
-    # Greetings
-    if norm in ("tere", "tsau", "hei", "tervist", "jou", "hi", "hello", "hey", "tere hommikust", "tere päevast", "tere õhtust", "good morning", "good evening"):
+    # Greetings (single or paired with polite words like "tere palun", "hei seal")
+    greet_tokens = {"tere", "tsau", "hei", "tervist", "jou", "hi", "hello", "hey"}
+    norm_words = set(re.findall(r"[a-zõäöü]+", norm))
+    if norm in ("tere hommikust", "tere päevast", "tere õhtust", "good morning", "good evening") or (
+        norm_words and norm_words.issubset(greet_tokens | {"seal", "taas", "ka", "palun", "there", "again", "ai"}) and bool(norm_words & greet_tokens)
+    ):
         name = frame.get("user_name")
         who = f", {name}" if name else ""
         return {
@@ -170,7 +174,7 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_greeting(who, is_et, seen_fps),
         }
 
-    if any(k in norm for k in ("kuidas läheb", "kuidas sul läheb", "how are you", "mis teed", "what are you doing")):
+    if any(k in norm for k in ("kuidas läheb", "kuidas sul läheb", "kuidas päev", "how are you", "mis teed", "mis uudist", "what are you doing")):
         return {
             "tool": "conversation_chat",
             "summary": "Status smalltalk",
@@ -178,7 +182,7 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_smalltalk(frame["msg_count"], MEMORY_LIMIT, is_et, seen_fps),
         }
 
-    if norm in ("aitäh", "suur aitäh", "tänan", "thanks", "thank you"):
+    if norm in ("aitäh", "suur aitäh", "tänan", "aitähh", "thanks", "thank you") or (norm_words & {"aitäh", "tänan", "thanks"} and len(norm_words) <= 4):
         return {
             "tool": "conversation_react",
             "summary": "Polite thanks response",
@@ -203,7 +207,7 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_ack(topic_hint, is_et, seen_fps),
         }
 
-    if norm in ("lahe", "äge", "cool", "super", "tubli", "vau", "wow", "awesome", "nice", "good job", "smart", "tark"):
+    if norm in ("lahe", "äge", "cool", "super", "tubli", "vau", "wow", "awesome", "nice", "good job", "smart", "tark", "väga lahe", "väga äge", "väga tubli"):
         return {
             "tool": "conversation_react",
             "summary": f"Positive feedback: {norm}",
@@ -216,20 +220,20 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
         for k in (
             "vihkan sind", "ei meeldi sa", "sa oled halb", "sa oled mõttetu", "oled kasutu",
             "palun sa targaks", "palun saa targaks", "saa targaks", "ole targem", "saa targemaks",
-            "ei saa aru", "sõnadest aru", "ole tark", "mingi jama", "oled loll", "ei oska",
+            "ei saa aru", "sõnadest aru", "laiemalt aru", "ole tark", "mingi jama", "oled loll", "ei oska",
             "valesti aru", "rumal", "make no sense", "dumb", "i hate you", "you suck",
             "get smarter", "be smarter", "useless",
         )
     ):
-        is_plead_smart = any(k in norm for k in ("saa targaks", "sa targaks", "targemaks", "get smarter", "be smarter", "ole targem"))
+        is_plead_smart = any(k in norm for k in ("saa targaks", "sa targaks", "targemaks", "laiemalt", "get smarter", "be smarter", "ole targem"))
         return {
             "tool": "self_reflect",
             "summary": "Responded empathetically to user frustration/feedback",
-            "thought": "2. Tuvastasin kasutaja pettumuse või palve targem olla — genereerin uue konstruktiivse vastuse.",
+            "thought": "2. Tuvastasin kasutaja tagasiside — genereerin uue konstruktiivse vastuse.",
             "reply": generate_plead_smart(is_plead_smart, is_et, seen_fps),
         }
 
-    if any(k in norm for k in ("mul on igav", "igav on", "mida teha", "i am bored", "bored")):
+    if any(k in norm for k in ("mul on igav", "igav on", "on igav", "mida teha", "mida võiks teha", "i am bored", "bored")):
         return {
             "tool": "creative_suggest",
             "summary": "Suggested smart activities",
@@ -237,11 +241,11 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "reply": generate_bored_suggestion(is_et, seen_fps),
         }
 
-    if any(k in norm for k in ("räägi nali", "räägi üks nali", "ütle nali", "tell me a joke", "tell a joke")):
+    if re.search(r"\b(?:nali|nalja|naljakas|naljakat|huumor\w*|joke\w*|funny)\b", norm) and not any(x in norm for x in ("ei ole nali", "pole nali", "not funny")):
         return {
             "tool": "creative_joke",
             "summary": "Told a fresh joke",
-            "thought": "2. Valin ja esitan värske nalja uues serveeringus.",
+            "thought": "2. Mõistsin naljasoovi ning valin ja esitan värske nalja.",
             "reply": generate_joke(is_et, seen_fps),
         }
     return None

@@ -13,7 +13,7 @@ import struct
 import zlib
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from language_nlu import normalize_text
+from language_nlu import normalize_text, words_match_intent
 
 _RNG = secrets.SystemRandom()
 
@@ -546,6 +546,90 @@ _PIXEL_SPRITES: Dict[str, Tuple[List[str], Dict[str, Tuple[int, int, int]]]] = {
         ],
         {"W": (248, 250, 252), "C": (125, 211, 252), "Y": (250, 204, 21), "B": (146, 64, 14)},
     ),
+    "dog": (
+        [
+            "................",
+            "..BB........BB..",
+            ".BBBB......BBBB.",
+            ".BBYYYYYYYYYYBB.",
+            ".BBYKKYYYYKKYBB.",
+            "..YYYYYYYYYYYY..",
+            "..YYYYYKKYYYYY..",
+            "...YYYYRRYYYY...",
+            "....YYYYYYYY....",
+            "...BBBBBBBBBB...",
+            "..YYYYYYYYYYYY..",
+            "..YYYYYYYYYYYY..",
+            "..YY.YYYYYY.YY..",
+            "..YY.YY..YY.YY..",
+            "................",
+            "................",
+        ],
+        {"B": (120, 53, 15), "Y": (217, 119, 6), "K": (15, 23, 42), "R": (244, 63, 94)},
+    ),
+    "car": (
+        [
+            "................",
+            "................",
+            "....RRRRRRRR....",
+            "...RRCCCCCCRR...",
+            "..RRCCCCCCCCRR..",
+            ".RRRRRRRRRRRRRR.",
+            ".YRRRRRRRRRRRRO.",
+            ".RRRRRRRRRRRRRR.",
+            "..KKKKKKKKKKKK..",
+            "..KWWK....KWWK..",
+            "..KWWK....KWWK..",
+            "...KK......KK...",
+            "................",
+            "................",
+            "................",
+            "................",
+        ],
+        {"R": (239, 68, 68), "C": (125, 211, 252), "Y": (253, 224, 71), "O": (249, 115, 22), "K": (15, 23, 42), "W": (203, 213, 225)},
+    ),
+    "house": (
+        [
+            ".......RR.......",
+            "......RRRR......",
+            ".....RRRRRR.....",
+            "....RRRRRRRR....",
+            "...RRRRRRRRRR...",
+            "..RRRRRRRRRRRR..",
+            "..WWWWWWWWWWWW..",
+            "..WWCCWWWWCCWW..",
+            "..WWCCWWWWCCWW..",
+            "..WWWWBBBBWWWW..",
+            "..WWWWBBBBWWWW..",
+            "..WWWWBYBBWWWW..",
+            "..WWWWBBBBWWWW..",
+            "..GGGGGGGGGGGG..",
+            "................",
+            "................",
+        ],
+        {"R": (239, 68, 68), "W": (241, 245, 249), "C": (56, 189, 248), "B": (146, 64, 14), "Y": (250, 204, 21), "G": (34, 197, 94)},
+    ),
+    "tree": (
+        [
+            "......GGGG......",
+            "....GGGGGGGG....",
+            "...GGLGGGGGGG...",
+            "..GGGGGGGGGGGG..",
+            "..GGGGGGLGGGGG..",
+            "...GGGGGGGGGG...",
+            "..GGGGGGGGGGGG..",
+            ".GGLGGGGGGGGGGG.",
+            "..GGGGGGGGGGGG..",
+            "....GGGGGGGG....",
+            "......BBBB......",
+            "......BBBB......",
+            "......BBBB......",
+            "....GGGGGGGG....",
+            "................",
+            "................",
+        ],
+        {"G": (22, 163, 74), "L": (134, 239, 172), "B": (120, 53, 15)},
+    ),
 }
 
 
@@ -557,7 +641,15 @@ def _render_pixel_sprite_png(prompt: str, theme: Tuple[str, str, str, Tuple[int,
 
     if any(k in low for k in ("kass", "cat", "kiisu")):
         picked_name = "cat"
-    elif any(k in low for k in ("robot", "ai", "bot")):
+    elif any(k in low for k in ("koer", "dog", "kuts")):
+        picked_name = "dog"
+    elif any(k in low for k in ("auto", "car", "masin")):
+        picked_name = "car"
+    elif any(k in low for k in ("maja", "kodu", "house", "home")):
+        picked_name = "house"
+    elif any(k in low for k in ("puu", "tree", "kuusk")):
+        picked_name = "tree"
+    elif any(k in low for k in ("robot", "ai ", "bot ")):
         picked_name = "robot"
     elif any(k in low for k in ("kroon", "crown", "kuninga")):
         picked_name = "crown"
@@ -705,35 +797,62 @@ def _render_abstract_geom_svg(prompt: str, theme: Tuple[str, str, str, Tuple[int
 # ---------------------------------------------------------------------------
 
 def try_generate_local_image(msg: str, frame: Dict[str, Any], is_et: bool) -> Optional[Dict[str, Any]]:
-    """Detect image/plot/logo/pixel-art prompts and generate 100% local SVG or PNG output."""
+    """Detect image/plot/logo/pixel-art prompts broadly across multi-word phrasings and typos."""
     raw = msg.strip()
     norm = normalize_text(raw, repair_typos=True).lower()
     match_txt = f"{raw.lower()} {norm}"
 
-    # Do not hijack coding tutorials or questions merely asking *about* images
-    if any(k in match_txt for k in ("mis on png", "mis on svg", "what is png", "what is svg")):
+    # Do not hijack coding tutorials or questions merely asking *about* formats/concepts
+    if any(k in match_txt for k in ("mis on png", "mis on svg", "what is png", "what is svg", "kuidas sa pilte")):
         return None
-    if any(k in match_txt for k in ("pythonis", "javascript", "kood", "funktsioon")) and "graafik" not in match_txt and "pilt" not in match_txt:
+    if any(k in match_txt for k in ("pythonis", "javascript", "kood", "funktsioon")) and not words_match_intent(match_txt, ("graafik", "pilt", "joonista"), max_d=1):
         return None
 
-    wants_plot = "graafik" in match_txt or norm.startswith("plot ") or bool(re.search(r"\by\s*=\s*[-+()\d\s*x^/a-z]+", raw.lower()))
-    wants_logo = any(k in match_txt for k in _LOGO_TRIGGERS)
-    wants_img = wants_plot or wants_logo or any(k in match_txt for k in _IMAGE_TRIGGERS) or norm in ("pilt", "image", "kunst", "art")
+    wants_plot = (
+        words_match_intent(match_txt, ("graafik", "diagramm", "chart", "graph"), max_d=1)
+        or norm.startswith("plot ")
+        or (
+            bool(re.search(r"\by\s*=\s*[-+()\d\s*x^/a-z]+", raw.lower()))
+            and words_match_intent(match_txt, ("joonista", "tee", "näita", "kuva", "draw", "plot"), max_d=1)
+        )
+    )
+    wants_logo = any(k in match_txt for k in _LOGO_TRIGGERS) or (
+        words_match_intent(match_txt, ("logo", "banner", "embleem"), max_d=0)
+        and words_match_intent(match_txt, ("joonista", "genereeri", "loo", "tee", "teha", "make", "draw", "create", "design"), max_d=1)
+    )
+    has_draw_verb = words_match_intent(
+        match_txt,
+        ("joonista", "genereeri", "loo", "valmista", "näita", "kuva", "draw", "generate", "create", "paint", "sketch", "render", "illustrate", "plot"),
+        max_d=1,
+    ) or bool(re.search(r"\b(?:te|tee|teha|tegid|teeksid|saaksid|make)\b", match_txt))
+    has_img_noun = words_match_intent(
+        match_txt,
+        ("pilt", "pildi", "pilti", "pilte", "pildike", "joonis", "illustratsioon", "piksel", "pixel", "fraktaal", "fractal", "mandelbrot", "plasma", "image", "picture", "drawing", "artwork", "poster"),
+        max_d=1,
+    )
+    has_standalone_draw = words_match_intent(match_txt, ("joonista", "sketch", "paint", "fraktaal", "mandelbrot", "pikselpilt"), max_d=1) or norm in ("pilt", "image", "kunst", "art")
+
+    wants_img = wants_plot or wants_logo or (has_draw_verb and has_img_noun) or has_standalone_draw or bool(re.match(r"^(?:pilt|suvaline pilt|image|picture)\b", norm))
     if not wants_img:
+        return None
+    if re.match(r"^(?:mis on|what is|kes tegi|who made)\b", norm) and not has_draw_verb:
         return None
 
     theme = _pick_theme(match_txt)
-    subject = re.sub(
-        r"^(?:palun\s+)?(?:joonista|genereeri|loo|tee|valmista|näita|draw|generate|create|make|plot|paint|sketch)\s+(?:mulle\s+|üks\s+|a\s+|an\s+|pilt\s+|pilti\s+|image\s+|picture\s+|of\s+|about\s+|teemal\s+)*",
-        "",
-        raw,
+    cleaned_subj = re.sub(
+        r"\b(?:palun|kas|sa|saaksid|oskad|võiksid|te|tee|teha|tegid|teeksid|joonista\w*|genereeri\w*|loo|luua|valmista\w*|näita|kuva|mulle|meile|sulle|üks|ühe|mingi|suvalin\w*|suvalis\w*|lahe\w*|ilus\w*|väik\w*|värsk\w*|uus|uue|teemal|kohta|pilt\w*|pildi|pilti|pilte|joonis\w*|draw|generate|create|make|render|paint|sketch|plot|me|a|an|the|any|random|cool|nice|image|picture|of|about|please)\b",
+        " ",
+        norm,
         flags=re.IGNORECASE,
-    ).strip(" ?!.") or ("loovkunst" if is_et else "creative art")
+    )
+    subject = re.sub(r"\s+", " ", cleaned_subj).strip(" ?!.,") or ("suvaline kunst" if is_et else "creative art")
 
     # 1. Try plotting a math expression if requested or detected
     if wants_plot:
         m_expr = re.search(r"(?:y|f\(x\)|g\(x\))\s*=\s*([^\n;?!]+)", raw, re.IGNORECASE)
         candidate_expr = m_expr.group(1).strip() if m_expr else ""
+        if candidate_expr:
+            candidate_expr = re.sub(r"\s+(?:graafik\w*|pilt\w*|joonis\w*|plot|graph|chart|palun|please)\b.*$", "", candidate_expr, flags=re.IGNORECASE).strip()
         if not candidate_expr:
             for kws, default_e in ((("sin", "siinus"), "sin(x)"), (("cos", "koosinus"), "cos(x)"), (("ruut", "parabool", "x^2"), "x^2"), (("kuup", "x^3"), "x^3")):
                 if any(k in match_txt for k in kws):
@@ -741,7 +860,7 @@ def try_generate_local_image(msg: str, frame: Dict[str, Any], is_et: bool) -> Op
                     break
             else:
                 if "x" in match_txt:
-                    candidate_expr = re.sub(r".*?(?:graafik(?:u)?|plot)\s*", "", norm).strip() or "x^2"
+                    candidate_expr = re.sub(r".*?(?:graafik\w*|plot)\s*", "", norm).strip() or "x^2"
         parsed = _safe_eval_func(candidate_expr) if candidate_expr else None
         if parsed:
             expr_lbl, fn = parsed
@@ -761,9 +880,13 @@ def try_generate_local_image(msg: str, frame: Dict[str, Any], is_et: bool) -> Op
             }
 
     # 2. Native Binary PNG (fractals, plasma, pixel-art sprites, or explicit PNG request)
-    is_fractal = any(k in match_txt for k in ("fraktaal", "mandelbrot", "julia", "fractal"))
+    is_fractal = words_match_intent(match_txt, ("fraktaal", "mandelbrot", "julia", "fractal"), max_d=1)
     is_plasma = any(k in match_txt for k in ("plasma", "lain", "abstrakt", "abstract", "png"))
-    is_pixel = any(k in match_txt for k in ("piksel", "pixel", "kass", "cat", "robot", "kroon", "crown", "süda", "heart", "mõõk", "sword"))
+    is_pixel = words_match_intent(
+        match_txt,
+        ("piksel", "pixel", "kass", "koer", "dog", "auto", "car", "maja", "house", "puu", "tree", "robot", "kroon", "crown", "heart", "sword"),
+        max_d=0,
+    ) or any(k in match_txt for k in ("süda", "mõõk", "kuts", "kiisu"))
     if is_fractal or is_plasma:
         uri = _render_fractal_or_plasma_png(is_fractal, theme)
         kind_lbl = "Mandelbrot fraktaal PNG" if is_fractal else "Värviline laineplasma PNG"
@@ -777,7 +900,7 @@ def try_generate_local_image(msg: str, frame: Dict[str, Any], is_et: bool) -> Op
             "tool": "local_image_gen",
             "topic": subject,
             "summary": f"Generated local {kind_lbl}",
-            "thought": f"2. Arvutasin pikslikaardi ja pakkisin selle kohapeal päris RGB PNG-ks (`zlib`).",
+            "thought": "2. Arvutasin pikslikaardi ja pakkisin selle kohapeal päris RGB PNG-ks (`zlib`).",
             "reply": reply,
         }
 
@@ -798,16 +921,15 @@ def try_generate_local_image(msg: str, frame: Dict[str, Any], is_et: bool) -> Op
         }
 
     # 3. Thematic SVG Scene Builders (Space, Landscape, Cyber City, Playard Emblem) or Random Mix
-    if any(k in match_txt for k in ("kosmos", "planeet", "täht", "galaktika", "must auk", "rakett", "kuu", "space", "planet", "rocket", "moon", "black hole")):
+    if words_match_intent(match_txt, ("kosmos", "kosmose", "kosmosest", "planeet", "täht", "galaktika", "rakett", "space", "planet", "rocket", "moon"), max_d=1) or "must auk" in match_txt or "black hole" in match_txt:
         uri, mode = _render_space_scene_svg(match_txt, theme), "Kosmosestseen"
-    elif any(k in match_txt for k in ("linn", "küber", "cyber", "neon", "synthwave", "tulevik", "city")):
+    elif words_match_intent(match_txt, ("linn", "küberlinn", "cyber", "neon", "synthwave", "tulevik", "city"), max_d=1):
         uri, mode = _render_cyber_city_svg(theme), "Küberlinn"
-    elif any(k in match_txt for k in ("mäg", "meri", "päikeseloojang", "mets", "loodus", "virmali", "aurora", "öö", "mountain", "sunset", "ocean", "nature")):
+    elif words_match_intent(match_txt, ("mäed", "meri", "päikeseloojang", "mets", "loodus", "virmalised", "aurora", "mountain", "sunset", "ocean", "nature"), max_d=1) or " öö" in match_txt:
         uri, mode = _render_landscape_svg(match_txt, theme), "Maastik"
     elif wants_logo or any(k in match_txt for k in ("playard", "crown", "banner", "embleem")):
         uri, mode = _render_playard_emblem_svg(subject, theme), "Playard embleem"
     else:
-        # Generic image prompt rotates across distinct local artistic generators!
         pick_mode = _RNG.choice(["space", "landscape", "cyber", "pixel", "plasma", "geom"])
         if pick_mode == "space":
             uri, mode = _render_space_scene_svg(match_txt, theme), "Kosmosekunst"

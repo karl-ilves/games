@@ -23,6 +23,8 @@ ET_HINTS = {
     "selgita", "seleta", "arvuta", "lahenda", "näita", "ütle", "kirjuta",
     "ehita", "mõtle", "võrdle", "kontrolli", "kumb", "suurem", "väiksem",
     "raskem", "kergem", "vanem", "noorem", "lühem", "pikem", "parem", "halvem",
+    "joonista", "genereeri", "loo", "tee", "pilt", "pildi", "pilti", "pilte",
+    "suvaline", "graafik", "fraktaal", "kosmos", "kosmosest", "virmalised",
     "eesti", "inglise", "hingavad", "hingab", "inimene", "inimesed", "maailma",
     "eile", "täna", "homme", "kell", "päev", "aasta", "sõnum", "mälu",
     "vestlus", "kindel", "õige", "vale", "oota", "tõesti", "päriselt", "väga",
@@ -45,6 +47,7 @@ EN_HINTS = {
     "water", "sky", "blue", "work", "works", "working", "tokens", "token",
     "memory", "remember", "english", "estonian", "sure", "really", "next",
     "number", "sequence", "code", "python", "write", "make", "build", "create",
+    "draw", "generate", "image", "picture", "plot", "graph", "pixel", "robot",
     "game", "games", "bored", "joke", "name", "between", "bigger", "smaller",
 }
 
@@ -91,6 +94,19 @@ SLANG_MAP_ET = {
     "hingvad": "hingavad",
     "kalkuleeri": "arvuta",
     "kalguleeri": "arvuta",
+    "joonisa": "joonista",
+    "joonisda": "joonista",
+    "jonista": "joonista",
+    "genereri": "genereeri",
+    "genereeeri": "genereeri",
+    "kosmas": "kosmos",
+    "kosmasest": "kosmosest",
+    "kosmase": "kosmose",
+    "luletus": "luuletus",
+    "luuletst": "luuletus",
+    "suvalne": "suvaline",
+    "tallinas": "tallinnas",
+    "tartuss": "tartus",
     "kuidasläheb": "kuidas läheb",
     "miskeell": "mis kell",
     "mikss": "miks",
@@ -122,7 +138,14 @@ CORE_LEXICON = sorted(
         "horror", "laava", "münt", "mängija", "avatar", "kood", "näide",
         "lihtsamalt", "lühemalt", "pikemalt", "kokkuvõte", "tõlgi", "tõlge",
         "wikipedia", "teadus", "ajalugu", "matemaatika", "loogika", "füüsika",
-        "bioloogia", "keemia", "geograafia", "nali", "igav", "soovita",
+        "bioloogia", "keemia", "geograafia", "nali", "nalja", "igav", "soovita",
+        "joonista", "joonistada", "genereeri", "genereerida", "pilt", "pildi",
+        "pilti", "pilte", "suvaline", "suvalise", "suvalist", "graafik",
+        "fraktaal", "mandelbrot", "plasma", "piksel", "logo", "banner",
+        "kosmos", "kosmose", "kosmosest", "virmalised", "küberlinn", "maastik",
+        "mäed", "meri", "mets", "päikeseloojang", "robot", "kass", "koer",
+        "auto", "maja", "rakett", "kroon", "süda", "mõõk", "draakon",
+        "luuletus", "luuletuse", "luuletust", "mänguidee",
     }
 )
 
@@ -279,6 +302,13 @@ def normalize_text(text: str, repair_typos: bool = True) -> str:
         if k in low:
             low = re.sub(rf"\b{re.escape(k)}\b", rep, low)
 
+    # Colloquial imperative "te" -> "tee" before request objects/adjectives (not "te olete")
+    low = re.sub(
+        r"\bte\b(?=\s+(?:mulle|meile|sulle|see|ta|üks|ühe|suvalin\w*|ilus\w*|lahe\w*|värsk\w*|uus|uue|pilt\w*|joonis\w*|luuletu\w*|nal\w+|kood\w*|graafik\w*|logo\w*|banner\w*|mäng\w*|veel|nii|parem\w*|targem\w*))",
+        "tee",
+        low,
+    )
+
     if repair_typos:
         parts = re.findall(r"\d+(?:[.,]\d+)?|[a-zõäöüšžA-ZÕÄÖÜŠŽ]+|[^\w\s]+|\s+", low)
         out_parts = []
@@ -360,3 +390,19 @@ def is_gibberish_or_sound(msg: str) -> Tuple[bool, str]:
         if re.search(r"[bcdfghjklmnpqrstvwxz]{4,}", s) and s not in CORE_LEXICON:
             return True, "mash"
     return False, ""
+
+
+def words_match_intent(text: str, targets: Tuple[str, ...], max_d: int = 1) -> bool:
+    """True when any word in text matches a target keyword exactly, by stem, or within max_d edit distance."""
+    words = [w for w in re.findall(r"[a-zõäöüšž]+", text.lower()) if len(w) >= 2]
+    folded_targets = [(t, fold_estonian(t)) for t in targets]
+    for w in words:
+        wf = fold_estonian(w)
+        ws = stem_word(w)
+        for t, tf in folded_targets:
+            if w == t or wf == tf or ws == t or (len(t) >= 4 and (w.startswith(t) or wf.startswith(tf))):
+                return True
+            if max_d > 0 and len(t) >= 4 and abs(len(wf) - len(tf)) <= max_d:
+                if edit_distance_bounded(wf, tf, max_d=max_d) <= max_d:
+                    return True
+    return False

@@ -348,26 +348,39 @@ def _clean_poem_topic_et(raw_topic: str) -> str:
 
 
 def try_creative_writer(msg: str, is_et: bool, memory: Optional[List[Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
+    from language_nlu import words_match_intent
     from variation_bank import fingerprint_text, generate_game_idea, generate_poem
 
     norm = normalize_text(msg, repair_typos=True).strip(" ?!.")
-    low = norm.lower()
+    match_txt = f"{msg.lower()} {norm}"
     seen_fps = {fingerprint_text(m.get("text") or "") for m in (memory or []) if m.get("role") == "AI"}
 
-    m_poem = re.match(r"^(?:kirjuta|tee|loo)\s+(?:üks\s+|lühike\s+)?luuletus(?:\s+(?:teemal|kohta))?\s*(.*)$|^write a (?:short )?poem(?: about)?\s*(.*)$", low)
-    if m_poem:
-        raw_topic = (m_poem.group(1) or m_poem.group(2) or ("tähed" if is_et else "stars")).strip() or ("tähed" if is_et else "stars")
+    asks_poem = words_match_intent(match_txt, ("luuletus", "poeem", "poem"), max_d=1) and not any(
+        q in match_txt for q in ("mis on luuletus", "what is a poem", "kes kirjutas")
+    )
+    if asks_poem:
+        topic_part = re.sub(
+            r"\b(?:palun|kas|sa|oskad|saad|võid|te|tee|teha|kirjuta|loo|genereeri|anna|mulle|meile|üks|ühe|lühike|ilus|väike|suvaline|teemal|kohta|luuletu\w*|poeem\w*|write|create|make|me|a|short|nice|poem|about)\b",
+            " ",
+            norm,
+            flags=re.IGNORECASE,
+        )
+        raw_topic = re.sub(r"\s+", " ", topic_part).strip(" ?!.") or ("tähed" if is_et else "stars")
         topic = _clean_poem_topic_et(raw_topic) if is_et else raw_topic
         reply = generate_poem(topic, is_et, seen_fps)
         return {
             "tool": "creative_poem",
             "topic": topic,
             "summary": f"Composed fresh poem on '{topic[:24]}'",
-            "thought": f"2. Komponeerin täiesti uue riimitud luuletuse teemal `{topic}`.",
+            "thought": f"2. Mõistsin luuletuse soovi teemal `{topic}` ja komponeerisin värsked riimid.",
             "reply": reply,
         }
 
-    if any(k in low for k in ("mängu idee", "mõtle välja mäng", "new game idea", "game idea")):
+    asks_game_idea = "mänguidee" in match_txt or "game idea" in match_txt or (
+        words_match_intent(match_txt, ("mäng", "game"), max_d=1)
+        and words_match_intent(match_txt, ("idee", "paku", "mõtle", "soovita", "concept", "idea"), max_d=1)
+    )
+    if asks_game_idea:
         return {
             "tool": "creative_brainstorm",
             "topic": "Game Idea",
