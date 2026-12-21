@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 
 from knowledge_researcher import _search_and_read_wiki
 from language_nlu import normalize_text, stem_word
-from web_tools import fetch_duckduckgo_instant, fetch_google_news_rss, fetch_wiktionary_def
+from web_tools import ensure_reply_language, fetch_duckduckgo_instant, fetch_google_news_rss, fetch_wiktionary_def
 
 _WIKI_UA = "PlayardGameAI/1.1 (https://playardgames.com)"
 _TOPIC_EXTRACT_CACHE: Dict[str, str] = {}
@@ -114,9 +114,14 @@ def try_compare_concepts(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
 
     def first_sent(pack: Optional[Dict[str, str]], fallback: str) -> str:
         if not pack:
-            return f"Mõiste *{fallback}* kohta ei leitud täpset artiklit."
+            return (
+                f"Mõiste *{fallback}* kohta ei leitud täpset artiklit."
+                if is_et
+                else f"No exact article found for *{fallback}*."
+            )
         s = re.split(r"(?<=[.!?])\s+(?=[A-ZÕÄÖÜ])", pack["summary"])[0]
-        return f"**{pack['title']}:** {s}"
+        s_tr, _ = ensure_reply_language(s, is_et, source_lang=pack.get("lang"))
+        return f"**{pack['title']}:** {s_tr}"
 
     a_lbl = da["title"] if da else a.capitalize()
     b_lbl = db["title"] if db else b.capitalize()
@@ -154,6 +159,11 @@ def try_topic_followup(msg: str, memory: List[Dict[str, Any]], frame: Dict[str, 
         }
 
     prev_ai = (frame.get("last_ai_reply") or "").lower()
+    prior_topic_count = sum(
+        1
+        for m in memory
+        if m.get("role") == "AI" and ((m.get("meta") or {}).get("topic") or "").lower() == topic.lower()
+    )
     langs = ["et", "en"] if is_et else ["en", "et"]
     for lang in langs:
         cache_k = f"{lang}:{topic.lower()}"
@@ -184,27 +194,35 @@ def try_topic_followup(msg: str, memory: List[Dict[str, Any]], frame: Dict[str, 
                 and s.strip()[-1:] in ".!?"
             ]
             fresh = [s for s in sents if s[:35].lower() not in prev_ai]
-            chosen_sents = fresh[:3] if fresh else sents[2:5]
+            target_lang = "et" if is_et else "en"
+            if lang != target_lang and prior_topic_count >= 1 and len(sents) > 2:
+                # Advance forward smoothly past already-translated intro sentences
+                start_idx = min(max(0, len(sents) - 2), prior_topic_count * 2)
+                chosen_sents = sents[start_idx : start_idx + 2]
+            else:
+                chosen_sents = fresh[:3] if fresh else sents[2:5]
             if chosen_sents:
                 more = " ".join(chosen_sents)
+                more_tr, _ = ensure_reply_language(more, is_et, source_lang=lang)
                 return {
                     "tool": "wiki_search",
                     "title": topic,
                     "topic": topic,
                     "summary": f"Deepened topic: {topic}",
                     "thought": f"2. Süvenen aktiivsesse teemasse (`{topic}`) ja toon välja uued faktid, mida eelmises vastuses veel polnud.",
-                    "reply": f"**Lisainfo — {topic}:**\n{more}" if is_et else f"**More about {topic}:**\n{more}",
+                    "reply": f"**Lisainfo — {topic}:**\n{more_tr}" if is_et else f"**More about {topic}:**\n{more_tr}",
                 }
 
     # Resilient fallback via DuckDuckGo Instant / Live Google News if Wikipedia is rate-limited
     ddg = fetch_duckduckgo_instant(topic)
     if ddg and ddg.get("summary") and ddg["summary"][:35].lower() not in prev_ai:
+        ddg_tr, _ = ensure_reply_language(ddg["summary"], is_et)
         return {
             "tool": "web_search",
             "topic": topic,
             "summary": f"Follow-up DDG: {topic}",
             "thought": f"2. Süvenen teemasse `{topic}` täiendava veebiallika kaudu.",
-            "reply": f"**Lisainfo — {topic}:**\n{ddg['summary']}",
+            "reply": f"**Lisainfo — {topic}:**\n{ddg_tr}" if is_et else f"**More about {topic}:**\n{ddg_tr}",
         }
     news = fetch_google_news_rss(topic, is_et, limit=3)
     if news:

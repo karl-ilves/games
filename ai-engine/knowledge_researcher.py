@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from language_nlu import fold_estonian, normalize_text, stem_word, words_match_intent
 from transformer_engine import PlayardTransformer
 from web_tools import (
+    ensure_reply_language,
     fetch_duckduckgo_instant,
     fetch_google_news_rss,
     fetch_website_summary,
@@ -431,12 +432,13 @@ def try_web_and_weather_tools(msg: str, frame: Dict[str, Any], is_et: bool) -> O
         target = m_dom.group(1)
         site = fetch_website_summary(target, is_et)
         if site:
+            site_sum, _ = ensure_reply_language(site["summary"], is_et)
             return {
                 "tool": "web_fetch",
                 "topic": site["title"],
                 "summary": f"Fetched {site['url']}",
                 "thought": f"2. Laadisin avaliku veebilehe `{site['url']}` reaalajas alla ja võtsin selle sisu kokku.",
-                "reply": f"**{site['title']}** (`{site['url']}`)\n{site['summary']}",
+                "reply": f"**{site['title']}** (`{site['url']}`)\n{site_sum}",
             }
         # If site failed DNS cleanly
         return {
@@ -463,22 +465,24 @@ def try_web_and_weather_tools(msg: str, frame: Dict[str, Any], is_et: bool) -> O
                 cand = _search_and_read_wiki(queries or [q], kws or [q.lower()], q_kind, lang)
                 if cand:
                     res = cand[1]
+                    w_sum, _ = ensure_reply_language(res["summary"], is_et, source_lang=res.get("lang"))
                     return {
                         "tool": "web_search",
                         "topic": res["title"],
                         "title": res["title"],
                         "summary": f"Web/Wiki ({lang}): {res['title']}",
                         "thought": f"2. Käivitasin reaalaja veebiotsingu päringule `{q}` -> leidsin allika \"{res['title']}\".",
-                        "reply": f"**{res['title']}**\n{res['summary']}",
+                        "reply": f"**{res['title']}**\n{w_sum}",
                     }
         ddg = fetch_duckduckgo_instant(q) if not m_news else None
         if ddg:
+            ddg_sum, _ = ensure_reply_language(ddg["summary"], is_et)
             return {
                 "tool": "web_search",
                 "topic": ddg["title"],
                 "summary": f"DuckDuckGo: {ddg['title']}",
                 "thought": f"2. Otsisin reaalajas veebist (`{q}`) ja sain kokkuvõtte allikast {ddg['source']}.",
-                "reply": f"**{ddg['title']}**\n{ddg['summary']}",
+                "reply": f"**{ddg['title']}**\n{ddg_sum}",
             }
         news = fetch_google_news_rss(q, is_et, limit=3)
         if news:
@@ -570,12 +574,13 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
         if not best_overall:
             ddg = fetch_duckduckgo_instant(queries[0])
             if ddg:
+                ddg_sum, _ = ensure_reply_language(ddg["summary"], is_et)
                 return {
                     "tool": "web_search",
                     "topic": ddg["title"],
                     "summary": f"DuckDuckGo: {ddg['title']}",
                     "thought": f"2. Wikipedia otsing ei andnud otsest vastust — pärin veebist (`DuckDuckGo`: \"{ddg['title']}\").",
-                    "reply": f"**{ddg['title']}**\n{ddg['summary']}",
+                    "reply": f"**{ddg['title']}**\n{ddg_sum}",
                 }
             has_news_cue = any(w in norm for w in ("uudis", "uudised", "täna", "eile", "eestis", "maailmas", "president", "news", "latest", "today"))
             is_explicit_q = "?" in msg and len(keywords) >= 1 and len(queries[0]) >= 4 and len(words_raw) >= 3
@@ -594,9 +599,13 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
         res = best_overall[1]
         _WIKI_CACHE[cache_key] = (now_ts, res)
 
-    summary = res["summary"]
+    summary, did_tr = ensure_reply_language(res["summary"], is_et, source_lang=res.get("lang"))
     if is_et and res["lang"] == "en":
-        reply = f"**{res['title']}** *(allikas: en.wikipedia)*\n{summary}"
+        src_note = "tõlgitud allikast en.wikipedia" if did_tr else "allikas: en.wikipedia"
+        reply = f"**{res['title']}** *({src_note})*\n{summary}"
+    elif (not is_et) and res["lang"] != "en":
+        src_note = f"translated from {res['lang']}.wikipedia" if did_tr else f"source: {res['lang']}.wikipedia"
+        reply = f"**{res['title']}** *({src_note})*\n{summary}"
     else:
         reply = f"**{res['title']}**\n{summary}"
 

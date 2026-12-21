@@ -16,7 +16,7 @@ import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 import xml.etree.ElementTree as ET
 
-from language_nlu import normalize_text
+from language_nlu import detect_language, normalize_text
 
 UA = "PlayardGameAI/1.1 (https://playardgames.com; info@playardgames.com)"
 
@@ -327,3 +327,107 @@ def fetch_wiktionary_def(word: str, is_et: bool) -> Optional[Dict[str, str]]:
         except Exception:
             continue
     return None
+
+
+_TRANS_CACHE: Dict[Tuple[str, str, str], str] = {}
+
+
+def _translate_chunk(chunk: str, src_lang: str, tgt_lang: str) -> Optional[str]:
+    """Translate a <=460-char snippet via MyMemory first, then TartuNLP Neurotõlge."""
+    clean = chunk.strip()
+    if not clean or src_lang == tgt_lang:
+        return clean
+
+    # 1. MyMemory (faithful literal translation, <=500 chars limit)
+    if len(clean) <= 460:
+        try:
+            url = (
+                f"https://api.mymemory.translated.net/get?q={urllib.parse.quote(clean)}"
+                f"&langpair={urllib.parse.quote(src_lang)}|{urllib.parse.quote(tgt_lang)}"
+            )
+            data = _get_json(url, timeout=4.2)
+            if data.get("responseStatus") == 200:
+                tr = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+                up = tr.upper()
+                if tr and "MYMEMORY WARNING" not in up and "QUERY LENGTH LIMIT" not in up and "PLEASE SELECT TWO" not in up:
+                    return tr
+        except Exception:
+            pass
+
+    # 2. TartuNLP Neurotõlge fallback (supports et <-> en reliably per sentence)
+    if {src_lang, tgt_lang} <= {"en", "et"}:
+        try:
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean) if s.strip()]
+            out_sents: List[str] = []
+            for sent in sents or [clean]:
+                req = urllib.request.Request(
+                    "https://api.tartunlp.ai/translation/v2",
+                    data=json.dumps({"text": sent, "src": src_lang, "tgt": tgt_lang, "domain": "general"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "User-Agent": UA},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=4.5) as resp:
+                    tr_s = (json.loads(resp.read().decode("utf-8")).get("result") or "").strip()
+                    out_sents.append(tr_s or sent)
+            joined = " ".join(out_sents).strip()
+            if joined:
+                return joined
+        except Exception:
+            pass
+    return None
+
+
+def translate_text(text: str, src_lang: str, tgt_lang: str) -> Tuple[str, bool]:
+    """Translate multi-sentence text cleanly, returning (text, did_translate)."""
+    raw = (text or "").strip()
+    if not raw or src_lang == tgt_lang:
+        return raw, False
+
+    cache_k = (src_lang, tgt_lang, raw)
+    if cache_k in _TRANS_CACHE:
+        cached = _TRANS_CACHE[cache_k]
+        return cached, cached != raw
+
+    # Split into sentence batches <= 440 chars for crisp literal accuracy
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw) if s.strip()]
+    batches: List[str] = []
+    cur = ""
+    for sent in sents or [raw]:
+        cand = f"{cur} {sent}".strip() if cur else sent
+        if len(cand) <= 440:
+            cur = cand
+        else:
+            if cur:
+                batches.append(cur)
+            cur = sent[:440]
+    if cur:
+        batches.append(cur)
+
+    translated_parts: List[str] = []
+    any_ok = False
+    for b in batches[:3]:
+        tr = _translate_chunk(b, src_lang, tgt_lang)
+        if tr:
+            translated_parts.append(tr)
+            any_ok = True
+        else:
+            translated_parts.append(b)
+
+    result = " ".join(translated_parts).strip() if any_ok else raw
+    if len(_TRANS_CACHE) >= 300:
+        _TRANS_CACHE.clear()
+    if any_ok:
+        _TRANS_CACHE[cache_k] = result
+    return result, any_ok
+
+
+def ensure_reply_language(text: str, is_et: bool, source_lang: Optional[str] = None) -> Tuple[str, bool]:
+    """Translate fetched external snippets to match the user's language (Estonian or English)."""
+    raw = (text or "").strip()
+    if not raw:
+        return raw, False
+    tgt = "et" if is_et else "en"
+    src = source_lang or detect_language(raw)
+    if src == tgt:
+        return raw, False
+    return translate_text(raw, src, tgt)
