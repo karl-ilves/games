@@ -10,7 +10,7 @@ import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from language_nlu import fold_estonian, normalize_text, stem_word
+from language_nlu import fold_estonian, normalize_text, stem_word, words_match_intent
 from transformer_engine import PlayardTransformer
 from web_tools import (
     fetch_duckduckgo_instant,
@@ -103,10 +103,10 @@ def try_self_and_system_introspection(
             reply = "Jah, oskan eesti täpitähti vabalt: **ä, ö, ü, õ** (näiteks sõnades *öö, töö, jää, külm, õun, rõõm*)."
         elif any(k in norm for k in ("teha oskad", "what can you do")):
             reply = (
-                "Oskan lahendada matemaatikat, võrrandeid ja arvujadasid, genereerida päris tehisaru pilte ning joonistada graafikuid, arutleda loogikamõistatusi, otsida reaalajas fakte Wikipediast, "
-                "aidata Pythoni/JS koodi ja Playard Creator Studioga ning pidada meeles viimased **60 sõnumit** ja oma tegevused!"
+                "Oskan lahendada matemaatikat, võrrandeid ja arvujadasid, arutleda loogikamõistatusi, otsida reaalajas fakte Wikipediast, "
+                "aidata Pythoni/JS koodi ja Playard Creator Studioga, kirjutada luuletusi ja nalju ning pidada meeles viimased **60 sõnumit** ja oma tegevused!"
                 if is_et
-                else "I can solve math, equations, and sequences, generate AI neural artwork plus local SVG/PNG graphs, deduce logic puzzles, research Wikipedia live, write Python/JS code, help with Playard Creator Studio, and keep 60 messages of working memory!"
+                else "I can solve math, equations, and sequences, deduce logic puzzles, research Wikipedia live, write Python/JS code and creative texts, help with Playard Creator Studio, and keep 60 messages of working memory!"
             )
         else:
             reply = (
@@ -121,6 +121,22 @@ def try_self_and_system_introspection(
             "thought": "2. Vastan küsimusele minu enda keeleoskuse ja võimekuse kohta.",
             "reply": reply,
         }
+
+    # Explain cleanly if user requests image generation or drawing after its removal
+    has_img_noun = words_match_intent(norm, ("pilt", "pildi", "pilti", "pilte", "joonis", "graafik", "fraktaal", "piksel", "image", "picture", "drawing", "artwork", "pixel", "fractal"), max_d=1)
+    has_draw_verb = words_match_intent(norm, ("joonista", "genereeri", "loo", "tee", "teha", "tegid", "teeksid", "oskad", "draw", "generate", "create", "make", "paint", "sketch", "plot"), max_d=1)
+    if (has_img_noun and has_draw_verb) or norm.startswith(("joonista ", "draw ", "pilt ", "generate image")):
+        if not any(k in norm for k in ("mis on ", "what is ", "kuidas töötab")):
+            return {
+                "tool": "self_introspect",
+                "summary": "Explained that image generation is removed",
+                "thought": "2. Teavitan kasutajat viisakalt, et pildi genereerimine on eemaldatud.",
+                "reply": (
+                    "Pildi genereerimine on sellest AI-st eemaldatud. Saan sind aga hea meelega aidata matemaatika, loogika, koodi, ilma, Wikipedia otsingute, luuletuste või Playardi küsimustega!"
+                    if is_et
+                    else "Image generation has been removed from this AI. I would be happy to help you with math, logic, code, weather, Wikipedia lookups, creative writing, or Playard questions!"
+                ),
+            }
 
     if any(k in norm for k in ("otsid netist", "kasutad internet", "sul on internet", "otsid internetist", "search the web", "search online", "browse the internet", "internet access")):
         reply = (

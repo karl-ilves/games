@@ -238,55 +238,6 @@
     padding: 0;
     color: #7dd3fc;
   }
-  .ai-figure {
-    margin: 10px 0 4px;
-    padding: 8px;
-    border-radius: 14px;
-    background: rgba(5, 9, 18, 0.72);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-  }
-  .ai-gen-img {
-    display: block;
-    width: min(100%, 512px);
-    height: auto;
-    border-radius: 10px;
-    background: #040814;
-  }
-  .ai-gen-img.pixelated {
-    width: min(100%, 288px);
-    image-rendering: pixelated;
-  }
-  .ai-figcaption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 8px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .ai-dl-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .img-dl-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 5px 10px;
-    min-block-size: 30px;
-    border-radius: 8px;
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    background: rgba(14, 22, 40, 0.9);
-    color: #bae6fd;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .img-dl-btn:hover { background: rgba(56, 189, 248, 0.2); }
 
   details.thought-box {
     background: rgba(168, 85, 247, 0.08);
@@ -386,7 +337,7 @@
   button:disabled { opacity: 0.6; cursor: wait; }
 
   @media (pointer: coarse) {
-    .chip-btn, .img-dl-btn { min-block-size: 36px; padding: 8px 14px; }
+    .chip-btn { min-block-size: 36px; padding: 8px 14px; }
   }
 </style>
 </head>
@@ -417,7 +368,7 @@
         <div class="sparkle" aria-hidden="true">✦</div>
         <div>
           <h1>Playard Game AI 1.1</h1>
-          <div class="header-sub">2-Layer Causal Transformer · Symbolic, Image &amp; Critic Engine · 60-msg Memory</div>
+          <div class="header-sub">2-Layer Causal Transformer · Symbolic &amp; Critic Engine · 60-msg Memory</div>
         </div>
       </div>
       <div class="header-actions">
@@ -432,8 +383,8 @@
       <div class="suggestions" aria-label="Quick prompts">
         <button type="button" class="chip-btn" data-prompt="Mis on 2 ruudus?">2²?</button>
         <button type="button" class="chip-btn" data-prompt="Lahenda 2x + 6 = 14">2x + 6 = 14</button>
-        <button type="button" class="chip-btn" data-prompt="Joonista kosmosest pilt">Draw Space</button>
-        <button type="button" class="chip-btn" data-prompt="Joonista graafik y = x^2 - 4">Plot y = x² - 4</button>
+        <button type="button" class="chip-btn" data-prompt="Kui palju on 100 eurot dollarites?">100 EUR in USD</button>
+        <button type="button" class="chip-btn" data-prompt="Kirjuta lühike luuletus kosmosest">Space Poem</button>
         <button type="button" class="chip-btn" data-prompt="Mis ilm on Tallinnas?">Weather Tallinn</button>
         <button type="button" class="chip-btn" data-prompt="Kes sina oled?">Who are you?</button>
       </div>
@@ -478,86 +429,6 @@
     }
   }
 
-  function isSafeImageSrc(src) {
-    return (
-      typeof src === 'string' &&
-      (src.startsWith('data:image/png;base64,') ||
-        src.startsWith('data:image/jpeg;base64,') ||
-        src.startsWith('data:image/webp;base64,') ||
-        src.startsWith('data:image/svg+xml;base64,') ||
-        /^\/ai-api\/images\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|svg)$/.test(src))
-    );
-  }
-
-  function appendImageFigure(container, altText, src) {
-    const isSvg = src.startsWith('data:image/svg+xml;base64,') || /\.svg$/i.test(src);
-    const isJpg = src.startsWith('data:image/jpeg;base64,') || /\.jpe?g$/i.test(src);
-    const isNeural = src.startsWith('/ai-api/images/') || isJpg;
-    const isPixel = !isSvg && !isNeural && /piksel|pixel/i.test(altText);
-
-    const fig = document.createElement('figure');
-    fig.className = 'ai-figure';
-
-    const img = document.createElement('img');
-    img.className = isPixel ? 'ai-gen-img pixelated' : 'ai-gen-img';
-    img.src = src;
-    const cleanAlt = String(altText || '').replace(/^(?:image|picture)\s+of\s+/i, '').trim();
-    img.alt = cleanAlt || 'Playard AI generated artwork';
-    img.width = isSvg ? 640 : (isNeural ? 512 : (isPixel ? 192 : 144));
-    img.height = isSvg ? 400 : (isNeural ? 384 : (isPixel ? 192 : 96));
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    fig.appendChild(img);
-
-    const cap = document.createElement('figcaption');
-    cap.className = 'ai-figcaption';
-
-    const capText = document.createElement('span');
-    capText.textContent = cleanAlt || 'Playard AI Art';
-    cap.appendChild(capText);
-
-    const dlGroup = document.createElement('div');
-    dlGroup.className = 'ai-dl-group';
-
-    const dlDirect = document.createElement('a');
-    dlDirect.className = 'img-dl-btn';
-    dlDirect.href = src;
-    dlDirect.download = isSvg ? 'playard-art.svg' : (isJpg ? 'playard-art.jpg' : 'playard-art.png');
-    dlDirect.textContent = isSvg ? 'Download SVG' : (isJpg ? 'Download JPG' : 'Download PNG');
-    dlGroup.appendChild(dlDirect);
-
-    if (isSvg) {
-      const pngBtn = document.createElement('button');
-      pngBtn.type = 'button';
-      pngBtn.className = 'img-dl-btn';
-      pngBtn.textContent = 'Save PNG';
-      pngBtn.addEventListener('click', () => {
-        const w = (img.naturalWidth || 640) * 2;
-        const h = (img.naturalHeight || 400) * 2;
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, w, h);
-        canvas.toBlob((blob) => {
-          if (!blob) return;
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'playard-art.png';
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }, 'image/png');
-      });
-      dlGroup.appendChild(pngBtn);
-    }
-
-    cap.appendChild(dlGroup);
-    fig.appendChild(cap);
-    container.appendChild(fig);
-  }
-
   function renderFormattedBody(container, rawText) {
     const lines = String(rawText || '').split('\n');
     let i = 0;
@@ -583,14 +454,6 @@
         code.textContent = codeLines.join('\n');
         pre.appendChild(code);
         container.appendChild(pre);
-        i++;
-        continue;
-      }
-
-      const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
-      if (imgMatch && isSafeImageSrc(imgMatch[2])) {
-        if (currentList) { container.appendChild(currentList); currentList = null; }
-        appendImageFigure(container, imgMatch[1], imgMatch[2]);
         i++;
         continue;
       }

@@ -123,39 +123,12 @@ class PlayardAiHandler(BaseHTTPRequestHandler):
             with STATE_LOCK:
                 MEMORY = []
                 _save_memory(MEMORY)
-                img_dir = os.path.join(DATA_DIR, "images")
-                try:
-                    for fn in os.listdir(img_dir):
-                        os.remove(os.path.join(img_dir, fn))
-                except Exception:
-                    pass
             self._json({"ok": True, "memory_count": 0})
         else:
             self._json({"error": "not found"}, 404)
 
     def do_GET(self):
-        if "/images/" in self.path:
-            import re as _re
-            fname = self.path.split("/images/", 1)[1].split("?", 1)[0]
-            if not _re.match(r"^[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|svg)$", fname):
-                self._json({"error": "invalid image path"}, 400)
-                return
-            fpath = os.path.join(DATA_DIR, "images", fname)
-            if not os.path.isfile(fpath):
-                self._json({"error": "image not found"}, 404)
-                return
-            ext = fname.rsplit(".", 1)[1].lower()
-            ctype = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "svg": "image/svg+xml"}[ext]
-            with open(fpath, "rb") as f:
-                raw = f.read()
-            self.send_response(200)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Cache-Control", "public, max-age=604800")
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-        elif self.path.endswith("/status"):
+        if self.path.endswith("/status"):
             with STATE_LOCK:
                 self._json({
                     "ok": True,
@@ -175,7 +148,7 @@ class PlayardAiHandler(BaseHTTPRequestHandler):
                         "logic_deduce", "logic_verify", "context_calc", "live_currency",
                         "applied_finance", "applied_physics", "applied_health",
                         "decision_matrix", "science_reasoning", "time_now", "wiki_search",
-                        "playard_info", "code_helper", "neural_image_gen", "local_image_gen",
+                        "playard_info", "code_helper",
                         "self_introspect", "memory_reflect", "system_status", "neural_transformer",
                     ],
                 })

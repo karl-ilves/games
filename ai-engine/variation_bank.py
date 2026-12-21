@@ -3,7 +3,6 @@ Generative Response Composer & Anti-Repeat Engine for Playard Game AI 1.1.
 Dynamically composes fresh, natural, context-aware Estonian & English replies
 on every single question using combinatorial synthesis + OS entropy + ring deduplication.
 """
-import hashlib
 import re
 import secrets
 from collections import deque
@@ -12,16 +11,11 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set,
 _RNG = secrets.SystemRandom()
 _RECENT_FPS: deque = deque(maxlen=400)
 _EMOJI_STRIP_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\u2300-\u23FF]")
-_DATA_URI_RE = re.compile(r"data:image/[a-z0-9+.-]+;base64,[A-Za-z0-9+/=]+")
 
 
 def fingerprint_text(text: str) -> str:
     """Normalize text excluding emojis and whitespace for genuine wording deduplication."""
-    compact = _DATA_URI_RE.sub(
-        lambda m: f"img:{hashlib.sha1(m.group(0).encode('ascii', errors='ignore')).hexdigest()[:12]}",
-        text or "",
-    )
-    clean = _EMOJI_STRIP_RE.sub("", compact).lower()
+    clean = _EMOJI_STRIP_RE.sub("", text or "").lower()
     return re.sub(r"\s+", " ", clean).strip()
 
 
@@ -780,10 +774,10 @@ def generate_clarify_reply(msg: str, topic_label: str, is_et: bool, seen_fps: Op
             f"🧭 Püüan tabada su täpset mõtet teemal `{topic_label}`!",
         ]
         options = [
-            "Kas soovid selle kohta **veebiotsingut** (`otsi netist ...`), **pilti** (`joonista ...`), **arvutust** või **lühiselgitust**?",
-            "Ütle näiteks, kas teeme selle kohta `Wikipedia otsingu`, joonistame `pildi`, kirjutame `koodi` või arvutame midagi!",
-            "Anna ühe lausega märku — kas uurime tausta (`mis on ...`), joonistame midagi või koostame plaani?",
-            "Võid küsida näiteks `otsi netist ...`, `te mulle pilt ...`, `kirjuta luuletus ...` või küsida mõne valemi kohta!",
+            "Kas soovid selle kohta **veebiotsingut** (`otsi netist ...`), **lühiselgitust**, **arvutust** või **luuletust**?",
+            "Ütle näiteks, kas teeme selle kohta `Wikipedia otsingu`, kirjutame `koodi` või arvutame midagi!",
+            "Anna ühe lausega märku — kas uurime tausta (`mis on ...`), vastame küsimusele või koostame plaani?",
+            "Võid küsida näiteks `otsi netist ...`, `kirjuta luuletus ...` või küsida mõne valemi kohta!",
         ]
         return pick_fresh_generated(
             lambda: f"{_RNG.choice(openers)} {_RNG.choice(options)} ✨",
