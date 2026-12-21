@@ -103,10 +103,10 @@ def try_self_and_system_introspection(
             reply = "Jah, oskan eesti täpitähti vabalt: **ä, ö, ü, õ** (näiteks sõnades *öö, töö, jää, külm, õun, rõõm*)."
         elif any(k in norm for k in ("teha oskad", "what can you do")):
             reply = (
-                "Oskan lahendada matemaatikat, võrrandeid ja arvujadasid, joonistada kohapeal SVG/PNG pilte ja graafikuid, arutleda loogikamõistatusi, otsida reaalajas fakte Wikipediast, "
+                "Oskan lahendada matemaatikat, võrrandeid ja arvujadasid, genereerida päris tehisaru pilte ning joonistada graafikuid, arutleda loogikamõistatusi, otsida reaalajas fakte Wikipediast, "
                 "aidata Pythoni/JS koodi ja Playard Creator Studioga ning pidada meeles viimased **60 sõnumit** ja oma tegevused!"
                 if is_et
-                else "I can solve math, equations, and sequences, draw local SVG/PNG art and graphs, deduce logic puzzles, research Wikipedia live, write Python/JS code, help with Playard Creator Studio, and keep 60 messages of working memory!"
+                else "I can solve math, equations, and sequences, generate AI neural artwork plus local SVG/PNG graphs, deduce logic puzzles, research Wikipedia live, write Python/JS code, help with Playard Creator Studio, and keep 60 messages of working memory!"
             )
         else:
             reply = (

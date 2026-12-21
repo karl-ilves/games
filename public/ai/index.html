@@ -247,7 +247,7 @@
   }
   .ai-gen-img {
     display: block;
-    width: min(100%, 480px);
+    width: min(100%, 512px);
     height: auto;
     border-radius: 10px;
     background: #040814;
@@ -482,14 +482,18 @@
     return (
       typeof src === 'string' &&
       (src.startsWith('data:image/png;base64,') ||
+        src.startsWith('data:image/jpeg;base64,') ||
+        src.startsWith('data:image/webp;base64,') ||
         src.startsWith('data:image/svg+xml;base64,') ||
-        src.startsWith('/ai-api/'))
+        /^\/ai-api\/images\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|svg)$/.test(src))
     );
   }
 
   function appendImageFigure(container, altText, src) {
-    const isSvg = src.startsWith('data:image/svg+xml;base64,');
-    const isPixel = !isSvg && /piksel|pixel/i.test(altText);
+    const isSvg = src.startsWith('data:image/svg+xml;base64,') || /\.svg$/i.test(src);
+    const isJpg = src.startsWith('data:image/jpeg;base64,') || /\.jpe?g$/i.test(src);
+    const isNeural = src.startsWith('/ai-api/images/') || isJpg;
+    const isPixel = !isSvg && !isNeural && /piksel|pixel/i.test(altText);
 
     const fig = document.createElement('figure');
     fig.className = 'ai-figure';
@@ -497,17 +501,19 @@
     const img = document.createElement('img');
     img.className = isPixel ? 'ai-gen-img pixelated' : 'ai-gen-img';
     img.src = src;
-    img.alt = altText || 'Generated Playard AI artwork';
-    img.width = isSvg ? 640 : (isPixel ? 192 : 144);
-    img.height = isSvg ? 400 : (isPixel ? 192 : 96);
+    const cleanAlt = String(altText || '').replace(/^(?:image|picture)\s+of\s+/i, '').trim();
+    img.alt = cleanAlt || 'Playard AI generated artwork';
+    img.width = isSvg ? 640 : (isNeural ? 512 : (isPixel ? 192 : 144));
+    img.height = isSvg ? 400 : (isNeural ? 384 : (isPixel ? 192 : 96));
     img.loading = 'lazy';
+    img.decoding = 'async';
     fig.appendChild(img);
 
     const cap = document.createElement('figcaption');
     cap.className = 'ai-figcaption';
 
     const capText = document.createElement('span');
-    capText.textContent = altText || 'Playard Local Art';
+    capText.textContent = cleanAlt || 'Playard AI Art';
     cap.appendChild(capText);
 
     const dlGroup = document.createElement('div');
@@ -516,8 +522,8 @@
     const dlDirect = document.createElement('a');
     dlDirect.className = 'img-dl-btn';
     dlDirect.href = src;
-    dlDirect.download = isSvg ? 'playard-art.svg' : 'playard-art.png';
-    dlDirect.textContent = isSvg ? 'Download SVG' : 'Download PNG';
+    dlDirect.download = isSvg ? 'playard-art.svg' : (isJpg ? 'playard-art.jpg' : 'playard-art.png');
+    dlDirect.textContent = isSvg ? 'Download SVG' : (isJpg ? 'Download JPG' : 'Download PNG');
     dlGroup.appendChild(dlDirect);
 
     if (isSvg) {

@@ -7,13 +7,18 @@ Runs directly on Raspberry Pi 3B (`s.2`) using only Python standard library (`zl
 """
 import base64
 import math
+import os
 import re
 import secrets
 import struct
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import zlib
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from language_nlu import normalize_text, words_match_intent
+from language_nlu import normalize_text, stem_word, words_match_intent
 
 _RNG = secrets.SystemRandom()
 
@@ -879,14 +884,44 @@ def try_generate_local_image(msg: str, frame: Dict[str, Any], is_et: bool) -> Op
                 "reply": reply,
             }
 
-    # 2. Native Binary PNG (fractals, plasma, pixel-art sprites, or explicit PNG request)
+    # 2. Explicit Local Generators (Fractals, Plasma, Pixel Art, SVG Vector, Playard Emblem)
+    wants_local_only = words_match_intent(
+        match_txt,
+        ("piksel", "pixel", "sprite", "fraktaal", "mandelbrot", "julia", "fractal", "plasma", "svg", "kohalik", "local", "vektor", "vector"),
+        max_d=1,
+    ) or "8-bit" in match_txt or "pikselpilt" in match_txt
+    wants_playard_badge = "playard" in match_txt or (
+        wants_logo and any(k in match_txt for k in ("playard", "embleem", "kroon", "banner"))
+    )
+
+    # 3. Hybrid Real AI Diffusion (Pollinations.ai) for free-text / creative art prompts
+    if not wants_local_only and not wants_playard_badge:
+        en_prompt, display_subj = _translate_prompt_for_neural(subject, match_txt, norm)
+        fetched = _fetch_neural_ai_image(en_prompt)
+        if fetched:
+            img_url, fmt_lbl = fetched
+            cap = f"AI pilt ({display_subj})" if is_et else f"AI Art ({display_subj})"
+            reply = (
+                f"🎨 Genereerisin sulle värske päris tehisintellekti pildi (**{display_subj}** · {fmt_lbl}):\n\n![{cap}]({img_url})"
+                if is_et
+                else f"🎨 Generated fresh AI artwork (**{display_subj}** · {fmt_lbl}):\n\n![{cap}]({img_url})"
+            )
+            return {
+                "tool": "neural_image_gen",
+                "topic": display_subj,
+                "summary": f"Generated neural AI image ({display_subj})",
+                "thought": f"2. Tõlkisin visuaalkäsu (`{en_prompt[:70]}`) ja genereerisin värske päris AI-pildi ({fmt_lbl}).",
+                "reply": reply,
+            }
+
+    # 4. Native Binary PNG (fractals, plasma, pixel-art sprites, or local fallback)
     is_fractal = words_match_intent(match_txt, ("fraktaal", "mandelbrot", "julia", "fractal"), max_d=1)
     is_plasma = any(k in match_txt for k in ("plasma", "lain", "abstrakt", "abstract", "png"))
     is_pixel = words_match_intent(
         match_txt,
         ("piksel", "pixel", "kass", "koer", "dog", "auto", "car", "maja", "house", "puu", "tree", "robot", "kroon", "crown", "heart", "sword"),
         max_d=0,
-    ) or any(k in match_txt for k in ("süda", "mõõk", "kuts", "kiisu"))
+    ) or any(k in match_txt for k in ("süda", "mõõk", "kuts", "kiisu", "pikselpilt", "sprite"))
     if is_fractal or is_plasma:
         uri = _render_fractal_or_plasma_png(is_fractal, theme)
         kind_lbl = "Mandelbrot fraktaal PNG" if is_fractal else "Värviline laineplasma PNG"
@@ -920,7 +955,7 @@ def try_generate_local_image(msg: str, frame: Dict[str, Any], is_et: bool) -> Op
             "reply": reply,
         }
 
-    # 3. Thematic SVG Scene Builders (Space, Landscape, Cyber City, Playard Emblem) or Random Mix
+    # 5. Thematic SVG Scene Builders (Space, Landscape, Cyber City, Playard Emblem) or Random Mix
     if words_match_intent(match_txt, ("kosmos", "kosmose", "kosmosest", "planeet", "täht", "galaktika", "rakett", "space", "planet", "rocket", "moon"), max_d=1) or "must auk" in match_txt or "black hole" in match_txt:
         uri, mode = _render_space_scene_svg(match_txt, theme), "Kosmosestseen"
     elif words_match_intent(match_txt, ("linn", "küberlinn", "cyber", "neon", "synthwave", "tulevik", "city"), max_d=1):
@@ -958,3 +993,366 @@ def try_generate_local_image(msg: str, frame: Dict[str, Any], is_et: bool) -> Op
         "thought": f"2. Genereerisin kohaliku pildimootoriga värske pildi stiilis `{mode}` (välist API-d ei kasutatud).",
         "reply": reply,
     }
+
+
+# ---------------------------------------------------------------------------
+# Hybrid Neural AI Diffusion (Pollinations.ai) + Estonian Visual Translator
+# ---------------------------------------------------------------------------
+
+_IMAGES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "images")
+_MAX_CACHED_IMAGES = 100
+
+_ET_PHRASES_TO_EN: List[Tuple[str, str]] = [
+    ("must auk", "glowing supermassive black hole bending starlight in deep space"),
+    ("päikeseloojang", "dramatic golden and magenta sunset sky over shimmering horizon"),
+    ("päikesetõus", "glowing warm sunrise over misty landscape"),
+    ("kosmoselaev", "futuristic sleek sci-fi spaceship flying through colorful nebula"),
+    ("piraadilaev", "epic wooden pirate galleon ship sailing across dramatic waves"),
+    ("jäädraakon", "majestic crystalline ice dragon breathing frost glow"),
+    ("tulidraakon", "epic fiery golden dragon soaring above volcanic peaks"),
+    ("virmalised", "vibrant green and purple aurora borealis northern lights over night mountains"),
+    ("õhupall", "colorful vintage hot air balloon floating above clouds"),
+    ("jäätis", "delicious colorful artisanal ice cream cone with sparkles"),
+    ("küberlinn", "futuristic neon cyberpunk metropolis with flying cars and rain reflections"),
+    ("kummitus", "mystical glowing ethereal ghost floating in moonlit mist"),
+    ("üksarvik", "majestic luminous unicorn in enchanted fairytale forest"),
+    ("ükssarvik", "majestic luminous unicorn in enchanted fairytale forest"),
+]
+
+_ET_TO_EN_ART: Dict[str, str] = {
+    "kosmos": "deep outer space with colorful nebulas, planets and stars",
+    "galaktika": "spiral glowing galaxy filled with cosmic stardust",
+    "planeet": "detailed alien exoplanet with glowing rings in space",
+    "täht": "radiant glowing stars and cosmic dust",
+    "kuu": "luminous detailed full moon in starry night sky",
+    "päike": "radiant golden sunbeams piercing dramatic clouds",
+    "rakett": "sleek sci-fi rocket blasting off toward distant stars",
+    "astronaut": "astronaut floating in colorful cosmic nebula",
+    "tulnukas": "friendly sci-fi glowing alien explorer on futuristic world",
+    "robot": "sleek futuristic glowing sci-fi robot with neon details",
+    "küborg": "futuristic cyberpunk android with holographic visor",
+    "auto": "sleek futuristic sports car with dramatic neon lighting",
+    "superauto": "exotic hypercar speeding through neon reflections",
+    "mootorratas": "futuristic neon cyber motorcycle",
+    "rong": "high speed futuristic bullet train crossing glowing bridge",
+    "lennuk": "sleek jet aircraft soaring above sunlit golden clouds",
+    "laev": "majestic sailing ship gliding across turquoise ocean waves",
+    "paat": "wooden boat floating on calm glowing lake at twilight",
+    "jalgratas": "vintage bicycle on cobblestone street in golden light",
+    "kass": "cute majestic fluffy cat with expressive luminous eyes",
+    "kiisu": "adorable fluffy kitten with starry reflections",
+    "koer": "cute joyful golden fluffy dog portrait",
+    "kutsu": "adorable playful puppy in sunlit meadow",
+    "kutsikas": "adorable playful puppy with warm sunlight",
+    "hunt": "majestic glowing arctic wolf under starry aurora sky",
+    "rebane": "vibrant mystical red fox in enchanted glowing forest",
+    "karu": "noble grizzly bear standing beside rushing mountain river",
+    "tiiger": "fierce majestic bengal tiger in misty jungle rays",
+    "lõvi": "regal lion with golden mane in dramatic savanna sunset",
+    "öökull": "wise mystical owl perched in enchanted moonlit forest",
+    "kotkas": "majestic golden eagle soaring high over snowy mountain peaks",
+    "lind": "colorful exotic songbird on blooming branch",
+    "liblikas": "iridescent glowing butterfly with jewel-like wings",
+    "kala": "vibrant tropical glowing fish in crystal coral reef",
+    "hai": "powerful great white shark cruising through sunlit blue ocean beams",
+    "vaal": "majestic humpback whale swimming gracefully under bioluminescent surface",
+    "delfiin": "playful dolphin leaping out of sparkling turquoise waves",
+    "kaheksajalg": "colorful bioluminescent octopus gliding through deep reef",
+    "draakon": "epic majestic fantasy dragon with shimmering scales and glowing wings",
+    "fööniks": "radiant fiery phoenix rising with golden embers",
+    "hobune": "majestic galloping wild horse through glowing mist",
+    "ühendarvik": "majestic luminous unicorn in enchanted forest",
+    "maja": "cozy fairytale cottage with warm glowing windows in lush garden",
+    "loss": "grand medieval fantasy castle perched atop dramatic cliff at sunset",
+    "palee": "ornate crystal fantasy palace glowing with golden light",
+    "torn": "ancient mystical wizard tower surrounded by floating lanterns",
+    "puumaja": "magical multi-level treehouse illuminated by warm fairy lights",
+    "linn": "vibrant futuristic skyline city glowing at twilight",
+    "küla": "charming cozy fairytale village in misty green valley",
+    "mägi": "dramatic snow-capped alpine mountain peaks bathed in sunset alpenglow",
+    "mäed": "dramatic snow-capped mountain range bathed in twilight light",
+    "meri": "dramatic crystal ocean waves catching golden sunlight",
+    "ookean": "vast bioluminescent ocean under starry night sky",
+    "rand": "tropical turquoise palm beach at glowing golden sunset",
+    "saar": "magical floating island paradise with cascading waterfalls",
+    "järv": "mirror-still alpine lake reflecting aurora night sky",
+    "jõgi": "winding crystal mountain river through autumn valley",
+    "kosk": "spectacular towering waterfall surrounded by lush mossy cliffs",
+    "mets": "enchanted sun-drenched forest with volumetric light rays",
+    "džungel": "lush vibrant emerald jungle with glowing exotic flora",
+    "kõrb": "vast golden desert dunes under dramatic starry twilight sky",
+    "vulkaan": "dramatic glowing volcano erupting sparks beneath dark stormy sky",
+    "laava": "glowing molten lava river winding across dark basalt rock",
+    "lumi": "serene winter wonderland forest covered in sparkling fresh snow",
+    "vihm": "atmospheric neon street scene with glowing rain puddles",
+    "torm": "dramatic lightning storm illuminating dark ocean clouds",
+    "äike": "electric violet lightning bolts over dramatic landscape",
+    "vikerkaar": "radiant colorful double rainbow arching over green valley",
+    "puu": "ancient majestic glowing fantasy tree of life",
+    "lill": "vibrant blooming flowers bathed in soft golden morning dew",
+    "lilled": "lush colorful botanical garden filled with sunlit flowers",
+    "roos": "detailed crimson velvet rose with glowing morning dewdrops",
+    "tuli": "swirling stylized golden flames and glowing embers",
+    "vesi": "crystal clear rippling water catching turquoise light",
+    "süda": "luminous faceted crystal heart floating in dreamy cosmic light",
+    "mõõk": "ornate legendary glowing fantasy sword resting on ancient stone",
+    "kilp": "ornate golden medieval shield engraved with royal crest",
+    "kroon": "regal jewel-encrusted golden crown gleaming dramatically",
+    "teemant": "brilliant shimmering prism crystal diamond refracting rainbow light",
+    "kuld": "gleaming liquid gold filigree",
+    "hõbe": "polished glowing silver",
+    "neoon": "vibrant glowing cyberpunk neon",
+    "punane": "vibrant crimson red",
+    "sinine": "deep sapphire blue",
+    "roheline": "lush emerald green",
+    "kollane": "radiant golden yellow",
+    "lilla": "mystical amethyst purple",
+    "roosa": "dreamy sakura pink",
+    "oranž": "fiery tangerine orange",
+    "must": "sleek obsidian black",
+    "valge": "pure luminous white",
+    "tume": "dramatic dark atmospheric",
+    "helendav": "bioluminescent glowing",
+    "maagiline": "magical enchanted",
+    "futuristlik": "ultra-futuristic sci-fi",
+    "rüütel": "noble armored fantasy knight in dramatic heroic pose",
+    "sõdalane": "epic fantasy warrior standing on cliff overlook",
+    "maag": "wise arcane wizard casting swirling starry magic",
+    "nõid": "mystical forest sorceress surrounded by glowing fireflies",
+    "kuningas": "noble fantasy king wearing golden crown",
+    "kuninganna": "regal fantasy queen in ornate starry gown",
+    "ingel": "radiant celestial angel with luminous wings above clouds",
+    "piraat": "adventurous pirate captain overlooking misty harbor",
+    "kohv": "steaming latte art coffee cup on cozy wooden cafe table",
+    "kook": "decadent colorful layered cake topped with berries",
+    "pizza": "mouthwatering artisan wood-fired pizza with melted cheese",
+    "õun": "glossy crisp ruby apple resting on rustic wood",
+    "maasikas": "fresh vibrant strawberries with dewdrops",
+    "kitarr": "sleek electric guitar surrounded by colorful energy sparks",
+    "klaver": "ornate black grand piano bathed in dramatic concert stage light",
+    "kaks": "two",
+    "kolm": "three",
+    "suur": "giant majestic",
+    "väike": "tiny cute",
+    "vana": "ancient weathered",
+    "uus": "modern sleek",
+    "ilus": "breathtakingly detailed",
+    "lahe": "epic dynamic",
+    "õhtu": "golden twilight evening",
+    "öö": "starlit midnight",
+    "kuldne": "gleaming golden",
+    "hõbedane": "gleaming polished silver",
+    "pilv": "fluffy glowing cumulus clouds",
+    "pilved": "dramatic illuminated sky clouds",
+}
+
+_RANDOM_NEURAL_PROMPTS: List[Tuple[str, str]] = [
+    ("Küberpungi neoonlinn vihmas", "futuristic cyberpunk neon metropolis with glowing rain reflections and flying cars, cinematic lighting, highly detailed digital art"),
+    ("Kosmoseastronaut udukogus", "astronaut floating calmly through a vibrant multicolored cosmic nebula with distant ringed planets, crisp sci-fi concept art"),
+    ("Kuldne mehaaniline draakon", "intricate golden clockwork steampunk dragon perched on ancient mountain spire at sunset, epic fantasy digital painting"),
+    ("Hõljuv saar ja kosed", "magical floating sky island with lush emerald temples and cascading waterfalls illuminated by warm sunset rays, studio fantasy art"),
+    ("Bioluminestsentne võlumets", "enchanted twilight forest with glowing turquoise crystal mushrooms and floating fireflies, dreamy atmospheric art"),
+    ("Virmalised ja jääloss", "spectacular aurora borealis northern lights dancing over a gleaming crystal ice palace and mirror lake, ultra detailed art"),
+    ("Kass kosmoseraketiga", "cute fluffy cat wearing a miniature retro sci-fi spacesuit sitting beside a colorful rocket on the moon, whimsical digital art"),
+    ("Piraadilaev tormisel merel", "majestic ancient pirate galleon ship cresting luminous ocean waves under dramatic lightning sky, oil painting digital art"),
+    ("Tulevikuline neoonauto", "sleek futuristic hypercar drifting along a neon mountain highway at twilight, synthwave cinematic art"),
+    ("Fööniks tulesädemetes", "radiant fiery golden phoenix rising gracefully with swirling glowing embers against deep indigo night sky, fantasy artwork"),
+    ("Veealune korallitempel", "sunlit underwater ancient temple ruin surrounded by colorful tropical fish and glowing coral reefs, crisp concept art"),
+    ("Kristallist raamatukogu", "vast magical grand library with floating glowing lanterns and towering spiral bookshelves, warm fantasy illustration"),
+]
+
+_STYLE_FINISHES: Tuple[str, ...] = (
+    "digital art, cinematic volumetric lighting, vibrant colors, highly detailed, sharp focus",
+    "rich concept art, dramatic lighting, intricate textures, vivid atmosphere, crisp details",
+    "masterpiece illustration, glowing highlights, depth of field, vibrant palette, 4k",
+)
+
+
+def _levenshtein_le1(a: str, b: str) -> bool:
+    """Fast check whether two lowercase strings have edit distance <= 1."""
+    if a == b:
+        return True
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1:
+        return False
+    if la == lb:
+        return sum(1 for ch1, ch2 in zip(a, b) if ch1 != ch2) <= 1
+    if la > lb:
+        a, b = b, a
+        la, lb = lb, la
+    i = j = diffs = 0
+    while i < la and j < lb:
+        if a[i] == b[j]:
+            i += 1
+            j += 1
+        else:
+            diffs += 1
+            if diffs > 1:
+                return False
+            j += 1
+    return True
+
+
+def _lookup_et_art_token(tok: str) -> Optional[str]:
+    """Translate one Estonian/English art token using direct lookup, case stripping, stems, compounds, and edit<=1 match."""
+    clean = re.sub(r"[^a-zäöüõ0-9-]", "", tok.lower())
+    if not clean:
+        return None
+    if clean in _ET_TO_EN_ART:
+        return _ET_TO_EN_ART[clean]
+
+    # Strip Estonian case suffixes progressively
+    candidates = [clean]
+    for suf in ("st", "le", "lt", "ga", "na", "ni", "ta", "te", "de", "id", "ks", "se", "s"):
+        if clean.endswith(suf) and len(clean) - len(suf) >= 3:
+            base = clean[: -len(suf)]
+            candidates.append(base)
+            for v in ("e", "a", "u", "i"):
+                if base.endswith(v) and len(base) > 3:
+                    candidates.append(base[:-1])
+    for v in ("e", "a", "u", "i"):
+        if clean.endswith(v) and len(clean) > 3:
+            candidates.append(clean[:-1])
+    stemmed = stem_word(clean)
+    if stemmed:
+        candidates.append(stemmed)
+
+    for c in candidates:
+        if c in _ET_TO_EN_ART:
+            return _ET_TO_EN_ART[c]
+
+    # Compound word check (e.g. kosmosekoer -> space + dog)
+    for k, en in sorted(_ET_TO_EN_ART.items(), key=lambda kv: -len(kv[0])):
+        if len(k) >= 4 and clean.startswith(k) and len(clean) > len(k) + 2:
+            rest = _lookup_et_art_token(clean[len(k):])
+            if rest:
+                return f"{en} {rest}"
+            return en
+        if len(k) >= 4 and clean.endswith(k) and len(clean) > len(k) + 2:
+            head = _lookup_et_art_token(clean[: len(clean) - len(k)])
+            if head:
+                return f"{head} {en}"
+            return en
+
+    # Typo tolerance (e.g. kosmasest -> kosmas -> kosmos)
+    for c in candidates:
+        if len(c) >= 5:
+            for k, en in _ET_TO_EN_ART.items():
+                if len(k) >= 5 and _levenshtein_le1(c, k):
+                    return en
+    return None
+
+
+def _translate_prompt_for_neural(subject: str, match_txt: str, norm: str) -> Tuple[str, str]:
+    """Build a vivid English diffusion prompt plus a clean Estonian/English display label."""
+    subj_low = subject.lower().strip()
+    generic_inputs = ("suvaline kunst", "creative art", "kunst", "art", "midagi", "something", "pilt", "image", "ai", "tehisintellekt", "tehisintellekti", "suvaline")
+    if not subj_low or subj_low in generic_inputs or (len(subj_low.split()) <= 1 and "suval" in norm and len(subj_low) < 4):
+        title_et, rich_prompt = _RNG.choice(_RANDOM_NEURAL_PROMPTS)
+        return rich_prompt, title_et
+
+    working = subj_low
+    translated_parts: List[str] = []
+    for et_phrase, en_phrase in _ET_PHRASES_TO_EN:
+        if et_phrase in working:
+            translated_parts.append(en_phrase)
+            working = re.sub(rf"\b{re.escape(et_phrase)}\w*", " ", working).strip()
+
+    skip_et_connectives = {"ja", "ning", "või", "koos", "peal", "all", "sees", "kohal", "juures", "keskel"}
+    raw_tokens = [t for t in working.split() if t]
+    for tok in raw_tokens:
+        if tok in skip_et_connectives:
+            if tok in ("ja", "ning"):
+                translated_parts.append("with")
+            elif tok == "peal":
+                translated_parts.append("on")
+            elif tok == "all":
+                translated_parts.append("under")
+            elif tok == "sees":
+                translated_parts.append("inside")
+            elif tok == "kohal":
+                translated_parts.append("above")
+            elif tok == "koos":
+                translated_parts.append("together with")
+            continue
+        mapped = _lookup_et_art_token(tok)
+        if mapped:
+            translated_parts.append(mapped)
+        else:
+            translated_parts.append(tok)
+
+    core = " ".join(p for p in translated_parts if p).strip() or subj_low
+    finish = _RNG.choice(_STYLE_FINISHES)
+    return f"{core}, {finish}", subject.capitalize()
+
+
+_POLLINATIONS_COOLDOWN_UNTIL = 0.0
+
+
+def _fetch_neural_ai_image(en_prompt: str) -> Optional[Tuple[str, str]]:
+    """Fetch a generated AI image from Pollinations.ai, store under data/images/, and return local URL."""
+    global _POLLINATIONS_COOLDOWN_UNTIL
+    now = time.time()
+    if now < _POLLINATIONS_COOLDOWN_UNTIL:
+        return None
+
+    seed = _RNG.randint(1, 99999999)
+    encoded_prompt = urllib.parse.quote(en_prompt[:320], safe="")
+    url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=512&height=384&nologo=true&seed={seed}"
+    headers = {
+        "User-Agent": "PlayardGameAI/1.1 (+https://playardgames.com)",
+        "Accept": "image/jpeg,image/png,image/*;q=0.8",
+    }
+    api_key = os.environ.get("POLLINATIONS_API_KEY", "").strip()
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=14) as resp:
+            if getattr(resp, "status", 200) != 200:
+                return None
+            data = resp.read(5 * 1024 * 1024)
+    except urllib.error.HTTPError as err:
+        if err.code in (402, 429, 503):
+            raw_retry = (err.headers.get("Retry-After") if err.headers else None) or "45"
+            try:
+                retry_s = min(60.0, max(5.0, float(raw_retry)))
+            except ValueError:
+                retry_s = 45.0
+            _POLLINATIONS_COOLDOWN_UNTIL = time.time() + retry_s
+        return None
+    except Exception:
+        return None
+
+    if not data or len(data) < 1500:
+        return None
+    if data[:3] == b"\xff\xd8\xff":
+        ext, fmt = "jpg", "JPG"
+    elif data[:8] == b"\x89PNG\r\n\x1a\n":
+        ext, fmt = "png", "PNG"
+    else:
+        return None
+
+    try:
+        os.makedirs(_IMAGES_DIR, exist_ok=True)
+        fname = f"ai_{int(time.time())}_{secrets.token_hex(4)}.{ext}"
+        fpath = os.path.join(_IMAGES_DIR, fname)
+        with open(fpath, "wb") as f:
+            f.write(data)
+        # Keep image cache bounded to _MAX_CACHED_IMAGES newest files
+        existing = [
+            os.path.join(_IMAGES_DIR, name)
+            for name in os.listdir(_IMAGES_DIR)
+            if os.path.isfile(os.path.join(_IMAGES_DIR, name))
+        ]
+        if len(existing) > _MAX_CACHED_IMAGES:
+            existing.sort(key=os.path.getmtime)
+            for old_path in existing[: len(existing) - _MAX_CACHED_IMAGES]:
+                try:
+                    os.remove(old_path)
+                except OSError:
+                    pass
+        return f"/ai-api/images/{fname}", fmt
+    except OSError:
+        return None

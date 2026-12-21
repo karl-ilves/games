@@ -22,3 +22,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+ai-engine/data/images/
+ai-engine/data/memory.json

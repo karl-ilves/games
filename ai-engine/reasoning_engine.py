@@ -76,6 +76,7 @@ TOOL_EMOTES: Dict[str, Tuple[str, str]] = {
     "system_status": ("🖥️", "⚡"),
     "self_reflect": ("🤝", "💪"),
     "self_correct": ("🙏", "✅"),
+    "neural_image_gen": ("🎨", "✨"),
     "local_image_gen": ("🎨", "🖼️"),
     "neural_transformer": ("🤖", "💬"),
     "reasoning_clarify": ("🤔", "💡"),
@@ -94,8 +95,8 @@ def _enrich_reply_emotes(reply: str, tool: str, msg: str) -> str:
     elif any(k in low_m for k in ("playard", "mäng")):
         lead = "🎮" if tool in ("playard_info", "creative_brainstorm") else lead
 
-    # Protect embedded markdown images from trailing emoji mangling
-    if "![" in reply and "(data:image/" in reply:
+    # Protect embedded markdown images (data URIs and /ai-api/images/ paths) from trailing emoji mangling
+    if "![" in reply and ("(data:image/" in reply or "(/ai-api/images/" in reply):
         idx_img = reply.find("![")
         cap = reply[:idx_img].rstrip()
         img_tail = reply[idx_img:]
@@ -147,7 +148,7 @@ def _diversify_repeated_reply(
     native_generative = (
         "creative_joke", "creative_poem", "creative_brainstorm", "creative_suggest",
         "conversation_greeting", "conversation_chat", "conversation_react", "conversation_banter",
-        "self_reflect", "reasoning_clarify", "local_image_gen",
+        "self_reflect", "reasoning_clarify", "local_image_gen", "neural_image_gen",
     )
     if tool in native_generative and fingerprint_text(reply) not in prev_fps:
         return reply
@@ -169,8 +170,8 @@ def critic_verify_reply(
     reply = (candidate.get("reply") or "").strip()
     tool = candidate.get("tool", "")
 
-    # Polish Estonian capitalization and brand spelling without touching base64 payloads
-    img_split = reply.find("![") if "(data:image/" in reply else -1
+    # Polish Estonian capitalization and brand spelling without touching image URLs/base64 payloads
+    img_split = reply.find("![") if ("(data:image/" in reply or "(/ai-api/images/" in reply) else -1
     prefix = reply[:img_split] if img_split >= 0 else reply
     suffix = reply[img_split:] if img_split >= 0 else ""
     prefix = re.sub(r"\bplayard game ai\b", "Playard Game AI", prefix, flags=re.IGNORECASE)
@@ -190,6 +191,8 @@ def critic_verify_reply(
         chk = candidate.get("verify_check")
         step_note = f" (kontroll: `{chk}` ✓)" if chk else " ✓"
         thought = f"3. Kriitikakontroll: matemaatiline ja loogiline vastus kinnitatud{step_note}."
+    elif tool == "neural_image_gen":
+        thought = "3. Kriitikakontroll: närvivõrgu pilt on genereeritud, kontrollitud ja salvestatud kohalikku vahemällu."
     elif tool == "local_image_gen":
         thought = "3. Kriitikakontroll: kohalik SVG/PNG pilt on genereeritud otse s.2 serveris (ilma välise API-ta)."
     elif tool == "wiki_search":
