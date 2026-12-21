@@ -3,6 +3,7 @@ Generative Response Composer & Anti-Repeat Engine for Playard Game AI 1.1.
 Dynamically composes fresh, natural, context-aware Estonian & English replies
 on every single question using combinatorial synthesis + OS entropy + ring deduplication.
 """
+import hashlib
 import re
 import secrets
 from collections import deque
@@ -11,11 +12,16 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set,
 _RNG = secrets.SystemRandom()
 _RECENT_FPS: deque = deque(maxlen=400)
 _EMOJI_STRIP_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\u2300-\u23FF]")
+_DATA_URI_RE = re.compile(r"data:image/[a-z0-9+.-]+;base64,[A-Za-z0-9+/=]+")
 
 
 def fingerprint_text(text: str) -> str:
     """Normalize text excluding emojis and whitespace for genuine wording deduplication."""
-    clean = _EMOJI_STRIP_RE.sub("", text or "").lower()
+    compact = _DATA_URI_RE.sub(
+        lambda m: f"img:{hashlib.sha1(m.group(0).encode('ascii', errors='ignore')).hexdigest()[:12]}",
+        text or "",
+    )
+    clean = _EMOJI_STRIP_RE.sub("", compact).lower()
     return re.sub(r"\s+", " ", clean).strip()
 
 

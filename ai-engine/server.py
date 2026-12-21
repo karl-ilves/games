@@ -148,8 +148,8 @@ class PlayardAiHandler(BaseHTTPRequestHandler):
                         "logic_deduce", "logic_verify", "context_calc", "live_currency",
                         "applied_finance", "applied_physics", "applied_health",
                         "decision_matrix", "science_reasoning", "time_now", "wiki_search",
-                        "playard_info", "code_helper", "self_introspect", "memory_reflect",
-                        "system_status", "neural_transformer",
+                        "playard_info", "code_helper", "local_image_gen", "self_introspect",
+                        "memory_reflect", "system_status", "neural_transformer",
                     ],
                 })
         elif self.path.endswith("/memory"):

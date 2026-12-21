@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 from creative_and_code import try_coding_and_planning, try_playard_assistant
 from genius_brain import try_genius_brain
+from image_generator import try_generate_local_image
 from knowledge_researcher import (
     try_live_research_qa,
     try_self_and_system_introspection,
@@ -79,6 +80,7 @@ def _run_single_expert(
         lambda: try_topic_followup(clause, memory, frame, is_et),
         lambda: try_genius_brain(clause, frame, is_et),
         lambda: try_time_tool(clause, is_et),
+        lambda: try_generate_local_image(clause, frame, is_et),
         lambda: try_solve_math(clause, memory, is_et),
         lambda: try_logic_puzzles_and_word_problems(clause, is_et),
         lambda: try_self_and_system_introspection(clause, transformer, len(memory), is_et),

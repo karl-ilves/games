@@ -76,6 +76,7 @@ TOOL_EMOTES: Dict[str, Tuple[str, str]] = {
     "system_status": ("🖥️", "⚡"),
     "self_reflect": ("🤝", "💪"),
     "self_correct": ("🙏", "✅"),
+    "local_image_gen": ("🎨", "🖼️"),
     "neural_transformer": ("🤖", "💬"),
     "reasoning_clarify": ("🤔", "💡"),
 }
@@ -92,6 +93,17 @@ def _enrich_reply_emotes(reply: str, tool: str, msg: str) -> str:
         tail = "🎄"
     elif any(k in low_m for k in ("playard", "mäng")):
         lead = "🎮" if tool in ("playard_info", "creative_brainstorm") else lead
+
+    # Protect embedded markdown images from trailing emoji mangling
+    if "![" in reply and "(data:image/" in reply:
+        idx_img = reply.find("![")
+        cap = reply[:idx_img].rstrip()
+        img_tail = reply[idx_img:]
+        if cap and not _EMOJI_RE.match(cap.lstrip()):
+            cap = f"{lead} {cap}"
+        if cap and len(_EMOJI_RE.findall(cap)) < 2 and tail not in cap[-6:]:
+            cap = f"{cap[:-1]} {tail}:" if cap.endswith(":") else f"{cap} {tail}"
+        return f"{cap}\n\n{img_tail}" if cap else img_tail
 
     head, sep, code_tail = reply.partition("```")
     head_s = head.rstrip()
@@ -135,7 +147,7 @@ def _diversify_repeated_reply(
     native_generative = (
         "creative_joke", "creative_poem", "creative_brainstorm", "creative_suggest",
         "conversation_greeting", "conversation_chat", "conversation_react", "conversation_banter",
-        "self_reflect", "reasoning_clarify",
+        "self_reflect", "reasoning_clarify", "local_image_gen",
     )
     if tool in native_generative and fingerprint_text(reply) not in prev_fps:
         return reply
@@ -157,11 +169,16 @@ def critic_verify_reply(
     reply = (candidate.get("reply") or "").strip()
     tool = candidate.get("tool", "")
 
-    # Polish Estonian capitalization and brand spelling
-    reply = re.sub(r"\bplayard game ai\b", "Playard Game AI", reply, flags=re.IGNORECASE)
-    reply = re.sub(r"\bplayard\b", "Playard", reply, flags=re.IGNORECASE)
-    if reply and reply[0].islower():
-        reply = reply[0].upper() + reply[1:]
+    # Polish Estonian capitalization and brand spelling without touching base64 payloads
+    img_split = reply.find("![") if "(data:image/" in reply else -1
+    prefix = reply[:img_split] if img_split >= 0 else reply
+    suffix = reply[img_split:] if img_split >= 0 else ""
+    prefix = re.sub(r"\bplayard game ai\b", "Playard Game AI", prefix, flags=re.IGNORECASE)
+    prefix = re.sub(r"\bplayard\b", "Playard", prefix, flags=re.IGNORECASE)
+    if prefix and prefix[0].islower():
+        prefix = prefix[0].upper() + prefix[1:]
+    reply = prefix + suffix
+
     reply = _diversify_repeated_reply(reply, tool, msg, candidate, memory, is_et)
     reply = _enrich_reply_emotes(reply, tool, msg)
 
@@ -173,6 +190,8 @@ def critic_verify_reply(
         chk = candidate.get("verify_check")
         step_note = f" (kontroll: `{chk}` ✓)" if chk else " ✓"
         thought = f"3. Kriitikakontroll: matemaatiline ja loogiline vastus kinnitatud{step_note}."
+    elif tool == "local_image_gen":
+        thought = "3. Kriitikakontroll: kohalik SVG/PNG pilt on genereeritud otse s.2 serveris (ilma välise API-ta)."
     elif tool == "wiki_search":
         thought = f"3. Kriitikakontroll: vastus on kinnitatud artikliga `{candidate.get('title', 'Wikipedia')}` ja vastab esitatud küsimusele."
     elif tool in ("logic_verify", "logic_deduce", "logic_syllogism", "logic_riddle", "logic_compare", "logic_number", "memory_reflect", "decision_matrix", "science_reasoning"):
