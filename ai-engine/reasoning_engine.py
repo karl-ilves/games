@@ -16,6 +16,7 @@ from logic_and_memory import (
     try_memory_and_facts,
     try_reactions_and_greetings,
 )
+from variation_bank import pick_20x_repeat_variation
 
 
 def normalize_casual_estonian(text: str) -> str:
@@ -144,108 +145,7 @@ def _diversify_repeated_reply(
         return reply
 
     nth = max(2, same_q_count + 1)
-    head, sep, code_tail = reply.partition("```")
-    expr = candidate.get("expression")
-    res = candidate.get("result") if candidate.get("result") is not None else candidate.get("value")
-    chk = candidate.get("verify_check")
-    topic = candidate.get("topic")
-
-    if sep:
-        lang_lbl = topic or "Python/JS"
-        code_alts = (
-            [
-                f"💻 Sama **{lang_lbl}** lahendus veidi teise selgitusega — võid küsida ka selle Big-O keerukust või näidet teises keeles! 🚀\n```{code_tail}",
-                f"⚙️ Kordusnäide ({nth}. kord) — kood jääb puhtaks ja töötavaks, aga proovi küsida nt veatuvastust või muud algoritmi! 💡\n```{code_tail}",
-                f"🛠️ Siin on see **{lang_lbl}** plokk uuesti esile toodud — kopeeri julgelt ja anna järgmine ülesanne! ✨\n```{code_tail}",
-            ]
-            if is_et
-            else [
-                f"💻 Same clean **{lang_lbl}** snippet with a fresh tip — ask about its Big-O complexity or another language! 🚀\n```{code_tail}",
-                f"⚙️ Repeat check (#{nth}) — verified code ready to run! 💡\n```{code_tail}",
-            ]
-        )
-        for cand in code_alts:
-            if _text_fingerprint(cand) not in prev_fps:
-                return cand
-        return code_alts[(nth + len(prev_ai_texts)) % len(code_alts)]
-
-    math_tools = (
-        "math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert",
-        "word_problem", "context_calc", "live_currency", "applied_finance",
-        "applied_physics", "applied_health", "applied_math",
-    )
-    if tool in math_tools:
-        if expr and res is not None:
-            chk_note = f" (kontrolltehe: `{chk}` ✓)" if chk else ""
-            alts = (
-                [
-                    f"🔁 Vaatasin avaldise `{expr}` teise nurga alt uuesti üle — tulemus jääb raudkindlalt **{res}**{chk_note}! 🧮✨\n💡 *Tahad proovida teiste numbritega või öelda `+ 10`?*",
-                    f"🎯 Küsid seda juba {nth}. korda — kinnitan täpsust uue sõnastusega: `{expr}` võrdub endiselt **{res}**! 🚀📊",
-                    f"😄 Testid mu arvutustäpsust ({nth}. kord)! Vastus on jätkuvalt **{res}** (`{expr}`). Kuidas saan sind järgmisena proovile panna? 🔥🧮",
-                ]
-                if is_et
-                else [
-                    f"🔁 Double-checked `{expr}` from a fresh angle — the answer remains **{res}**! 🧮✨",
-                    f"🎯 Asked #{nth} times — confirmed: `{expr} =` **{res}**! Try tweaking a number next! 🚀",
-                ]
-            )
-        else:
-            alts = (
-                [
-                    f"🔁 Kontrollisin sama arvutuse uuesti üle — tulemus jääb täpselt samaks! 👇\n{reply}\n💡 *Proovi julgelt ka mõnda uut numbrit!*",
-                    f"🎯 Kinnitatud ({nth}. kord) — numbrid klapivad endiselt 100%! ✅\n{reply}",
-                ]
-                if is_et
-                else [
-                    f"🔁 Double-checked — same verified numbers! ✅\n{reply}",
-                    f"🎯 Confirmed again (#{nth})! 👇\n{reply}",
-                ]
-            )
-    elif tool in ("live_weather", "time_now", "web_search", "web_fetch"):
-        alts = (
-            [
-                f"🔄 Vaatasin reaalajas andmed uuesti üle — hetke seis püsib värske! ✨\n{reply}\n👉 *Proovi küsida ka teise linna kohta (nt `aga Tartu?`) või muud teemat!*",
-                f"🕒 Korduspäring ({nth}. kord) — siin on kõige värskem kinnitus otse allikast! 🌍⚡\n{reply}",
-                f"😄 Hoiad andmetel pingsalt silma peal ({nth}. kord)! Seis on selline: 👇\n{reply}",
-            ]
-            if is_et
-            else [
-                f"🔄 Re-checked live status (#{nth}) — still up to date! ✨\n{reply}",
-                f"🌍 Here is your fresh check (#{nth}): 👇\n{reply}",
-            ]
-        )
-    elif tool in ("wiki_search", "science_reasoning", "decision_matrix", "logic_compare_concepts", "analytical_research", "strategic_plan"):
-        more_tip = f"\n👉 *Vihje: ütle `räägi veel`, kui soovid teema **{topic or 'selle'}** kohta järgmisi fakte!*" if is_et else ""
-        alts = (
-            [
-                f"📚 Tõin selle teema sulle teise sõnastusega uuesti ette! 💡\n{reply}{more_tip}",
-                f"🔎 Huvitav teema, küsid juba {nth}. korda! Siin on lühike värskendus teise vaatenurgaga: ✨\n{reply}",
-                f"🧠 Kordame olulisima üle ({nth}. kord) — kas soovid, et võrdleksin seda millegi muuga või tooksin näite? 🚀\n{reply}",
-            ]
-            if is_et
-            else [
-                f"📚 Bringing this back with a fresh angle (say `tell me more` for deeper details!): 💡\n{reply}",
-                f"🔎 Quick recap (#{nth} look at this topic): ✨\n{reply}",
-            ]
-        )
-    else:
-        alts = (
-            [
-                f"🔄 Näen, et kordad sama mõtet — siin see veidi teises kuues! 😊\n{reply}\n💡 *Küsi julgelt ka midagi uut, et saaksin end veel rohkem näidata!*",
-                f"😄 Kordamine on tarkuse ema ({nth}. kord)! 👇\n{reply} 🚀",
-                f"✨ Märkasin sama sõnumit jälle — pakun sulle värske vaate: 🎯\n{reply}",
-            ]
-            if is_et
-            else [
-                f"🔄 Noticed you sent that again — here's a fresh phrasing! 😊\n{reply}",
-                f"😄 Repetition check (#{nth})! 👇\n{reply} 🚀",
-            ]
-        )
-
-    for cand in alts:
-        if _text_fingerprint(cand) not in prev_fps:
-            return cand
-    return f"✨ (Värske kinnitus #{nth}) {alts[-1]}" if is_et else f"✨ (Fresh check #{nth}) {alts[-1]}"
+    return pick_20x_repeat_variation(reply, tool, msg, candidate, nth, prev_fps, _text_fingerprint, is_et)
 
 
 def critic_verify_reply(

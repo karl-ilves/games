@@ -353,49 +353,10 @@ def try_creative_writer(msg: str, is_et: bool, memory: Optional[List[Dict[str, A
 
     m_poem = re.match(r"^(?:kirjuta|tee|loo)\s+(?:üks\s+|lühike\s+)?luuletus(?:\s+(?:teemal|kohta))?\s*(.*)$|^write a (?:short )?poem(?: about)?\s*(.*)$", low)
     if m_poem:
+        from variation_bank import get_poems
         raw_topic = (m_poem.group(1) or m_poem.group(2) or ("tähed" if is_et else "stars")).strip() or ("tähed" if is_et else "stars")
         topic = _clean_poem_topic_et(raw_topic) if is_et else raw_topic
-        if is_et:
-            poems = [
-                (
-                    f"✍️ Lühike luuletus teemal **{topic}**:\n"
-                    f"- *Vaikses öös kui mõte lendab üle taeva laia,*\n"
-                    f"- *kannab **{topic}** endas sädet, mida meil on vaja.*\n"
-                    f"- *Iga küsimus loob silla, iga samm viib edasi —*\n"
-                    f"- *nõnda sünnib uus ja targem maailm tasapisi.* ✨"
-                ),
-                (
-                    f"✍️ Teine salm teemal **{topic}**:\n"
-                    f"- *Kuldses valguses on peidus **{topic}** ja tema vägi,*\n"
-                    f"- *nagu tuul, mis üle merelainete ja mägede käib.*\n"
-                    f"- *Tähed vilgutavad silma, mõte tormab kaugele —*\n"
-                    f"- *jättes igavesti jälje meie hingeteele.* 🌌"
-                ),
-                (
-                    f"✍️ Kolmas luuletus teemal **{topic}**:\n"
-                    f"- *Hommik ärkab uue looga, hinges põleb selge leek,*\n"
-                    f"- *kus **{topic}** loob imesid ja näitab, kuhu minna teek.*\n"
-                    f"- *Väike säde saab kord tuleks, mõte vormib homse töö —*\n"
-                    f"- *ning ka pimedamas paigas särab tähtedes me öö!* 🌟"
-                ),
-            ]
-        else:
-            poems = [
-                (
-                    f"✍️ A short poem about **{topic}**:\n"
-                    f"- *Through quiet code and thinking bright,*\n"
-                    f"- ***{topic.capitalize()}** shines with curious light.*\n"
-                    f"- *Each question sparks another clue —*\n"
-                    f"- *a sharper mind built fresh for you.* ✨"
-                ),
-                (
-                    f"✍️ Another verse about **{topic}**:\n"
-                    f"- *Beyond the horizon where wonders grow,*\n"
-                    f"- ***{topic.capitalize()}** gleams with steady glow.*\n"
-                    f"- *With every dream and bold design,*\n"
-                    f"- *new galaxies of thought align!* 🌌"
-                ),
-            ]
+        poems = get_poems(topic, is_et)
         seen_ai = {((m.get("text") or "").strip()) for m in (memory or []) if m.get("role") == "AI"}
         reply = next((p for p in poems if not any(p.splitlines()[1] in prev for prev in seen_ai)), poems[len(seen_ai) % len(poems)])
         return {

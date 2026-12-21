@@ -18,7 +18,7 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 CHECKPOINT_PATH = os.path.join(DATA_DIR, "checkpoint.json")
 MEMORY_PATH = os.path.join(DATA_DIR, "memory.json")
 
-MEMORY_LIMIT = 40
+MEMORY_LIMIT = 60
 PROFILE = os.environ.get("PLAYARD_AI_PROFILE", "rpi3b").strip().lower()
 PORT = int(os.environ.get("PLAYARD_AI_PORT", "5010"))
 

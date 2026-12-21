@@ -104,9 +104,9 @@ def try_self_and_system_introspection(
         elif any(k in norm for k in ("teha oskad", "what can you do")):
             reply = (
                 "Oskan lahendada matemaatikat, võrrandeid ja arvujadasid, arutleda loogikamõistatusi, otsida reaalajas fakte Wikipediast, "
-                "aidata Pythoni/JS koodi ja Playard Creator Studioga ning pidada meeles viimased **40 sõnumit** ja oma tegevused!"
+                "aidata Pythoni/JS koodi ja Playard Creator Studioga ning pidada meeles viimased **60 sõnumit** ja oma tegevused!"
                 if is_et
-                else "I can solve math, equations, and number sequences, deduce logic puzzles, research Wikipedia live, write Python/JS code, help with Playard Creator Studio, and keep 40 messages of working memory!"
+                else "I can solve math, equations, and number sequences, deduce logic puzzles, research Wikipedia live, write Python/JS code, help with Playard Creator Studio, and keep 60 messages of working memory!"
             )
         else:
             reply = (
@@ -189,10 +189,10 @@ def try_self_and_system_introspection(
         reply = (
             f"Mina olen **Playard Game AI 1.1** — spetsiaalselt selle serveri (`s.2`) jaoks nullist ehitatud mõtlev ja iseõppiv tehisintellekt (mitte valmis andmebaas ega väline ChatGPT).\n"
             f"- **Minu närvivõrk:** **{layers}-kihiline Causal Multi-Head Transformer** (`D={transformer.d_model}`, `{transformer.n_heads}` tähelepanupead, kontekstiaken `{transformer.context_len}` tokenit)\n"
-            f"- **Sõnavara & mälu:** hetkel **{len(transformer.stoi)}** õpitud tokenit (`~{param_count:,}` parameetrit, `{transformer.train_steps_total}` treeningusammu) + **40-sõnumiline töömälu** (`{memory_count}/40`)\n"
+            f"- **Sõnavara & mälu:** hetkel **{len(transformer.stoi)}** õpitud tokenit (`~{param_count:,}` parameetrit, `{transformer.train_steps_total}` treeningusammu) + **60-sõnumiline töömälu** (`{memory_count}/60`)\n"
             f"- **Mõtlemisprotsess:**\n"
             f"  1. Esmalt parandan kirjavead ja analüüsin tähendust (*eesti + inglise* morfoloogia).\n"
-            f"  2. Kontrollin meie 40 sõnumi konteksti, fakte ja eelmisi tehteid.\n"
+            f"  2. Kontrollin meie 60 sõnumi konteksti, fakte ja eelmisi tehteid.\n"
             f"  3. Arvutuste, võrrandite, jada-mustrite ja loogika jaoks kasutan täpset sümboolset arutlusmootorit koos järelkontrolliga.\n"
             f"  4. Maailmafaktide jaoks otsin ja loen reaalajas Wikipedia artiklitest sobivaima vastuse.\n"
             f"  5. Pi 5 peale kolides saan lihtsalt `PLAYARD_AI_PROFILE=pi5` abil kordades suurema mudeli (`D=128`, `3` kihti, `6000` tokenit)!"
@@ -203,7 +203,7 @@ def try_self_and_system_introspection(
             f"- **Live Token Stats:** I currently have **{len(transformer.stoi)} learned tokens** (max `{transformer.max_vocab}` in `{transformer.profile}` mode), **`{transformer.context_len}`-token context window**, **{layers} Transformer layers**, **`{transformer.n_heads}` attention heads**, `D={transformer.d_model}` (`~{param_count:,}` parameters, `{transformer.train_steps_total}` training steps).\n"
             f"- **How I Think (Step-by-Step):**\n"
             f"  1. **Language & Typo Understanding:** Fixes shorthand/typos and analyzes Estonian/English word stems.\n"
-            f"  2. **40-Message Working Memory:** Tracks active topics, personal facts, and previous math/answers (`{memory_count}/40` active).\n"
+            f"  2. **60-Message Working Memory:** Tracks active topics, personal facts, and previous math/answers (`{memory_count}/60` active).\n"
             f"  3. **Symbolic & Logic Reasoning:** Solves math, powers/roots, equations, number sequences, riddles, and double-checks itself (`are you sure?`).\n"
             f"  4. **Live Research & Reading:** Searches Wikipedia with multi-sentence scoring when factual info is needed.\n"
             f"  5. **Neural Transformer Core:** Learns online from conversations and `õpi:` teachings."
@@ -211,7 +211,7 @@ def try_self_and_system_introspection(
     return {
         "tool": "self_introspect",
         "summary": f"Explained AI architecture (vocab={len(transformer.stoi)}, L={layers}, D={transformer.d_model})",
-        "thought": f"2. Vastan enesereflektsiooniga — loen oma elavad parameetrid ({len(transformer.stoi)} tokenit, {layers} kihti, {memory_count}/40 mälu).",
+        "thought": f"2. Vastan enesereflektsiooniga — loen oma elavad parameetrid ({len(transformer.stoi)} tokenit, {layers} kihti, {memory_count}/60 mälu).",
         "reply": reply,
     }
 
