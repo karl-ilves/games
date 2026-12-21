@@ -2,7 +2,7 @@
 Deep Cognitive Reasoning, Working Memory & Tool Orchestration Engine for Playard Game AI 1.1.
 Executes:
   1. Perception & Language Continuity + Typo Repair
-  2. 40-Message Working Memory Reconstruction (Facts, Topics, Math State, Actions)
+  2. 60-Message Working Memory Reconstruction (Facts, Topics, Math State, Actions)
   3. Multi-Clause Decomposer + Multi-Expert Solvers (Applied Science/Finance/FX,
      Symbolic Math/Algebra/Sequences, Logic/Decisions, Live Research, Code Brain)
   4. 2-Layer Causal Transformer Synthesis + Internal Critic Verification + Online Learning.
@@ -39,6 +39,7 @@ from reasoning_synthesizer import (
     try_topic_followup,
 )
 from transformer_engine import PlayardTransformer
+from variation_bank import fingerprint_text, generate_clarify_reply
 
 
 def _extract_action_record(cand: Dict[str, Any]) -> Dict[str, Any]:
@@ -189,9 +190,9 @@ def run_gemini_cycle(
         known_ratio = transformer.known_token_ratio(norm)
         standalone_prompt = f"user : {norm} \n ai :"
         ctx_prompt = _build_neural_context(norm, memory)
-        r1, c1 = transformer.generate_with_confidence(standalone_prompt, max_tokens=28, temperature=0.22, top_k=2)
+        r1, c1 = transformer.generate_with_confidence(standalone_prompt, max_tokens=28, temperature=0.35, top_k=3)
         if memory:
-            r2, c2 = transformer.generate_with_confidence(ctx_prompt, max_tokens=28, temperature=0.22, top_k=2)
+            r2, c2 = transformer.generate_with_confidence(ctx_prompt, max_tokens=28, temperature=0.35, top_k=3)
             neural_reply, avg_conf = (r2, c2) if (c2 > c1 + 0.05 and len(r2) >= 8) else (r1, c1)
         else:
             neural_reply, avg_conf = r1, c1
@@ -214,20 +215,13 @@ def run_gemini_cycle(
                 if len(w) >= 3 and w not in ("mis", "kes", "miks", "kuidas", "kas", "palun", "what", "why", "how", "the", "are", "you")
             ]
             topic_label = ", ".join(topic_words[:3]) if topic_words else msg[:40]
-            reply = (
-                f"Sain sõnumi kätte (*\"{msg}\"*), kuid see jäi veidi lahtiseks. "
-                f"Öelge palun ühe lausega, kas soovite selle kohta **veebiotsingut** (`otsi netist ...`), **arvutust**, **ilmaennustust** või **selgitust**?"
-                if is_et
-                else (
-                    f"I read your message (*\"{msg}\"*), though I'm not completely sure what angle you'd like — "
-                    f"let me know if you want a **web search** (`search web ...`), **calculation**, **weather**, or a **brief explanation**!"
-                )
-            )
+            seen_fps = {fingerprint_text(m.get("text") or "") for m in memory if m.get("role") == "AI"}
+            reply = generate_clarify_reply(msg, topic_label, is_et, seen_fps)
             chosen = {
                 "tool": "reasoning_clarify",
                 "topic": topic_label,
                 "summary": f"Focused clarification on '{topic_label[:28]}'",
-                "thought": f"2. Analüüsin võtmesõnu (`{topic_label}`; mudeli kindlus {int(avg_conf * 100)}%) ja väldin umbes oletamist.",
+                "thought": f"2. Analüüsin võtmesõnu (`{topic_label}`; mudeli kindlus {int(avg_conf * 100)}%) ja genereerin suunava vastuse.",
                 "reply": reply,
             }
 

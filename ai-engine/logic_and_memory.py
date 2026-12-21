@@ -11,12 +11,18 @@ from language_nlu import is_gibberish_or_sound, normalize_text
 from math_solver import fmt_num
 from transformer_engine import PlayardTransformer
 from variation_bank import (
-    get_acks,
-    get_banter,
-    get_greetings,
-    get_jokes,
-    get_smalltalk,
-    get_thanks,
+    fingerprint_text,
+    generate_ack,
+    generate_banter,
+    generate_bored_suggestion,
+    generate_compliment,
+    generate_farewell,
+    generate_gibberish,
+    generate_greeting,
+    generate_joke,
+    generate_plead_smart,
+    generate_smalltalk,
+    generate_thanks,
 )
 
 
@@ -125,44 +131,21 @@ def build_working_memory_frame(memory: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
-def _pick_unseen(variants: List[str], frame: Dict[str, Any]) -> str:
-    seen = {t.strip() for t in (frame.get("ai_turns") or [])}
-    offset = len(frame.get("ai_turns") or [])
-    for i in range(len(variants)):
-        cand = variants[(offset + i) % len(variants)]
-        if cand.strip() not in seen:
-            return cand
-    return variants[offset % len(variants)]
+def _seen_fps_from_frame(frame: Dict[str, Any]) -> set:
+    return {fingerprint_text(t) for t in (frame.get("ai_turns") or []) if t}
 
 
 def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=True).strip(" ?!.,")
+    seen_fps = _seen_fps_from_frame(frame)
 
     is_gib, gib_kind = is_gibberish_or_sound(msg)
     if is_gib:
-        if gib_kind == "playful":
-            reply = (
-                "Haha, see kõlas rõõmsalt! 😊 Millega teid täna aidata saan — võime arvutada, uurida teadust, Playardi mänge või lahendada loogikamõistatusi?"
-                if is_et
-                else "Haha, nice sound! 😊 What should we explore next — math, science, logic puzzles, or Playard games?"
-            )
-        elif gib_kind == "fragment":
-            reply = (
-                f"See nägi välja nagu lühike näpuviga (*\"{msg}\"*). Kas mõtlesite mõnda arvutust (nt `2 + 2`) või küsimust?"
-                if is_et
-                else f"That looks like a quick typo (*\"{msg}\"*). Did you mean a calculation or question?"
-            )
-        else:
-            reply = (
-                f"Näib, et lipsas juhuslik tähtedekombinatsioon (*\"{msg}\"*). Öelge julgelt päris küsimus või teema, millega aidata!"
-                if is_et
-                else f"That looks like a quick keyboard slip (*\"{msg}\"*). Feel free to ask any real question!"
-            )
         return {
             "tool": "conversation_react",
             "summary": f"Handled playful/unclear input ({gib_kind})",
-            "thought": f"2. Tuvastasin mängulise või juhusliku sisendi ({gib_kind}) — vastan sõbralikult ja kutsun vestlust jätkama.",
-            "reply": reply,
+            "thought": f"2. Tuvastasin mängulise või juhusliku sisendi ({gib_kind}) — genereerin värske sõbraliku vastuse.",
+            "reply": generate_gibberish(msg, gib_kind, is_et, seen_fps),
         }
 
     # Catch banter / insults even if prefixed by greeting ("tere. lollpea", "lollpea", "tsau tobu")
@@ -172,8 +155,8 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
         return {
             "tool": "conversation_banter",
             "summary": "Handled playful insult/banter with wit",
-            "thought": "2. Tuvastasin tögamise või sõbraliku narrimise — valin värske vaimuka vastuse 20-variandilisest varamust.",
-            "reply": _pick_unseen(get_banter(has_hi, is_et), frame),
+            "thought": "2. Tuvastasin tögamise või sõbraliku narrimise — komponeerin värske vaimuka vastuse.",
+            "reply": generate_banter(has_hi, is_et, seen_fps),
         }
 
     # Greetings
@@ -183,44 +166,32 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
         return {
             "tool": "conversation_greeting",
             "summary": f"Polite greeting ({norm})",
-            "thought": "2. Kasutaja tervitab — valin värske tervituse 20-variandilisest varamust.",
-            "reply": _pick_unseen(get_greetings(who, is_et), frame),
+            "thought": "2. Kasutaja tervitab — genereerin unikaalse tervituse reaalajas kombinatoorikaga.",
+            "reply": generate_greeting(who, is_et, seen_fps),
         }
 
     if any(k in norm for k in ("kuidas läheb", "kuidas sul läheb", "how are you", "mis teed", "what are you doing")):
         return {
             "tool": "conversation_chat",
             "summary": "Status smalltalk",
-            "thought": "2. Kasutaja uurib, kuidas mul läheb — valin kordumatu sõbraliku vastuse.",
-            "reply": _pick_unseen(get_smalltalk(frame["msg_count"], MEMORY_LIMIT, is_et), frame),
+            "thought": "2. Kasutaja uurib, kuidas mul läheb — loon värske sõbraliku vastuse.",
+            "reply": generate_smalltalk(frame["msg_count"], MEMORY_LIMIT, is_et, seen_fps),
         }
 
     if norm in ("aitäh", "suur aitäh", "tänan", "thanks", "thank you"):
         return {
             "tool": "conversation_react",
             "summary": "Polite thanks response",
-            "thought": "2. Kasutaja tänab — valin värske tänuvastuse.",
-            "reply": _pick_unseen(get_thanks(is_et), frame),
+            "thought": "2. Kasutaja tänab — genereerin kordumatu tänuvastuse.",
+            "reply": generate_thanks(is_et, seen_fps),
         }
 
     if norm in ("head ööd", "nägemist", "tsau siis", "bye", "goodbye", "good night"):
-        variants = (
-            [
-                "👋 Head aega ja edukat päeva! ✨😊",
-                "🚀 Kohtumiseni järgmises vestluses! Olge tubli! 🙌✨",
-                "🌙 Kõike head ja vahvaid mõtteid! 👋💫",
-            ]
-            if is_et
-            else [
-                "👋 Goodbye! Have a great day! ✨😊",
-                "🚀 See you next time! Stay awesome! 🙌",
-            ]
-        )
         return {
             "tool": "conversation_react",
             "summary": "Farewell",
-            "thought": "2. Kasutaja jätab hüvasti.",
-            "reply": _pick_unseen(variants, frame),
+            "thought": "2. Kasutaja jätab hüvasti — genereerin värske soovi.",
+            "reply": generate_farewell(is_et, seen_fps),
         }
 
     if norm in ("ok", "okei", "selge", "arusaadav", "hästi", "hea küll", "nõus", "jah", "mhm", "jep", "jap", "fine", "okay", "sure", "got it"):
@@ -228,30 +199,16 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
         return {
             "tool": "conversation_react",
             "summary": f"Acknowledged: {norm}",
-            "thought": "2. Kasutaja kinnitas lühidalt — jätkan loomuliku variatsiooniga 20-st.",
-            "reply": _pick_unseen(get_acks(topic_hint, is_et), frame),
+            "thought": "2. Kasutaja kinnitas lühidalt — jätkan uue loomuliku sõnastusega.",
+            "reply": generate_ack(topic_hint, is_et, seen_fps),
         }
 
     if norm in ("lahe", "äge", "cool", "super", "tubli", "vau", "wow", "awesome", "nice", "good job", "smart", "tark"):
-        variants = (
-            [
-                "🥳 Aitäh! Püüan iga küsimusega veel nutikam ja täpsem olla! 🚀🔥",
-                "😎 Rõõm kuulda! ⚡ Pane mind kohe veel raskema pähkliga proovile! 🧠✨",
-                "🙌 Suur aitäh hea sõna eest! 😊 Küsige julgelt midagi uut! 🎯🔥",
-                "🌟 Aitäh tunnustuse eest! Jätkame sama võimsalt! 💪✨",
-                "😄 Kuule, mul läks protsessor selle peale kohe soojemaks! Aitäh! 🔥🙌",
-            ]
-            if is_et
-            else [
-                "🥳 Thank you! I appreciate that! 🚀✨",
-                "😎 Glad you liked it! ⚡ Hit me with a tougher challenge next! 🧠🔥",
-            ]
-        )
         return {
             "tool": "conversation_react",
             "summary": f"Positive feedback: {norm}",
-            "thought": "2. Kasutaja andis positiivset tagasisidet.",
-            "reply": _pick_unseen(variants, frame),
+            "thought": "2. Kasutaja andis positiivset tagasisidet — genereerin värske reaktsiooni.",
+            "reply": generate_compliment(is_et, seen_fps),
         }
 
     if any(
@@ -265,75 +222,27 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
         )
     ):
         is_plead_smart = any(k in norm for k in ("saa targaks", "sa targaks", "targemaks", "get smarter", "be smarter", "ole targem"))
-        if is_plead_smart:
-            reply = _pick_unseen(
-                [
-                    (
-                        "💪 Annan endast parima! Proovige mulle anda kohe üks päris ülesanne — näiteks:\n"
-                        "- 🌐 **Veeb ja ilm:** `otsi netist playardgames.com` või `mis ilm on Tallinnas?` 🌤️\n"
-                        "- 🧮 **Matemaatika ja loogika:** `lahenda x^2 - 5x + 6 = 0` või `2, 6, 12, 20, ?`\n"
-                        "- 🔬 **Teadus:** `miks taevas on sinine?` või `what do humans breathe?` ✨"
-                    ),
-                    (
-                        "🚀 Võtan väljakutse vastu! Proovi näiteks:\n"
-                        "- 💱 `100 USD eurodes` (reaalaja kurss)\n"
-                        "- 💰 `1000 eurot 5% intressiga 10 aastat`\n"
-                        "- 💻 `kirjuta pythonis binaarotsing` või `kas sa näed ajalugu?` 🔥"
-                    ),
-                ]
-                if is_et
-                else ["💪 Let's put me to the test! Try weather 🌤️, algebra, live currency, code, or science! 🔬"],
-                frame,
-            )
-        else:
-            reply = _pick_unseen(
-                [
-                    "🤝 Kahju, kui tekitasin pettumust! Püüan iga uuendusega täpsemalt aru saada — öelge mulle palun konkreetselt, millise küsimuse, arvutuse või veebilehega saan teid kohe aidata! 💡",
-                    "🙏 Vabandust, kui vastus ei tabanud märki! Anna mulle üks selge ülesanne (matemaatika, kood, ilm või faktiküsimus) ja parandan kohe muljet! 🚀",
-                ]
-                if is_et
-                else ["🤝 Sorry for the frustration! Tell me one specific question or calculation and I'll nail it! 💡"],
-                frame,
-            )
         return {
             "tool": "self_reflect",
             "summary": "Responded empathetically to user frustration/feedback",
-            "thought": "2. Tuvastasin kasutaja pettumuse või palve targem olla — vastan rahulikult, viisakalt ja konstruktiivselt.",
-            "reply": reply,
+            "thought": "2. Tuvastasin kasutaja pettumuse või palve targem olla — genereerin uue konstruktiivse vastuse.",
+            "reply": generate_plead_smart(is_plead_smart, is_et, seen_fps),
         }
 
     if any(k in norm for k in ("mul on igav", "igav on", "mida teha", "i am bored", "bored")):
-        variants = (
-            [
-                (
-                    "🎯 Teeme midagi põnevat! 🚀 Võite:\n"
-                    "- 🧮 Panna mu proovile võrrandi või jadaga (nt `lahenda 3x - 5 = 16` või `2, 6, 12, 20, ?`)\n"
-                    "- 🌤️ Küsida ilma või veebiinfot (`mis ilm on Tallinnas?`, `otsi netist playardgames.com`)\n"
-                    "- 🎮 Küsida teadust (`miks taevas on sinine?`) või mängida **Playard Gamesi** (*Last Metro*, *Creator Studio*) 🔥"
-                ),
-                (
-                    "🔥 Igavus kadugu kohe! Valid ühe neist? 👇\n"
-                    "- ✍️ `kirjuta luuletus kosmosest`\n"
-                    "- 💰 `1000 eurot 5% intressiga 10 aastat`\n"
-                    "- 🤔 Mõistatus: `Mari on pikem kui Kati. Kati on pikem kui Jüri. Kes on kõige pikem?` 🧠✨"
-                ),
-            ]
-            if is_et
-            else ["🎯 Let's do something fun! 🚀 Try an equation, live weather 🌤️, a poem, or **Playard Games**! 🎮"]
-        )
         return {
             "tool": "creative_suggest",
             "summary": "Suggested smart activities",
-            "thought": "2. Kasutajal on igav — pakun välja nutikaid tegevusi ja mõistatusi.",
-            "reply": _pick_unseen(variants, frame),
+            "thought": "2. Kasutajal on igav — komponeerin värske valiku tegevusi ja mõistatusi.",
+            "reply": generate_bored_suggestion(is_et, seen_fps),
         }
 
     if any(k in norm for k in ("räägi nali", "räägi üks nali", "ütle nali", "tell me a joke", "tell a joke")):
         return {
             "tool": "creative_joke",
-            "summary": "Told a short joke",
-            "thought": "2. Valin 20-naljalisest varamust sellise nalja, mida ma pole selles vestluses veel rääkinud.",
-            "reply": _pick_unseen(get_jokes(is_et), frame),
+            "summary": "Told a fresh joke",
+            "thought": "2. Valin ja esitan värske nalja uues serveeringus.",
+            "reply": generate_joke(is_et, seen_fps),
         }
     return None
 

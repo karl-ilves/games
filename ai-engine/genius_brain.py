@@ -114,8 +114,8 @@ CAUSAL_KNOWLEDGE_CARDS: List[Tuple[Tuple[str, ...], str, str, str]] = [
         "AI olemus vs andmebaas",
         "**Ei, ma ei ole staatiline andmebaas ega väline ChatGPT!**\n"
         "- Olen **Playard Game AI 1.1**, mis jookseb otse meie enda `s.2` Raspberry Pi serveril.\n"
-        "- Kombineerin sümboolse matemaatika- ja rahandusmootori, loogilise järeldamise, 40-sõnumilise töömälu, reaalaja ilma/valuuta/veebiallikad ja iseõppiva Causal Transformeri.",
-        "**No — I am not a static database or external API!** I am Playard Game AI 1.1 running locally on server `s.2`, combining symbolic reasoning, 40-message memory, live web/weather/FX research, and a custom Transformer.",
+        "- Kombineerin sümboolse matemaatika- ja rahandusmootori, loogilise järeldamise, 60-sõnumilise töömälu, reaalaja ilma/valuuta/veebiallikad ja iseõppiva Causal Transformeri.",
+        "**No — I am not a static database or external API!** I am Playard Game AI 1.1 running locally on server `s.2`, combining symbolic reasoning, 60-message memory, live web/weather/FX research, and a custom Transformer.",
     ),
     (
         ("öö on pime", "dark sky", "olbers"),

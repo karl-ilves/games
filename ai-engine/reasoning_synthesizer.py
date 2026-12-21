@@ -348,39 +348,31 @@ def _clean_poem_topic_et(raw_topic: str) -> str:
 
 
 def try_creative_writer(msg: str, is_et: bool, memory: Optional[List[Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
+    from variation_bank import fingerprint_text, generate_game_idea, generate_poem
+
     norm = normalize_text(msg, repair_typos=True).strip(" ?!.")
     low = norm.lower()
+    seen_fps = {fingerprint_text(m.get("text") or "") for m in (memory or []) if m.get("role") == "AI"}
 
     m_poem = re.match(r"^(?:kirjuta|tee|loo)\s+(?:üks\s+|lühike\s+)?luuletus(?:\s+(?:teemal|kohta))?\s*(.*)$|^write a (?:short )?poem(?: about)?\s*(.*)$", low)
     if m_poem:
-        from variation_bank import get_poems
         raw_topic = (m_poem.group(1) or m_poem.group(2) or ("tähed" if is_et else "stars")).strip() or ("tähed" if is_et else "stars")
         topic = _clean_poem_topic_et(raw_topic) if is_et else raw_topic
-        poems = get_poems(topic, is_et)
-        seen_ai = {((m.get("text") or "").strip()) for m in (memory or []) if m.get("role") == "AI"}
-        reply = next((p for p in poems if not any(p.splitlines()[1] in prev for prev in seen_ai)), poems[len(seen_ai) % len(poems)])
+        reply = generate_poem(topic, is_et, seen_fps)
         return {
             "tool": "creative_poem",
             "topic": topic,
-            "summary": f"Composed poem on '{topic[:24]}'",
-            "thought": f"2. Loon riimitud luuletuse teemal `{topic}`.",
+            "summary": f"Composed fresh poem on '{topic[:24]}'",
+            "thought": f"2. Komponeerin täiesti uue riimitud luuletuse teemal `{topic}`.",
             "reply": reply,
         }
 
     if any(k in low for k in ("mängu idee", "mõtle välja mäng", "new game idea", "game idea")):
-        reply = (
-            "**Playard 3D mänguidee — \"Gravity Shift Lab\":**\n"
-            "- **Mängumehaanika:** Mängija saab igas toas vahetada gravitatsiooni suunda (põrand, seinad, lagi), et vältida tõusvat laavat ja koguda münte.\n"
-            "- **Creator Studio ehitus:** Lisa `Start Platform`, `Jump Pad`, liikuvad laserid, ja skript, mis pöörab kaamera ning gravitatsiooni nupu vajutusel!\n"
-            "- **Võit:** Jõua enne aja lõppu `Finish Gate`-ini!"
-            if is_et
-            else "**Playard 3D Game Concept — \"Gravity Shift Lab\":**\n- Flip gravity between floor, walls, and ceiling to outrun rising lava and reach the goal gate!"
-        )
         return {
             "tool": "creative_brainstorm",
             "topic": "Game Idea",
-            "summary": "Generated 3D game concept",
-            "thought": "2. Kombineerin 3D mehaanika ja Playard Creator Studio võimalused uueks mänguideeks.",
-            "reply": reply,
+            "summary": "Generated fresh 3D game concept",
+            "thought": "2. Kombineerin 3D mehaanika ja Playard Creator Studio elemendid uueks mänguideeks.",
+            "reply": generate_game_idea(is_et, seen_fps),
         }
     return None

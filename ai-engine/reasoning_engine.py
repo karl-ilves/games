@@ -16,14 +16,14 @@ from logic_and_memory import (
     try_memory_and_facts,
     try_reactions_and_greetings,
 )
-from variation_bank import pick_20x_repeat_variation
+from variation_bank import compose_dynamic_reply, fingerprint_text
 
 
 def normalize_casual_estonian(text: str) -> str:
     return normalize_text(text, repair_typos=True)
 
 
-_EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+_EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\u2300-\u23FF]")
 
 TOOL_EMOTES: Dict[str, Tuple[str, str]] = {
     "conversation_greeting": ("👋", "😊"),
@@ -113,11 +113,6 @@ def _enrich_reply_emotes(reply: str, tool: str, msg: str) -> str:
     return head_s
 
 
-def _text_fingerprint(text: str) -> str:
-    clean = _EMOJI_RE.sub("", text or "").lower()
-    return re.sub(r"\s+", " ", clean).strip()
-
-
 def _diversify_repeated_reply(
     reply: str,
     tool: str,
@@ -126,26 +121,27 @@ def _diversify_repeated_reply(
     memory: Optional[List[Dict[str, Any]]],
     is_et: bool,
 ) -> str:
-    if not memory:
-        return reply
-
+    mem = memory or []
     norm_msg = normalize_text(msg, repair_typos=True).lower().strip(" ?!.")
     same_q_count = sum(
         1
-        for m in memory
+        for m in mem
         if m.get("role") == "User"
         and normalize_text(m.get("text", ""), repair_typos=True).lower().strip(" ?!.") == norm_msg
     )
-    prev_ai_texts = [(m.get("text") or "").strip() for m in memory if m.get("role") == "AI"]
-    prev_fps = {_text_fingerprint(t) for t in prev_ai_texts}
+    prev_ai_texts = [(m.get("text") or "").strip() for m in mem if m.get("role") == "AI"]
+    prev_fps = {fingerprint_text(t) for t in prev_ai_texts}
 
-    native_varied = ("creative_joke", "creative_poem", "conversation_greeting", "conversation_chat", "conversation_react", "self_reflect", "creative_suggest")
-    is_fresh_text = _text_fingerprint(reply) not in prev_fps
-    if is_fresh_text and (same_q_count == 0 or tool in native_varied):
+    native_generative = (
+        "creative_joke", "creative_poem", "creative_brainstorm", "creative_suggest",
+        "conversation_greeting", "conversation_chat", "conversation_react", "conversation_banter",
+        "self_reflect", "reasoning_clarify",
+    )
+    if tool in native_generative and fingerprint_text(reply) not in prev_fps:
         return reply
 
-    nth = max(2, same_q_count + 1)
-    return pick_20x_repeat_variation(reply, tool, msg, candidate, nth, prev_fps, _text_fingerprint, is_et)
+    nth = max(1, same_q_count + 1)
+    return compose_dynamic_reply(reply, tool, msg, candidate, nth, prev_fps, fingerprint_text, is_et)
 
 
 def critic_verify_reply(
@@ -166,8 +162,8 @@ def critic_verify_reply(
     reply = re.sub(r"\bplayard\b", "Playard", reply, flags=re.IGNORECASE)
     if reply and reply[0].islower():
         reply = reply[0].upper() + reply[1:]
-    reply = _enrich_reply_emotes(reply, tool, msg)
     reply = _diversify_repeated_reply(reply, tool, msg, candidate, memory, is_et)
+    reply = _enrich_reply_emotes(reply, tool, msg)
 
     if tool in (
         "math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert",
