@@ -577,6 +577,77 @@ def generate_bored_suggestion(is_et: bool, seen_fps: Optional[Set[str]] = None, 
     )
 
 
+def generate_topic_plan_suggestion(subtopic: str, is_et: bool, seen_fps: Optional[Set[str]] = None) -> str:
+    """Contextual activity menu when user asks what we can do online, in code, in Playard, etc."""
+    if subtopic == "web":
+        if is_et:
+            intros = [
+                "🌐 Netis saame koos teha mitut kasulikku asja reaalajas — näiteks:",
+                "🚀 Lähme netti! Siin on variandid, mida kohe katsetada saame:",
+                "🔎 Reaalajas veebivõimalused on valmis — vali üks ja teeme ära:",
+            ]
+            items = [
+                "🔍 **Veebiotsing:** kirjuta näiteks `otsi netist <teema>` või `uudised Eestist`",
+                "🌍 **Veebilehe lugemine & kokkuvõte:** ütle domeen, nt `ava playardgames.com` või `err.ee`",
+                "📚 **Wikipedia faktid:** küsi ükskõik mida (nt `mis on must auk?` või `kes on Alan Turing?`)",
+                "🌤️ **Reaalajas ilm & valuuta:** küsi `mis ilm on Tallinnas?` või `100 EUR dollarites`",
+            ]
+            return pick_fresh_generated(
+                lambda: f"{_RNG.choice(intros)}\n- " + "\n- ".join(_RNG.sample(items, 3)),
+                seen_fps,
+            )
+        return pick_fresh_generated(
+            lambda: (
+                f"{_RNG.choice(['🌐 Online we can do several live things right now:', '🚀 Ready to browse! Pick any option:'])}\n- "
+                + "\n- ".join([
+                    "🔍 **Live search:** `search web <topic>` or `news`",
+                    "🌍 **Read any website:** type a domain like `playardgames.com`",
+                    "📚 **Wikipedia & Weather/FX:** `weather in Tallinn` or `what is quantum computing?`",
+                ])
+            ),
+            seen_fps,
+        )
+
+    if subtopic == "code":
+        if is_et:
+            return pick_fresh_generated(
+                lambda: (
+                    f"{_RNG.choice(['💻 Koodiga saame kohe midagi valmis ehitada! Vali siit:', '🚀 Programmeerime! Näiteks:'])}\n- "
+                    + "\n- ".join(_RNG.sample([
+                        "🐍 **Pythoni tööriist:** `kirjuta pythonis parooligeneraator` või `binaarotsing`",
+                        "⚡ **JavaScript / mänguloogika:** küsi `js taimer` või `ts mängija liikumine`",
+                        "🧠 **Koodi selgitus:** küsi `seleta rekursioon` või `kuidas loop töötab`",
+                        "🎮 **Playard Studio:** `tee creator studio parkour kaart`",
+                    ], 3))
+                ),
+                seen_fps,
+            )
+        return pick_fresh_generated(
+            lambda: "💻 We can write working **Python**, **JavaScript**, or **TypeScript** code — try `write binary search in python` or `explain recursion`!",
+            seen_fps,
+        )
+
+    if subtopic == "playard":
+        if is_et:
+            return pick_fresh_generated(
+                lambda: (
+                    f"{_RNG.choice(['🎮 Playardis on valikuid küllaga! Proovime:', '🔥 Playard Game World ootab! Näiteks:'])}\n- "
+                    + "\n- ".join(_RNG.sample([
+                        "🛠️ **Creator Studio idee:** küsi `mängu idee` või `tee creator studio parkour kaart`",
+                        "🌋 **Mängude abi:** küsi `mis on Floor is Lava`, `Metro` või `Gun Game` kohta",
+                        "🪙 **Mündid & reeglid:** küsi `kuidas Playard töötab`",
+                    ], 3))
+                ),
+                seen_fps,
+            )
+        return pick_fresh_generated(
+            lambda: "🎮 In Playard we can brainstorm a **Creator Studio** map (`game idea`) or explore **Floor is Lava**, **Metro**, and **Gun Game**!",
+            seen_fps,
+        )
+
+    return generate_bored_suggestion(is_et, seen_fps, is_plan=True)
+
+
 def generate_plead_smart(is_plead_smart: bool, is_et: bool, seen_fps: Optional[Set[str]] = None) -> str:
     if is_et:
         if is_plead_smart:

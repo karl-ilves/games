@@ -24,6 +24,7 @@ from variation_bank import (
     generate_plead_smart,
     generate_smalltalk,
     generate_thanks,
+    generate_topic_plan_suggestion,
 )
 
 
@@ -291,13 +292,40 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
         "what should we do", "what shall we do", "what are we doing", "what can we do", "what do we do",
     )
     is_bored_q = clean_smalltalk in ("igav", "bored") or any(k in norm for k in ("mul on igav", "igav on", "on igav", "igavaks kisub", "i am bored", "bored"))
-    is_plan_q = clean_smalltalk in plan_phrases or any(k in norm for k in plan_phrases)
+    is_plan_q = (
+        clean_smalltalk in plan_phrases
+        or any(k in norm for k in plan_phrases)
+        or (
+            not re.search(r"[\d+\-*/=^]", norm)
+            and (
+                bool(re.search(r"\b(?:mida|mis)\s+(?:me\s+|siis\s+|nüüd\s+)?(?:[\wõäöü]+\s+){0,3}(?:teeme|teha\s+(?:saame|saab|võiks\w*|tasub|oskame))\b", norm))
+                or bool(re.search(r"\bwhat\s+(?:can|should|shall|could|are)\s+we\s+do\b", norm))
+                or norm in ("teeme midagi", "lähme netti", "otsime netist midagi", "mida netis teha", "mida internetis teha")
+            )
+        )
+    )
     if is_bored_q or is_plan_q:
+        m_hi = re.match(r"^(tere(?:\s+hommikust|\s+päevast|\s+õhtust)?|tsau(?:ki)?|hei+|tervist|jou+|hi|hello|hey)\b[.,!?\s]+(.+)$", norm)
+        greet_prefix = ""
+        if m_hi:
+            g_w = m_hi.group(1).strip()
+            greet_prefix = f"👋 {g_w[:1].upper() + g_w[1:].lower()}! "
+        subtopic = "general"
+        if re.search(r"\b(?:net|neti|netis|netti|internet\w*|veeb\w*|web|online)\b", norm):
+            subtopic = "web"
+        elif re.search(r"\b(?:kood\w*|python\w*|javascript|typescript|code)\b", norm):
+            subtopic = "code"
+        elif re.search(r"\b(?:playard\w*|studio|mäng\w*|game\w*)\b", norm):
+            subtopic = "playard"
+        if subtopic != "general" and not is_bored_q:
+            reply_txt = generate_topic_plan_suggestion(subtopic, is_et, seen_fps)
+        else:
+            reply_txt = generate_bored_suggestion(is_et, seen_fps, is_plan=(is_plan_q and not is_bored_q))
         return {
             "tool": "creative_suggest",
-            "summary": "Suggested smart activities",
-            "thought": "2. Kasutaja küsib tegevusplaani või ideid — pakun välja värske valiku võimalusi.",
-            "reply": generate_bored_suggestion(is_et, seen_fps, is_plan=(is_plan_q and not is_bored_q)),
+            "summary": f"Suggested {subtopic} activities" if subtopic != "general" else "Suggested smart activities",
+            "thought": f"2. Kasutaja küsib tegevusplaani ({subtopic}) — pakun välja värske ja konkreetse valiku võimalusi.",
+            "reply": f"{greet_prefix}{reply_txt}" if greet_prefix else reply_txt,
         }
 
     if re.search(r"\b(?:nali|nalja|naljakas|naljakat|huumor\w*|joke\w*|funny)\b", norm) and not any(x in norm for x in ("ei ole nali", "pole nali", "not funny")):

@@ -63,5 +63,11 @@
   1. **Servers (`s.1` `192.168.1.10` and `s.2` `192.168.1.9`)**: Create/configure user `Playardgameteam` and change the server SSH passwords to new strong passwords.
   2. **Playard Owner**: Change the `Playard owner` password in the codebase, run `npm run build`, commit & push, and deploy `dist/` to `192.168.1.9:/var/www/prod/dist/`.
 
+## 9. Playard AI Live Chat Debugging Rule
+- Whenever the user writes *"vaata mida ma kirjutasin"*, *"vaata jälle"*, or *"tee korda"* regarding Playard Game AI:
+  1. Immediately inspect `/opt/playard-ai/data/memory.json` (and `journalctl -u playard-ai -n 25`) on **`s.2`** (`192.168.1.9`) to see exact live turns.
+  2. Identify every misunderstood message, normalization/typo corruption, or wrong tool routing.
+  3. Fix the root cause cleanly in `ai-engine/`, test multi-turn conversations locally, redeploy `/opt/playard-ai` to `s.2`, restart `playard-ai.service`, verify live on `s.2`, and push to GitHub.
+
 
 

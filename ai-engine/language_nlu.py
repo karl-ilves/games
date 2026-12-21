@@ -38,6 +38,8 @@ ET_HINTS = {
     "toimub", "teoksil", "plaanis", "suva", "isegi", "aimugi", "tšillin", "tsillin",
     "igav", "selge", "lahe", "äge", "tubli", "okei", "nõus", "mhm", "jep", "noh", "värk",
     "tšau", "tsau", "teeme", "teha", "plaan", "plaani",
+    "neti", "netis", "nett", "netti", "interneti", "internetis", "veebis", "veebist",
+    "koodi", "koodis", "mängus", "mängust", "arvutis", "sellega", "selles", "sellest",
 }
 
 EN_HINTS = {
@@ -283,6 +285,8 @@ def fuzzy_repair_word(word: str) -> str:
         if abs(len(cand) - len(w)) > max_d:
             continue
         if len(w) == len(cand) + 1 and w.startswith(cand) and w[-1] in "dbslt":
+            continue
+        if len(cand) == len(w) + 1 and cand.startswith(w) and cand[-1] in "dbsltnk":
             continue
         if cand[0] != w[0] and fold_estonian(cand[0]) != w_fold[0] and len(w) <= 5:
             continue
