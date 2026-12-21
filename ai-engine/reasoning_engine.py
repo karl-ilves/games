@@ -22,6 +22,96 @@ def normalize_casual_estonian(text: str) -> str:
     return normalize_text(text, repair_typos=True)
 
 
+_EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+
+TOOL_EMOTES: Dict[str, Tuple[str, str]] = {
+    "conversation_greeting": ("👋", "😊"),
+    "conversation_chat": ("😊", "✨"),
+    "conversation_banter": ("😄", "🔥"),
+    "conversation_react": ("👍", "✨"),
+    "creative_joke": ("😂", "🎭"),
+    "creative_poem": ("✍️", "✨"),
+    "creative_brainstorm": ("🎮", "💡"),
+    "creative_suggest": ("🎯", "🚀"),
+    "math_calc": ("🧮", "✅"),
+    "math_algebra": ("📐", "✅"),
+    "math_sequence": ("🔢", "💡"),
+    "math_geometry": ("📏", "📐"),
+    "math_stats": ("📊", "✅"),
+    "math_calendar": ("📅", "✨"),
+    "unit_convert": ("⚖️", "✅"),
+    "word_problem": ("🧩", "✅"),
+    "context_calc": ("💼", "💰"),
+    "live_currency": ("💱", "💶"),
+    "applied_finance": ("💰", "📈"),
+    "applied_physics": ("⚡", "🚗"),
+    "applied_health": ("💪", "❤️"),
+    "applied_math": ("🎲", "✨"),
+    "decision_matrix": ("⚖️", "💡"),
+    "science_reasoning": ("🔬", "🌌"),
+    "wiki_search": ("🌍", "📖"),
+    "analytical_research": ("🔎", "📊"),
+    "strategic_plan": ("📝", "🚀"),
+    "web_search": ("🌐", "📰"),
+    "web_fetch": ("🌐", "📄"),
+    "wiktionary_def": ("📚", "✨"),
+    "live_weather": ("🌤️", "✨"),
+    "time_now": ("🕒", "✨"),
+    "code_helper": ("💻", "🚀"),
+    "code_explain": ("👨‍💻", "💡"),
+    "playard_info": ("🎮", "🔥"),
+    "playard_creator_blueprint": ("🛠️", "🎮"),
+    "memory_reflect": ("🧠", "📜"),
+    "memory_update": ("🧠", "✅"),
+    "identity_deduce": ("🕵️", "✨"),
+    "logic_verify": ("🔍", "✅"),
+    "logic_deduce": ("🧠", "🎯"),
+    "logic_syllogism": ("🔗", "✅"),
+    "logic_riddle": ("🤔", "💡"),
+    "logic_compare": ("⚖️", "✅"),
+    "logic_compare_concepts": ("⚖️", "🔍"),
+    "logic_number": ("🔢", "✨"),
+    "self_introspect": ("🤖", "✨"),
+    "system_status": ("🖥️", "⚡"),
+    "self_reflect": ("🤝", "💪"),
+    "self_correct": ("🙏", "✅"),
+    "neural_transformer": ("🤖", "💬"),
+    "reasoning_clarify": ("🤔", "💡"),
+}
+
+
+def _enrich_reply_emotes(reply: str, tool: str, msg: str) -> str:
+    if not reply:
+        return reply
+    lead, tail = TOOL_EMOTES.get(tool, ("💡", "✨"))
+    low_m = msg.lower()
+    if any(k in low_m for k in ("kosmos", "täht", "planeet", "kuu", "must auk", "universum")):
+        tail = "🌌"
+    elif any(k in low_m for k in ("jõul", "christmas")):
+        tail = "🎄"
+    elif any(k in low_m for k in ("playard", "mäng")):
+        lead = "🎮" if tool in ("playard_info", "creative_brainstorm") else lead
+
+    head, sep, code_tail = reply.partition("```")
+    head_s = head.rstrip()
+    if head_s and not _EMOJI_RE.match(head_s.lstrip()):
+        if lead not in head_s[:16]:
+            head_s = f"{lead} {head_s}"
+    emoji_count = len(_EMOJI_RE.findall(head_s))
+    if emoji_count < 2 and head_s and tail not in head_s[-6:]:
+        if sep:
+            if head_s.endswith(":"):
+                head_s = f"{head_s[:-1]} {tail}:"
+            else:
+                head_s = f"{head_s} {tail}"
+        else:
+            head_s = f"{head_s} {tail}"
+
+    if sep:
+        return f"{head_s}\n```{code_tail}"
+    return head_s
+
+
 def critic_verify_reply(
     msg: str,
     candidate: Dict[str, Any],
@@ -39,6 +129,7 @@ def critic_verify_reply(
     reply = re.sub(r"\bplayard\b", "Playard", reply, flags=re.IGNORECASE)
     if reply and reply[0].islower():
         reply = reply[0].upper() + reply[1:]
+    reply = _enrich_reply_emotes(reply, tool, msg)
 
     if tool in (
         "math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert",

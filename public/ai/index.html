@@ -579,7 +579,7 @@
       }
     } catch {}
     if (chat.children.length === 0) {
-      addMessage('ai', 'Tere! Kuidas saan teid täna aidata?');
+      addMessage('ai', '👋 Tere! Kuidas saan teid täna aidata? 😊✨');
     }
   }
 
@@ -642,7 +642,7 @@
       await fetch('/ai-api/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     } catch {}
     chat.replaceChildren();
-    addMessage('ai', 'Tere! Kuidas saan teid täna aidata?');
+    addMessage('ai', '👋 Tere! Kuidas saan teid täna aidata? 😊✨');
     refreshStatus();
     inp.focus();
   });

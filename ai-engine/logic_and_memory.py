@@ -166,9 +166,9 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
         name = frame.get("user_name")
         who = f", {name}" if name else ""
         if is_et:
-            reply = f"Tere{who}! Kuidas saan teid täna aidata?"
+            reply = f"👋 Tere{who}! Kuidas saan teid täna aidata? 😊✨"
         else:
-            reply = f"Hello{who}! How can I help you today?"
+            reply = f"👋 Hello{who}! How can I help you today? 😊✨"
         return {
             "tool": "conversation_greeting",
             "summary": f"Polite greeting ({norm})",
@@ -182,9 +182,9 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "summary": "Status smalltalk",
             "thought": "2. Kasutaja uurib, kuidas mul läheb — vastan sõbralikult ja lühidalt.",
             "reply": (
-                f"Tänan küsimast, mul läheb suurepäraselt! Mäletan praegu **{frame['msg_count']}/{MEMORY_LIMIT} sõnumit** ja olen valmis mõtlema ning arvutama. Kuidas teil läheb?"
+                f"😊 Tänan küsimast, mul läheb suurepäraselt! 🚀 Mäletan praegu **{frame['msg_count']}/{MEMORY_LIMIT} sõnumit** ja olen valmis mõtlema ning arvutama. Kuidas teil läheb? ✨"
                 if is_et
-                else f"I'm doing great, thank you! I have **{frame['msg_count']}/{MEMORY_LIMIT} messages** in working memory and I'm ready to help. How are you doing?"
+                else f"😊 I'm doing great, thank you! 🚀 I have **{frame['msg_count']}/{MEMORY_LIMIT} messages** in working memory and I'm ready to help. How are you doing? ✨"
             ),
         }
 
@@ -193,7 +193,7 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "tool": "conversation_react",
             "summary": f"Polite thanks response",
             "thought": "2. Kasutaja tänab — vastan viisakalt.",
-            "reply": "Palun! Kui teil tekib veel küsimusi, küsige alati julgelt." if is_et else "You're very welcome! Ask anytime if you need more help.",
+            "reply": "🙌 Palun! Kui teil tekib veel küsimusi, küsige alati julgelt! 😊✨" if is_et else "🙌 You're very welcome! Ask anytime if you need more help! 😊✨",
         }
 
     if norm in ("head ööd", "nägemist", "tsau siis", "bye", "goodbye", "good night"):
@@ -201,7 +201,7 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "tool": "conversation_react",
             "summary": "Farewell",
             "thought": "2. Kasutaja jätab hüvasti.",
-            "reply": "Head aega ja edukat päeva!" if is_et else "Goodbye! Have a great day!",
+            "reply": "👋 Head aega ja edukat päeva! ✨😊" if is_et else "👋 Goodbye! Have a great day! ✨😊",
         }
 
     if norm in ("ok", "okei", "selge", "arusaadav", "hästi", "hea küll", "nõus", "jah", "mhm", "jep", "jap", "fine", "okay", "sure", "got it"):
@@ -211,9 +211,9 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "summary": f"Acknowledged: {norm}",
             "thought": "2. Kasutaja kinnitas lühidalt — jätkan vestlust loomulikult.",
             "reply": (
-                f"Selge{topic_hint}! Küsige julgelt, kui soovite teemat edasi uurida või midagi uut proovida."
+                f"👍 Selge{topic_hint}! Küsige julgelt, kui soovite teemat edasi uurida või midagi uut proovida! 💡✨"
                 if is_et
-                else "Got it! Feel free to ask a follow-up or explore a new topic."
+                else "👍 Got it! Feel free to ask a follow-up or explore a new topic! 💡✨"
             ),
         }
 
@@ -222,7 +222,7 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "tool": "conversation_react",
             "summary": f"Positive feedback: {norm}",
             "thought": "2. Kasutaja andis positiivset tagasisidet.",
-            "reply": "Aitäh! Püüan iga küsimusega veel nutikam ja täpsem olla." if is_et else "Thank you! I appreciate that.",
+            "reply": "🥳 Aitäh! Püüan iga küsimusega veel nutikam ja täpsem olla! 🚀🔥" if is_et else "🥳 Thank you! I appreciate that! 🚀✨",
         }
 
     if any(
@@ -238,19 +238,19 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
         is_plead_smart = any(k in norm for k in ("saa targaks", "sa targaks", "targemaks", "get smarter", "be smarter", "ole targem"))
         if is_plead_smart:
             reply = (
-                "Annan endast parima! Proovige mulle anda kohe üks päris ülesanne — näiteks:\n"
-                "- **Veeb ja ilm:** `otsi netist playardgames.com` või `mis ilm on Tallinnas?`\n"
-                "- **Matemaatika ja loogika:** `lahenda x^2 - 5x + 6 = 0` või `2, 6, 12, 20, ?`\n"
-                "- **Teadus:** `miks taevas on sinine?` või `what do humans breathe?`"
+                "💪 Annan endast parima! Proovige mulle anda kohe üks päris ülesanne — näiteks:\n"
+                "- 🌐 **Veeb ja ilm:** `otsi netist playardgames.com` või `mis ilm on Tallinnas?` 🌤️\n"
+                "- 🧮 **Matemaatika ja loogika:** `lahenda x^2 - 5x + 6 = 0` või `2, 6, 12, 20, ?`\n"
+                "- 🔬 **Teadus:** `miks taevas on sinine?` või `what do humans breathe?` ✨"
                 if is_et
-                else "Let's put me to the test! Try asking about a website (`playardgames.com`), weather, algebra (`x^2 - 5x + 6 = 0`), a sequence, or science!"
+                else "💪 Let's put me to the test! Try asking about a website (`playardgames.com`), weather 🌤️, algebra (`x^2 - 5x + 6 = 0`), a sequence, or science! 🔬"
             )
         else:
             reply = (
-                "Kahju, kui tekitasin pettumust! Püüan iga uuendusega täpsemalt aru saada — "
-                "öelge mulle palun konkreetselt, millise küsimuse, arvutuse või veebilehega saan teid kohe aidata."
+                "🤝 Kahju, kui tekitasin pettumust! Püüan iga uuendusega täpsemalt aru saada — "
+                "öelge mulle palun konkreetselt, millise küsimuse, arvutuse või veebilehega saan teid kohe aidata! 💡"
                 if is_et
-                else "Sorry for the frustration! Tell me what specific question, calculation, or lookup you'd like me to tackle and I'll do my best."
+                else "🤝 Sorry for the frustration! Tell me what specific question, calculation, or lookup you'd like me to tackle and I'll do my best! 💡"
             )
         return {
             "tool": "self_reflect",
@@ -265,12 +265,12 @@ def try_reactions_and_greetings(msg: str, frame: Dict[str, Any], is_et: bool) ->
             "summary": "Suggested smart activities",
             "thought": "2. Kasutajal on igav — pakun välja nutikaid tegevusi ja mõistatusi.",
             "reply": (
-                "Teeme midagi põnevat! Võite:\n"
-                "- Panna mu proovile võrrandi või jadaga (nt `lahenda 3x - 5 = 16` või `2, 6, 12, 20, ?`)\n"
-                "- Küsida ilma või veebiinfot (`mis ilm on Tallinnas?`, `otsi netist playardgames.com`)\n"
-                "- Küsida teadust (`miks taevas on sinine?`) või mängida **Playard Gamesi** (*Last Metro*, *Creator Studio*)"
+                "🎯 Teeme midagi põnevat! 🚀 Võite:\n"
+                "- 🧮 Panna mu proovile võrrandi või jadaga (nt `lahenda 3x - 5 = 16` või `2, 6, 12, 20, ?`)\n"
+                "- 🌤️ Küsida ilma või veebiinfot (`mis ilm on Tallinnas?`, `otsi netist playardgames.com`)\n"
+                "- 🎮 Küsida teadust (`miks taevas on sinine?`) või mängida **Playard Gamesi** (*Last Metro*, *Creator Studio*) 🔥"
                 if is_et
-                else "Let's do something fun! You can test me with an equation (`solve 3x - 5 = 16`), live weather, web search, a sequence (`2, 6, 12, 20`), or **Playard Games**!"
+                else "🎯 Let's do something fun! 🚀 You can test me with an equation (`solve 3x - 5 = 16`), live weather 🌤️, web search, or **Playard Games**! 🎮"
             ),
         }
 
