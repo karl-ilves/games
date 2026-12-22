@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="et">
+<html lang="en">
 <head>
-    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, notranslate, noimageindex">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="robots" content="index, follow">
     <title>🧱 Tetris - Playard Games</title>
+    <meta name="description" content="Play classic neon Tetris on Playard Games! Stack falling blocks, clear lines, hold pieces, and chase high scores right in your browser.">
+    <link rel="canonical" href="https://www.playardgames.com/games/tetris/index.html">
+    <link rel="icon" type="image/png" href="../../assets/playard_logo.png">
     <link rel="icon" type="image/svg+xml" href="../../assets/playard_logo.svg">
     <style>
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -102,23 +105,23 @@
     <div class="topbar">
         <div class="topbar-title">🧱 TETRIS</div>
         <div class="topbar-actions">
-            <button id="btn-pause" class="icon-btn" title="Paus">⏸️</button>
-            <button id="btn-mute" class="icon-btn" title="Heli">🔊</button>
+            <button id="btn-pause" class="icon-btn" title="Pause">⏸️</button>
+            <button id="btn-mute" class="icon-btn" title="Sound">🔊</button>
         </div>
     </div>
 
     <div class="game-wrap">
         <div class="side-col">
             <div class="panel">
-                <div class="panel-label">HOIA (C)</div>
+                <div class="panel-label">HOLD (C)</div>
                 <canvas id="hold-canvas" width="76" height="64"></canvas>
             </div>
             <div class="panel">
-                <div class="panel-label">SKOOR</div>
+                <div class="panel-label">SCORE</div>
                 <div id="hud-score" class="panel-val">0</div>
             </div>
             <div class="panel">
-                <div class="panel-label">REKORD</div>
+                <div class="panel-label">BEST</div>
                 <div id="hud-high" class="panel-val">0</div>
             </div>
         </div>
@@ -127,23 +130,23 @@
             <canvas id="tetris-board"></canvas>
             <div id="game-overlay">
                 <div id="overlay-title">TETRIS</div>
-                <div id="overlay-sub">Klassikaline neoon-Tetris Playardis</div>
-                <button id="btn-start">ALUSTA MÄNGU</button>
+                <div id="overlay-sub">Classic Neon Tetris on Playard</div>
+                <button id="btn-start">START GAME</button>
             </div>
         </div>
 
         <div class="side-col">
             <div class="panel">
-                <div class="panel-label">JÄRGMINE</div>
+                <div class="panel-label">NEXT</div>
                 <canvas id="next-canvas-1" width="76" height="64"></canvas>
                 <canvas id="next-canvas-2" width="76" height="56"></canvas>
             </div>
             <div class="panel">
-                <div class="panel-label">READ</div>
+                <div class="panel-label">LINES</div>
                 <div id="hud-lines" class="panel-val">0</div>
             </div>
             <div class="panel">
-                <div class="panel-label">TASE</div>
+                <div class="panel-label">LEVEL</div>
                 <div id="hud-level" class="panel-val">1</div>
             </div>
         </div>
