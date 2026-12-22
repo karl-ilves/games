@@ -69,5 +69,5 @@
   2. Identify every misunderstood message, normalization/typo corruption, or wrong tool routing.
   3. Fix the root cause cleanly in `ai-engine/`, test multi-turn conversations locally, redeploy `/opt/playard-ai` to `s.2`, restart `playard-ai.service`, verify live on `s.2`, and push to GitHub.
 
-
-
+## 10. Pending Home-Network Deploy Queue (Execute When Back on Home LAN)
+- Whenever the user is back on the home network (`s.1` `192.168.1.10` / `s.2` `192.168.1.9` reachable), read and execute `.agents/PENDING_HOME_DEPLOY.md` (deploy `dist/` web + ad-readiness files to `/var/www/prod/dist/`, deploy `ai-engine/` upgrades to `/opt/playard-ai/`, restart `playard-ai.service`, check server temperatures, and remove this section once done).
