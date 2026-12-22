@@ -32,6 +32,10 @@ TOOL_EMOTES: Dict[str, Tuple[str, str]] = {
     "conversation_react": ("👍", "✨"),
     "creative_joke": ("😂", "🎭"),
     "creative_poem": ("✍️", "✨"),
+    "creative_story": ("📖", "✨"),
+    "creative_song": ("🎵", "✨"),
+    "creative_quiz": ("🧠", "🎯"),
+    "creative_draft": ("✉️", "✨"),
     "creative_brainstorm": ("🎮", "💡"),
     "creative_suggest": ("🎯", "🚀"),
     "math_calc": ("🧮", "✅"),
@@ -40,9 +44,11 @@ TOOL_EMOTES: Dict[str, Tuple[str, str]] = {
     "math_geometry": ("📏", "📐"),
     "math_stats": ("📊", "✅"),
     "math_calendar": ("📅", "✨"),
+    "math_number_theory": ("🔢", "✅"),
     "unit_convert": ("⚖️", "✅"),
     "word_problem": ("🧩", "✅"),
     "context_calc": ("💼", "💰"),
+    "context_transform": ("💡", "✨"),
     "live_currency": ("💱", "💶"),
     "applied_finance": ("💰", "📈"),
     "applied_physics": ("⚡", "🚗"),
@@ -50,6 +56,7 @@ TOOL_EMOTES: Dict[str, Tuple[str, str]] = {
     "applied_math": ("🎲", "✨"),
     "decision_matrix": ("⚖️", "💡"),
     "science_reasoning": ("🔬", "🌌"),
+    "gemini_synthesis": ("🧠", "✨"),
     "wiki_search": ("🌍", "📖"),
     "analytical_research": ("🔎", "📊"),
     "strategic_plan": ("📝", "🚀"),
@@ -133,7 +140,8 @@ def _diversify_repeated_reply(
     prev_fps = {fingerprint_text(t) for t in prev_ai_texts}
 
     native_generative = (
-        "creative_joke", "creative_poem", "creative_brainstorm", "creative_suggest",
+        "creative_joke", "creative_poem", "creative_story", "creative_song", "creative_quiz", "creative_draft",
+        "creative_brainstorm", "creative_suggest", "gemini_synthesis", "context_transform",
         "conversation_greeting", "conversation_chat", "conversation_react", "conversation_banter",
         "self_reflect", "reasoning_clarify",
     )
@@ -166,7 +174,7 @@ def critic_verify_reply(
     reply = _enrich_reply_emotes(reply, tool, msg)
 
     if tool in (
-        "math_calc", "math_algebra", "math_sequence", "math_geometry", "unit_convert",
+        "math_calc", "math_algebra", "math_sequence", "math_geometry", "math_number_theory", "unit_convert",
         "word_problem", "context_calc", "math_stats", "math_calendar",
         "live_currency", "applied_finance", "applied_physics", "applied_health", "applied_math",
     ):
@@ -175,7 +183,7 @@ def critic_verify_reply(
         thought = f"3. Kriitikakontroll: matemaatiline ja loogiline vastus kinnitatud{step_note}."
     elif tool == "wiki_search":
         thought = f"3. Kriitikakontroll: vastus on kinnitatud artikliga `{candidate.get('title', 'Wikipedia')}` ja vastab esitatud küsimusele."
-    elif tool in ("logic_verify", "logic_deduce", "logic_syllogism", "logic_riddle", "logic_compare", "logic_number", "memory_reflect", "decision_matrix", "science_reasoning"):
+    elif tool in ("logic_verify", "logic_deduce", "logic_syllogism", "logic_riddle", "logic_compare", "logic_number", "memory_reflect", "decision_matrix", "science_reasoning", "gemini_synthesis"):
         thought = "3. Kriitikakontroll: loogiline järeldus, vestlusajalugu ja eeldused on üle kontrollitud."
     elif tool == "self_introspect" or tool == "system_status":
         thought = "3. Kriitikakontroll: näitajad loetud otse töötavast mudelist ja serverist."

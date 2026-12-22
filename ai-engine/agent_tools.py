@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 from creative_and_code import try_coding_and_planning, try_playard_assistant
+from gemini_synthesizer import try_gemini_deep_synthesis, try_open_question_fallback
 from genius_brain import try_genius_brain
 from knowledge_researcher import (
     try_live_research_qa,
@@ -89,6 +90,7 @@ def _run_single_expert(
         lambda: try_creative_writer(clause, is_et, memory=memory),
         lambda: try_playard_assistant(clause, is_et),
         lambda: try_coding_and_planning(clause, is_et),
+        lambda: try_gemini_deep_synthesis(clause, memory, frame, is_et),
         lambda: try_practical_or_economic_synthesis(clause, is_et),
         lambda: try_live_research_qa(clause, frame, is_et),
     ]
@@ -126,13 +128,20 @@ def _try_compound_clauses(
     is_et: bool,
 ) -> Optional[Dict[str, Any]]:
     low = msg.lower().strip()
-    # Never break single cohesive comparisons, logic chains, or word problems
+    # Never break single cohesive comparisons, logic chains, debates, or word problems
     cohesive_guards = (
         "mis vahe on", "erinevus", "võrdle", "compare", "kumb on", "kas valida",
-        "mul on", "ostan", "jagan", "kõik ", "pikem kui", "suurem kui", "allahindlus", "intress",
-        "pindala", "ümbermõõt", "kolmnurk", "ristkülik", "keskmine", "statistika",
+        "mul on", "ostan", "jagan", "kõik ", "pikem kui", "suurem kui", "vanem kui",
+        "rohkem kui", "maksavad kokku", "koos on", "pead", "jalga", "kiirustega",
+        "allahindlus", "intress", "pindala", "ümbermõõt", "kolmnurk", "ristkülik",
+        "keskmine", "statistika", "plussid", "miinused", "pros and cons",
+        "mis juhtuks", "what if", "suurim ühistegur", "vähim ühiskordne", "```",
     )
     if any(g in low for g in cohesive_guards):
+        return None
+    if low.count("=") >= 2:
+        return None
+    if "\n" in msg and any(tok in msg for tok in ("def ", "function ", "class ", "for ", "while ", "if ", "return ", "print(", "console.log", "const ", "let ")):
         return None
     # Strip trailing conversational banter like "tere. lollpea" stays single
     if "lollpea" in low or "tobu" in low or "idioot" in low:
@@ -291,20 +300,24 @@ def run_gemini_cycle(
             }
             allow_online_learn = not is_foreign
         else:
-            topic_words = [
-                w for w in re.findall(r"[a-zõäöü0-9-]+", norm)
-                if len(w) >= 3 and w not in ("mis", "kes", "miks", "kuidas", "kas", "palun", "what", "why", "how", "the", "are", "you")
-            ]
-            topic_label = ", ".join(topic_words[:3]) if topic_words else work_msg[:40]
-            seen_fps = {fingerprint_text(m.get("text") or "") for m in work_mem if m.get("role") == "AI"}
-            reply = generate_clarify_reply(work_msg, topic_label, work_is_et, seen_fps)
-            chosen = {
-                "tool": "reasoning_clarify",
-                "topic": topic_label,
-                "summary": f"Focused clarification on '{topic_label[:28]}'",
-                "thought": f"2. Analüüsin võtmesõnu (`{topic_label}`; mudeli kindlus {int(avg_conf * 100)}%) ja genereerin suunava vastuse.",
-                "reply": reply,
-            }
+            open_res = try_open_question_fallback(work_msg, work_mem, work_frame, work_is_et)
+            if open_res:
+                chosen = open_res
+            else:
+                topic_words = [
+                    w for w in re.findall(r"[a-zõäöü0-9-]+", norm)
+                    if len(w) >= 3 and w not in ("mis", "kes", "miks", "kuidas", "kas", "palun", "what", "why", "how", "the", "are", "you")
+                ]
+                topic_label = ", ".join(topic_words[:3]) if topic_words else work_msg[:40]
+                seen_fps = {fingerprint_text(m.get("text") or "") for m in work_mem if m.get("role") == "AI"}
+                reply = generate_clarify_reply(work_msg, topic_label, work_is_et, seen_fps)
+                chosen = {
+                    "tool": "reasoning_clarify",
+                    "topic": topic_label,
+                    "summary": f"Focused clarification on '{topic_label[:28]}'",
+                    "thought": f"2. Analüüsin võtmesõnu (`{topic_label}`; mudeli kindlus {int(avg_conf * 100)}%) ja genereerin suunava vastuse.",
+                    "reply": reply,
+                }
 
     if chosen.get("thought"):
         thoughts.append(chosen["thought"])

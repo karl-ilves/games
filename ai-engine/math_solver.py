@@ -362,6 +362,91 @@ def _solve_equation(text: str, is_et: bool) -> Optional[Dict[str, Any]]:
     }
 
 
+def _parse_2var_side(side: str, v1: str, v2: str) -> Optional[Tuple[float, float, float]]:
+    """Parse linear expression in 2 variables into (c_v1, c_v2, const)."""
+    s = side.replace(" ", "").lower()
+    for v in (v1, v2):
+        s = re.sub(rf"(\d){v}", rf"\1*{v}", s)
+    if s.startswith("-"):
+        s = "0" + s
+    s = s.replace("-", "+-")
+    c1 = c2 = const = 0.0
+    for term in s.split("+"):
+        if not term:
+            continue
+        if v1 in term and v2 not in term:
+            t_c = term.replace(f"*{v1}", "").replace(v1, "")
+            c1 += 1.0 if t_c in ("", "+") else (-1.0 if t_c == "-" else float(t_c.replace(",", ".")))
+        elif v2 in term and v1 not in term:
+            t_c = term.replace(f"*{v2}", "").replace(v2, "")
+            c2 += 1.0 if t_c in ("", "+") else (-1.0 if t_c == "-" else float(t_c.replace(",", ".")))
+        elif v1 not in term and v2 not in term:
+            const += float(term.replace(",", "."))
+        else:
+            return None
+    return c1, c2, const
+
+
+def _solve_linear_system(text: str, is_et: bool) -> Optional[Dict[str, Any]]:
+    stripped = re.sub(r"\b[a-zõäöü]{2,}\b", " ", text.lower())
+    # Split clauses separated by newline, semicolon, or comma between equations (keeping decimals like 2,5 intact)
+    clause_splits = re.split(r"[;\n]+|(?<!\d),|,(?!\d)|\s+(?:ja|ning|and)\s+", stripped)
+    eqs: List[str] = []
+    for part in clause_splits:
+        cleaned_p = re.sub(r"(?<!\d)[.,]+|[.,]+(?!\d)", " ", part)
+        m_e = re.search(r"([0-9a-z.,+\-*/()\s]+\s*=\s*[0-9a-z.,+\-*/()\s]+)", cleaned_p)
+        if m_e:
+            eqs.append(re.sub(r"\s+", " ", m_e.group(1)).strip(" .,;:"))
+    if len(eqs) != 2:
+        return None
+    vars_found = sorted(set(re.findall(r"[a-z]", " ".join(eqs))))
+    if len(vars_found) != 2:
+        return None
+    v1, v2 = vars_found
+    try:
+        rows: List[Tuple[float, float, float]] = []
+        for eq in eqs:
+            lhs, rhs = eq.split("=", 1)
+            lp = _parse_2var_side(lhs, v1, v2)
+            rp = _parse_2var_side(rhs, v1, v2)
+            if not lp or not rp:
+                return None
+            rows.append((lp[0] - rp[0], lp[1] - rp[1], rp[2] - lp[2]))
+        (a1, b1, c1), (a2, b2, c2) = rows
+        det = a1 * b2 - a2 * b1
+        if abs(det) < 1e-9:
+            return {
+                "tool": "math_algebra",
+                "summary": f"System {eqs[0]} & {eqs[1]} no unique solution",
+                "thought": "2. Determinant on 0 — võrrandisüsteemil pole ühest lahendit.",
+                "reply": "Sellel võrrandisüsteemil puudub ühene lahend (determinant = 0)." if is_et else "This system does not have a unique solution (determinant = 0).",
+            }
+        x_val = (c1 * b2 - c2 * b1) / det
+        y_val = (a1 * c2 - a2 * c1) / det
+        xs, ys = fmt_num(x_val), fmt_num(y_val)
+        chk1 = fmt_num(a1 * x_val + b1 * y_val)
+        chk2 = fmt_num(a2 * x_val + b2 * y_val)
+        reply = (
+            f"Lahendan kahe tundmatuga võrrandisüsteemi (`{eqs[0]}` ja `{eqs[1]}`):\n"
+            f"- **`{v1} = {xs}`**, **`{v2} = {ys}`**\n"
+            f"- Kontroll: `{chk1} == {fmt_num(c1)}` ja `{chk2} == {fmt_num(c2)}` ✓"
+            if is_et
+            else f"Solving system (`{eqs[0]}` and `{eqs[1]}`):\n- **`{v1} = {xs}`**, **`{v2} = {ys}`**\n- Check: `{chk1} == {fmt_num(c1)}` and `{chk2} == {fmt_num(c2)}` ✓"
+        )
+        return {
+            "tool": "math_algebra",
+            "expression": f"{eqs[0]} ; {eqs[1]}",
+            "result": f"{v1}={xs}, {v2}={ys}",
+            "value": xs,
+            "summary": f"System => {v1}={xs}, {v2}={ys}",
+            "thought": f"2. Lahendan kahe muutujaga võrrandisüsteemi determinandiga: {v1}={xs}, {v2}={ys}.",
+            "reply": reply,
+            "verify_check": f"{chk1}=={fmt_num(c1)}, {chk2}=={fmt_num(c2)}",
+        }
+    except Exception:
+        return None
+
+
 def _solve_units(low: str, is_et: bool) -> Optional[Dict[str, Any]]:
     # Temperature C <-> F <-> K
     m_temp = re.search(r"(-?\d+(?:[.,]\d+)?)\s*(?:kraad\w*|°)?\s*(c|celsius\w*|f|fahrenheit\w*|k|kelvin\w*)\s+(?:to|in|on|mitu\s+on|kui\s+palju\s+on)?\s*(?:in\s+)?(c|celsius\w*|f|fahrenheit\w*|k|kelvin\w*)", low)
@@ -479,21 +564,63 @@ def _solve_dates_bases_stats(norm: str, raw_low: str, is_et: bool) -> Optional[D
     weekdays_et = ["esmaspäev", "teisipäev", "kolmapäev", "neljapäev", "reede", "laupäev", "pühapäev"]
     weekdays_en = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
-    if any(k in norm for k in ("mitu päeva", "how many days")) and any(h in norm for h in ("jõulud", "christmas", "uue aasta", "new year", "vana aasta")):
-        target = datetime.date(today.year, 12, 24 if "jõul" in norm or "christ" in norm else 12)
+    if any(k in norm for k in ("mitu päeva", "how many days")) and any(h in norm for h in ("jõulud", "christmas", "uue aasta", "new year", "vana aasta", "jaanipäev", "suve algus")):
         if "uue aasta" in norm or "new year" in norm:
             target = datetime.date(today.year + 1, 1, 1)
-        elif target < today:
-            target = datetime.date(today.year + 1, 12, 24)
+            label_et, label_en = "uue aastani", "New Year's Day"
+        elif "jaanipäev" in norm or "suve algus" in norm:
+            target = datetime.date(today.year, 6, 24)
+            if target < today:
+                target = datetime.date(today.year + 1, 6, 24)
+            label_et, label_en = "jaanipäevani", "Midsummer"
+        else:
+            target = datetime.date(today.year, 12, 24)
+            if target < today:
+                target = datetime.date(today.year + 1, 12, 24)
+            label_et, label_en = "jõuluõhtuni", "Christmas Eve"
         diff = (target - today).days
-        label = "jõuluõhtuni" if ("jõul" in norm or "christ" in norm) else "uue aastani"
         return {
             "tool": "math_calendar",
             "summary": f"Days until {target}: {diff}",
             "thought": f"2. Arvutan päevade vahe tänasest ({today}) kuni kuupäevani {target}.",
-            "reply": f"Tänasest (`{today.strftime('%d.%m.%Y')}`) on **{label}** (`{target.strftime('%d.%m.%Y')}`) jäänud **{diff} päeva**!" if is_et else f"There are **{diff} days** left until `{target.strftime('%Y-%m-%d')}`.",
+            "reply": f"Tänasest (`{today.strftime('%d.%m.%Y')}`) on **{label_et}** (`{target.strftime('%d.%m.%Y')}`) jäänud **{diff} päeva**!" if is_et else f"There are **{diff} days** left until {label_en} (`{target.strftime('%Y-%m-%d')}`).",
             "value": diff,
         }
+
+    m_rel = re.search(r"(?:mis kuupäev|mis päev|what date|what day).*(?:on|was|oli)\s+(\d{1,4})\s+(päeva|nädalat|days|weeks)\s+(pärast|tagasi|hiljem|varem|later|from now|ago)", norm)
+    if m_rel:
+        n_val = int(m_rel.group(1))
+        unit = m_rel.group(2)
+        dir_w = m_rel.group(3)
+        delta_days = n_val * (7 if unit.startswith(("nädal", "week")) else 1)
+        if dir_w in ("tagasi", "varem", "ago"):
+            delta_days = -delta_days
+        target_d = today + datetime.timedelta(days=delta_days)
+        wd = (weekdays_et if is_et else weekdays_en)[target_d.weekday()]
+        return {
+            "tool": "math_calendar",
+            "summary": f"Date {delta_days:+}d -> {target_d}",
+            "thought": f"2. Nihutan tänast kuupäeva ({today}) {delta_days:+} päeva -> {target_d}.",
+            "reply": f"`{target_d.strftime('%d.%m.%Y')}` (**{wd}**)." if is_et else f"`{target_d.strftime('%Y-%m-%d')}` (**{wd}**).",
+            "value": target_d.strftime("%d.%m.%Y"),
+        }
+
+    m_born = (
+        re.search(r"(?:sündinud|born(?:\s+in)?)\s+(\d{4})\b.*(?:kui vana|how old|vanus)", norm)
+        or re.search(r"(?:kui vana|how old|vanus).*(?:sündinud|born(?:\s+in)?)\s+(\d{4})\b", norm)
+        or re.search(r"(?:kui vana|how old|vanus).*?(?:aastal\s+)?(\d{4})\s*(?:\.\s*aastal)?\s*(?:sündinud|born)\b", norm)
+    )
+    if m_born:
+        byear = int(m_born.group(1))
+        if 1900 <= byear <= today.year:
+            age_v = today.year - byear
+            return {
+                "tool": "math_calendar",
+                "summary": f"Born {byear} -> age {age_v}",
+                "thought": f"2. Lahutan praegusest aastast ({today.year}) sünniaasta ({byear}).",
+                "reply": f"Aastal **{byear}** sündinud inimene on **{today.year}. aastal** (või saab) **{age_v}-aastane**." if is_et else f"Someone born in **{byear}** turns **{age_v} years old** in **{today.year}**.",
+                "value": age_v,
+            }
 
     m_date = re.search(r"(\d{1,2})\.(\d{1,2})\.(\d{4})|(\d{4})-(\d{1,2})-(\d{1,2})", raw_low)
     if m_date and any(k in norm for k in ("mis päev", "nädalapäev", "what day", "mitu päeva")):
@@ -516,38 +643,66 @@ def _solve_dates_bases_stats(norm: str, raw_low: str, is_et: bool) -> Optional[D
             pass
 
     # 2. Binary / Hex conversions
-    m_bin = re.search(r"(?:mis on\s+|teisenda\s+)?(\d+)\s+(?:kahendsüsteem\w*|binaar\w*|in binary|to binary)\b", norm)
+    m_bin = re.search(r"(?:mis on\s+|teisenda\s+|convert\s+)?(\d+)\s+(?:kahendsüsteem\w*|binaar\w*|in binary|to binary)\b", norm)
     if m_bin:
         n = int(m_bin.group(1))
         return {
             "tool": "math_calc",
             "summary": f"{n} -> bin {bin(n)[2:]}",
             "thought": f"2. Teisendan kümnendarvu {n} kahendsüsteemi ja kuueteistkümnendsüsteemi.",
-            "reply": f"Arv **{n}** on kahendsüsteemis **`{bin(n)[2:]}`** (ja kuueteistkümnendsüsteemis `0x{n:X}`).",
+            "reply": (
+                f"Arv **{n}** on kahendsüsteemis **`{bin(n)[2:]}`** (ja kuueteistkümnendsüsteemis `0x{n:X}`)."
+                if is_et
+                else f"**{n}** in binary is **`{bin(n)[2:]}`** (hex: `0x{n:X}`)."
+            ),
             "value": bin(n)[2:],
         }
     m_b2d = re.search(r"\b(?:0b)?([01]{3,32})\s+(?:kümnendsüsteem\w*|to decimal|in decimal)\b", norm)
     if m_b2d:
         val = int(m_b2d.group(1), 2)
-        return {"tool": "math_calc", "summary": f"0b{m_b2d.group(1)} = {val}", "thought": "2. Teisendan kahendarvu kümnendsüsteemi.", "reply": f"Kahendarv `{m_b2d.group(1)}` on kümnendsüsteemis **{val}**.", "value": val}
+        return {
+            "tool": "math_calc",
+            "summary": f"0b{m_b2d.group(1)} = {val}",
+            "thought": "2. Teisendan kahendarvu kümnendsüsteemi.",
+            "reply": f"Kahendarv `{m_b2d.group(1)}` on kümnendsüsteemis **{val}**." if is_et else f"Binary `{m_b2d.group(1)}` equals **{val}** in decimal.",
+            "value": val,
+        }
 
-    m_hex = re.search(r"(\d+)\s+(?:hex|kuueteistkümnendsüsteem\w*)\b", norm)
+    m_hex = re.search(r"(\d+)\s+(?:in hex|to hex|hex|kuueteistkümnendsüsteem\w*)\b", norm)
     if m_hex:
         n = int(m_hex.group(1))
-        return {"tool": "math_calc", "summary": f"{n} -> 0x{n:X}", "thought": "2. Teisendan kuueteistkümnendsüsteemi.", "reply": f"Arv **{n}** on 16-süsteemis (hex) **`0x{n:X}`**.", "value": f"0x{n:X}"}
+        return {
+            "tool": "math_calc",
+            "summary": f"{n} -> 0x{n:X}",
+            "thought": "2. Teisendan kuueteistkümnendsüsteemi.",
+            "reply": f"Arv **{n}** on 16-süsteemis (hex) **`0x{n:X}`**." if is_et else f"**{n}** in hexadecimal is **`0x{n:X}`**.",
+            "value": f"0x{n:X}",
+        }
 
     # 3. Roman numerals
-    m_to_rom = re.search(r"(?:mis on\s+|kirjuta\s+)?(\d+)\s+rooma\s+numbr\w*", norm)
+    m_to_rom = re.search(r"(?:mis on\s+|kirjuta\s+)?(\d+)\s+(?:rooma\s+numbr\w*|in roman numerals)", norm)
     if m_to_rom:
         n = int(m_to_rom.group(1))
         if 1 <= n <= 3999:
             r_s = _to_roman(n)
-            return {"tool": "math_calc", "summary": f"{n} = {r_s}", "thought": f"2. Teisendan arvu {n} rooma numbriteks.", "reply": f"**{n}** on rooma numbrites **`{r_s}`**.", "value": r_s}
+            return {
+                "tool": "math_calc",
+                "summary": f"{n} = {r_s}",
+                "thought": f"2. Teisendan arvu {n} rooma numbriteks.",
+                "reply": f"**{n}** on rooma numbrites **`{r_s}`**." if is_et else f"**{n}** in Roman numerals is **`{r_s}`**.",
+                "value": r_s,
+            }
     m_fr_rom = re.search(r"\b(?:mis on|what is|rooma number)\s+([ivxlcdm]{2,12})\b", norm)
     if m_fr_rom:
         val = _from_roman(m_fr_rom.group(1))
         if val is not None:
-            return {"tool": "math_calc", "summary": f"{m_fr_rom.group(1).upper()} = {val}", "thought": "2. Dekodeerin rooma numbri kümnendarvuks.", "reply": f"Rooma number **`{m_fr_rom.group(1).upper()}`** on **{val}**.", "value": val}
+            return {
+                "tool": "math_calc",
+                "summary": f"{m_fr_rom.group(1).upper()} = {val}",
+                "thought": "2. Dekodeerin rooma numbri kümnendarvuks.",
+                "reply": f"Rooma number **`{m_fr_rom.group(1).upper()}`** on **{val}**." if is_et else f"Roman numeral **`{m_fr_rom.group(1).upper()}`** equals **{val}**.",
+                "value": val,
+            }
 
     # 4. Statistics ("leia keskmine: 4, 8, 12, 16" / "average of ...")
     if any(k in norm for k in ("keskmine", "mediaan", "average", "mean", "median")):
@@ -623,7 +778,10 @@ def try_solve_math(text: str, memory: List[Dict[str, Any]], is_et: bool) -> Opti
     if u_res:
         return u_res
 
-    # 2. Equations (2x + 6 = 14)
+    # 2. Equation systems (x + y = 10, x - y = 4) and single equations (2x + 6 = 14)
+    sys_res = _solve_linear_system(norm, is_et)
+    if sys_res:
+        return sys_res
     eq_res = _solve_equation(norm, is_et)
     if eq_res:
         return eq_res
@@ -641,7 +799,7 @@ def try_solve_math(text: str, memory: List[Dict[str, Any]], is_et: bool) -> Opti
             if seq_res:
                 return seq_res
 
-    # 4. Prime check & prime factorization ("kas 97 on algarv" / "tegurda 84" / "gcd")
+    # 4. Prime check, prime factorization, GCD & LCM
     m_prime = re.search(r"(?:kas\s+(-?\d+)\s+on\s+algarv|is\s+(-?\d+)\s+a?\s*prime)", norm)
     if m_prime:
         n = int(m_prime.group(1) or m_prime.group(2))
@@ -668,6 +826,53 @@ def try_solve_math(text: str, memory: List[Dict[str, Any]], is_et: bool) -> Opti
                 "value": n,
             }
 
+    if any(k in norm for k in ("suurim ühistegur", "süt", "vähim ühiskordne", "vük", "gcd", "lcm")):
+        int_nums = [abs(int(x)) for x in re.findall(r"\b\d+\b", norm)]
+        if len(int_nums) >= 2:
+            a, b = int_nums[0], int_nums[1]
+            g = math.gcd(a, b)
+            l_v = abs(a * b) // g if g else 0
+            want_lcm = any(k in norm for k in ("vähim ühiskordne", "vük", "lcm"))
+            main_v = l_v if want_lcm else g
+            reply = (
+                f"Arvude **{a}** ja **{b}** puhul:\n- **Suurim ühistegur (SÜT):** **{g}**\n- **Vähim ühiskordne (VÜK):** **{l_v}**"
+                if is_et
+                else f"For **{a}** and **{b}**:\n- **GCD:** **{g}**\n- **LCM:** **{l_v}**"
+            )
+            return {
+                "tool": "math_number_theory",
+                "summary": f"GCD({a},{b})={g}, LCM={l_v}",
+                "thought": f"2. Arvutan Eukleidese algoritmiga SÜT={g} ja VÜK={l_v}.",
+                "reply": reply,
+                "value": main_v,
+            }
+
+    # 4b. Percentage change ("tõusis 40-lt 50-le" / "percent change from 40 to 50")
+    m_pct_chg = re.search(
+        r"(?:tõus\w*|kasv\w*|langes|vähenes|muutus|change|increase|decrease|from)\D*(-?\d+(?:[.,]\d+)?)\s*(?:-?lt|pealt|to)\s+(-?\d+(?:[.,]\d+)?)",
+        norm,
+    )
+    if m_pct_chg and any(k in norm for k in ("%", "protsent", "percent")):
+        v1 = float(m_pct_chg.group(1).replace(",", "."))
+        v2 = float(m_pct_chg.group(2).replace(",", "."))
+        if abs(v1) > 1e-9:
+            pct = ((v2 - v1) / v1) * 100.0
+            dir_et = "tõus" if pct >= 0 else "langus"
+            dir_en = "increase" if pct >= 0 else "decrease"
+            return {
+                "tool": "math_calc",
+                "expression": f"(({fmt_num(v2)} - {fmt_num(v1)}) / {fmt_num(v1)}) * 100",
+                "result": f"{pct:+.2f}%",
+                "value": fmt_num(round(abs(pct), 2)),
+                "summary": f"{fmt_num(v1)} -> {fmt_num(v2)} ({pct:+.2f}%)",
+                "thought": f"2. Arvutan protsentuaalse muutuse ({fmt_num(v1)} → {fmt_num(v2)}).",
+                "reply": (
+                    f"Muutus arvult **{fmt_num(v1)}** arvule **{fmt_num(v2)}** on **{abs(pct):.2f}% {dir_et}** (`{pct:+.2f}%`)."
+                    if is_et
+                    else f"Change from **{fmt_num(v1)}** to **{fmt_num(v2)}** is a **{abs(pct):.2f}% {dir_en}** (`{pct:+.2f}%`)."
+                ),
+            }
+
     # 5. Pythagoras with numbers ("pythagoras 3 ja 4" / "kaatetid 3 ja 4")
     if any(k in norm for k in ("pythagoras", "kaatet", "hüpotenuus", "hypotenuse")):
         nums = [float(x.replace(",", ".")) for x in re.findall(r"\d+(?:[.,]\d+)?", norm)]
@@ -689,7 +894,7 @@ def try_solve_math(text: str, memory: List[Dict[str, Any]], is_et: bool) -> Opti
                 "value": c_d,
             }
 
-    # 6. Circle geometry
+    # 6. Multi-shape Geometry (circle, rectangle, triangle, cube, sphere)
     m_circle = re.search(r"(?:ring|circle).*(?:raadius|radius)\s*(?:on|=)?\s*(\d+(?:[.,]\d+)?)", norm)
     if m_circle:
         r = float(m_circle.group(1).replace(",", "."))
@@ -700,12 +905,80 @@ def try_solve_math(text: str, memory: List[Dict[str, Any]], is_et: bool) -> Opti
             "summary": f"Circle r={fmt_num(r)} -> S={fmt_num(area)}, C={fmt_num(circ)}",
             "thought": f"2. Arvutan ringi pindala πr² ja ümbermõõdu 2πr raadiusega r={fmt_num(r)}.",
             "reply": (
-                f"Ringi raadiusega `r = {fmt_num(r)}` korral:\n"
-                f"- **Pindala:** `S = π·r²` ≈ **{fmt_num(area)}**\n"
-                f"- **Ümbermõõt:** `C = 2π·r` ≈ **{fmt_num(circ)}**"
+                f"Ringi raadiusega `r = {fmt_num(r)}` korral:\n- **Pindala:** `S = π·r²` ≈ **{fmt_num(area)}**\n- **Ümbermõõt:** `C = 2π·r` ≈ **{fmt_num(circ)}**"
+                if is_et
+                else f"For a circle with radius `r = {fmt_num(r)}`:\n- **Area:** `π·r²` ≈ **{fmt_num(area)}**\n- **Circumference:** `2π·r` ≈ **{fmt_num(circ)}**"
             ),
             "value": fmt_num(area),
         }
+
+    if any(k in norm for k in ("ristkülik", "rectangle")):
+        g_nums = [float(x.replace(",", ".")) for x in re.findall(r"\d+(?:[.,]\d+)?", norm)]
+        if len(g_nums) >= 2:
+            a, b = g_nums[0], g_nums[1]
+            area, perim = a * b, 2 * (a + b)
+            return {
+                "tool": "math_geometry",
+                "summary": f"Rect {fmt_num(a)}x{fmt_num(b)} -> S={fmt_num(area)}",
+                "thought": f"2. Arvutan ristküliku ({fmt_num(a)} × {fmt_num(b)}) pindala ja ümbermõõdu.",
+                "reply": (
+                    f"Ristküliku külgedega `{fmt_num(a)}` ja `{fmt_num(b)}`:\n- **Pindala:** **{fmt_num(area)}**\n- **Ümbermõõt:** **{fmt_num(perim)}**"
+                    if is_et
+                    else f"Rectangle (`{fmt_num(a)} × {fmt_num(b)}`):\n- **Area:** **{fmt_num(area)}**\n- **Perimeter:** **{fmt_num(perim)}**"
+                ),
+                "value": fmt_num(area),
+            }
+
+    if any(k in norm for k in ("kolmnurk", "kolmnurga", "triangle")):
+        g_nums = [float(x.replace(",", ".")) for x in re.findall(r"\d+(?:[.,]\d+)?", norm)]
+        if len(g_nums) == 2 and any(k in norm for k in ("alus", "kõrgus", "base", "height", "pindala", "area")):
+            base, h = g_nums
+            area = 0.5 * base * h
+            return {
+                "tool": "math_geometry",
+                "summary": f"Triangle area={fmt_num(area)}",
+                "thought": f"2. Arvutan kolmnurga pindala valemiga S = (alus × kõrgus) / 2.",
+                "reply": (
+                    f"Kolmnurga pindala (`alus = {fmt_num(base)}`, `kõrgus = {fmt_num(h)}`):\n- **S = ({fmt_num(base)} × {fmt_num(h)}) / 2 =** **{fmt_num(area)}**"
+                    if is_et
+                    else f"Triangle area (`base = {fmt_num(base)}`, `height = {fmt_num(h)}`):\n- **Area =** **{fmt_num(area)}**"
+                ),
+                "value": fmt_num(area),
+            }
+
+    if any(k in norm for k in ("kuup", "kuubi", "cube")) and any(k in norm for k in ("külg", "serv", "ruumala", "pindala", "side", "edge", "volume", "surface")):
+        g_nums = [float(x.replace(",", ".")) for x in re.findall(r"\d+(?:[.,]\d+)?", norm)]
+        if len(g_nums) == 1:
+            a = g_nums[0]
+            vol, surf = a ** 3, 6 * a * a
+            return {
+                "tool": "math_geometry",
+                "summary": f"Cube a={fmt_num(a)} -> V={fmt_num(vol)}",
+                "thought": f"2. Arvutan kuubi (a={fmt_num(a)}) ruumala a³ ja täispindala 6a².",
+                "reply": (
+                    f"Kuubi servaga `a = {fmt_num(a)}`:\n- **Ruumala:** `V = a³ =` **{fmt_num(vol)}**\n- **Täispindala:** `S = 6a² =` **{fmt_num(surf)}**"
+                    if is_et
+                    else f"Cube (`edge = {fmt_num(a)}`):\n- **Volume:** **{fmt_num(vol)}**\n- **Surface area:** **{fmt_num(surf)}**"
+                ),
+                "value": fmt_num(vol),
+            }
+
+    if any(k in norm for k in ("kera", "sphere")) and any(k in norm for k in ("raadius", "radius", "ruumala", "pindala", "volume")):
+        g_nums = [float(x.replace(",", ".")) for x in re.findall(r"\d+(?:[.,]\d+)?", norm)]
+        if len(g_nums) == 1:
+            r = g_nums[0]
+            vol, surf = (4.0 / 3.0) * math.pi * (r ** 3), 4.0 * math.pi * (r ** 2)
+            return {
+                "tool": "math_geometry",
+                "summary": f"Sphere r={fmt_num(r)} -> V={fmt_num(vol)}",
+                "thought": f"2. Arvutan kera (r={fmt_num(r)}) ruumala (4/3)πr³ ja pindala 4πr².",
+                "reply": (
+                    f"Kera raadiusega `r = {fmt_num(r)}`:\n- **Ruumala:** `V ≈` **{fmt_num(vol)}**\n- **Pindala:** `S ≈` **{fmt_num(surf)}**"
+                    if is_et
+                    else f"Sphere (`r = {fmt_num(r)}`):\n- **Volume:** ≈ **{fmt_num(vol)}**\n- **Surface area:** ≈ **{fmt_num(surf)}**"
+                ),
+                "value": fmt_num(vol),
+            }
 
     # 7. Powers, Square, Cube, Square root (CRITICAL: catches "2 ruudus" and "square of 2" BEFORE Wikipedia!)
     m_sq_et = re.search(r"(-?\d+(?:[.,]\d+)?)\s+(?:ruudus|ruut)\b|arvu\s+(-?\d+(?:[.,]\d+)?)\s+ruut\b", norm)

@@ -44,6 +44,17 @@ ET_HINTS = {
     "räägid", "räägib", "küsi", "küsid", "küsida", "mõtlen", "mõtled", "tööta",
     "mäleta", "mäletad", "käib", "läheb", "soome", "saksa", "prantsuse", "hispaania",
     "vene", "jaapani", "rootsi", "läti", "itaalia", "tõlgi", "olene", "oleneb",
+    "sajab", "sadu", "vihm", "vihma", "lumi", "lund", "tuul", "päike", "pilv",
+    "koos", "kokku", "rohkem", "vähem", "pead", "jalga", "jalad", "kana", "kanad",
+    "jänes", "jänesed", "lammas", "lambad", "rong", "rongid", "auto", "autod",
+    "vastu", "teineteise", "kohtuvad", "maksab", "maksavad", "pliiats", "kustukas",
+    "aastat", "aastal", "sündinud", "vana", "vanus", "kõrge", "kõrgus", "sügav",
+    "suur", "pikk", "lai", "vana", "noor", "tõusis", "langes", "kasvas", "vähenes",
+    "suurim", "ühistegur", "vähim", "ühiskordne", "ristkülik", "küljed", "külg",
+    "kass", "kassid", "kassist", "koer", "koerad", "nurruvad", "suvi", "suvest",
+    "talv", "talvest", "kevad", "sügis", "laul", "jutt", "lugu", "essee", "kava",
+    "viktoriin", "pannkook", "pannkooke", "loeb", "fail", "faili", "kaoks",
+    "kustuks", "peatuks", "juhtuks", "võtab", "inimestelt", "töö", "tööd",
 }
 
 EN_HINTS = {

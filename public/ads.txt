@@ -1,0 +1,8 @@
+# Playard Games - Authorized Digital Sellers (IAB ads.txt)
+# Served as plain text at https://www.playardgames.com/ads.txt
+OWNERDOMAIN=playardgames.com
+CONTACT=1karl.ilves@gmail.com
+
+# Once your Google AdSense / Google H5 Games Ads account is created,
+# uncomment the line below and replace pub-XXXXXXXXXXXXXXXX with your Publisher ID:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

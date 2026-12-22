@@ -143,7 +143,7 @@ def try_compare_concepts(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
 
 def try_topic_followup(msg: str, memory: List[Dict[str, Any]], frame: Dict[str, Any], is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=True).strip(" ?!.")
-    if norm not in ("räägi veel", "räägi lähemalt", "veel", "more", "tell me more", "explain more", "edasi", "continue"):
+    if norm not in ("räägi veel", "räägi lähemalt", "räägi täpsemalt", "pikemalt", "veel", "more", "tell me more", "explain more", "details", "edasi", "continue"):
         return None
     topic = frame.get("last_wiki_title") or frame.get("active_topic")
     if not topic:

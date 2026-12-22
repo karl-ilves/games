@@ -1,9 +1,9 @@
+User-agent: Mediapartners-Google
+Allow: /
+
 User-agent: *
-Allow: /$
-Allow: /index.html$
-Disallow: /games/
+Allow: /
 Disallow: /src/
 Disallow: /dist/
-Disallow: /*.html$
 
 Sitemap: https://www.playardgames.com/sitemap.xml

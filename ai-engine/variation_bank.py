@@ -967,7 +967,8 @@ def _build_math_dynamic(
     nth: int,
     is_et: bool,
 ) -> str:
-    chk_note = f" (kontroll: `{chk}` ✓)" if chk else ""
+    chk_lbl = "kontroll" if is_et else "check"
+    chk_note = f" ({chk_lbl}: `{chk}` ✓)" if chk else ""
     extra = _analyze_number_hint(res, is_et)
     if is_et:
         leads = [

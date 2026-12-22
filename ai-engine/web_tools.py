@@ -11,6 +11,7 @@ import ipaddress
 import json
 import re
 import socket
+import time
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
@@ -173,22 +174,23 @@ def _clean_city_name(city: str) -> str:
 
 def try_weather_tool(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=True).lower()
-    if not any(k in norm for k in ("ilm", "ilma", "weather", "temperatuur on õues", "kas sajab", "palju sooja", "palju külma")):
+    if not any(k in norm for k in ("ilm", "ilma", "weather", "temperatuur on õues", "kas sajab", "sajab ", "palju sooja", "palju külma", "prognoos", "forecast")):
         return None
     if "server" in norm or "cpu" in norm:
         return None
 
     m_city = re.search(
-        r"(?:ilm\w*|weather)(?:\s+(?:like|today|now|currently|outside|praegu|täna|väljas|õues))?(?:\s+(?:linnas|kohas|in|at))?\s+(?:on\s+)?([a-zõäöüA-ZÕÄÖÜ-]{3,28})",
+        r"(?:ilm\w*|weather|sajab)(?:\s+(?:like|today|tomorrow|now|currently|outside|praegu|täna|homme|ülehomme|nädalavahetusel|väljas|õues))?(?:\s+(?:linnas|kohas|in|at))?\s+(?:on\s+)?([a-zõäöüA-ZÕÄÖÜ-]{3,28})",
         norm,
         re.IGNORECASE,
     )
     wx_stop = {
         "mis", "kas", "kuidas", "palju", "kui", "on", "ole", "teeb", "ilm", "ilma",
-        "weather", "praegu", "täna", "homme", "eile", "väljas", "õues", "sooja", "külma",
-        "sajab", "vihma", "lund", "linnas", "kohas", "today", "now", "like", "outside",
-        "tallinn", "in", "at", "the", "what", "whats", "how", "where", "tell", "please",
-        "currently", "forecast", "temperature", "is", "are", "for",
+        "weather", "praegu", "täna", "homme", "ülehomme", "eile", "väljas", "õues", "sooja", "külma",
+        "sajab", "vihma", "lund", "linnas", "kohas", "today", "tomorrow", "weekend", "week", "now", "like", "outside",
+        "tallinn", "in", "at", "the", "what", "whats", "how", "where", "tell", "please", "will",
+        "currently", "forecast", "temperature", "rain", "snow", "prognoos", "ennustus", "nädal", "nädalavahetus",
+        "nädalavahetusel", "is", "are", "for", "next", "days",
     }
     city = "Tallinn"
     if m_city and m_city.group(1).strip(" ?!.,").lower() not in wx_stop:
@@ -199,6 +201,8 @@ def try_weather_tool(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
             if tl not in wx_stop and not tl.startswith("ilm"):
                 city = _clean_city_name(tok)
                 break
+
+    wants_forecast = any(k in norm for k in ("homme", "ülehomme", "nädal", "nädalavahetus", "prognoos", "ennustus", "tomorrow", "weekend", "forecast", "next days"))
 
     try:
         geo = _get_json(f"https://geocoding-api.open-meteo.com/v1/search?name={urllib.parse.quote(city)}&count=5&language=en", timeout=2.8)
@@ -219,15 +223,65 @@ def try_weather_tool(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
         name = loc.get("name", city)
         country = loc.get("country", "")
         wx = _get_json(
-            f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code",
-            timeout=2.8,
+            f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+            "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"
+            "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=5&timezone=auto",
+            timeout=3.2,
         )
         cur = wx.get("current") or {}
         temp = cur.get("temperature_2m")
         hum = cur.get("relative_humidity_2m")
         wind = cur.get("wind_speed_10m")
         code = int(cur.get("weather_code", 0))
-        cond = (WMO_CODES_ET if is_et else WMO_CODES_EN).get(code, "muutlik ilm" if is_et else "variable weather")
+        code_map = WMO_CODES_ET if is_et else WMO_CODES_EN
+        cond = code_map.get(code, "muutlik ilm" if is_et else "variable weather")
+
+        daily = wx.get("daily") or {}
+        dates = daily.get("time") or []
+        t_max = daily.get("temperature_2m_max") or []
+        t_min = daily.get("temperature_2m_min") or []
+        p_prob = daily.get("precipitation_probability_max") or []
+        d_codes = daily.get("weather_code") or []
+
+        if wants_forecast and len(dates) >= 2:
+            rows = []
+            for idx in range(min(4, len(dates))):
+                lbl = ("Täna" if idx == 0 else ("Homme" if idx == 1 else dates[idx])) if is_et else ("Today" if idx == 0 else ("Tomorrow" if idx == 1 else dates[idx]))
+                dc = code_map.get(int(d_codes[idx]), "muutlik" if is_et else "variable")
+                pr = p_prob[idx] if idx < len(p_prob) else "?"
+                rows.append(f"- **{lbl}** (`{dates[idx]}`): {t_min[idx]}…{t_max[idx]} °C · {dc} · sademevõimalus **{pr}%**" if is_et else f"- **{lbl}** (`{dates[idx]}`): {t_min[idx]}…{t_max[idx]} °C · {dc} · precip **{pr}%**")
+            if "homme" in norm or "tomorrow" in norm:
+                tm_prob = p_prob[1] if len(p_prob) > 1 else 0
+                tm_min = t_min[1] if len(t_min) > 1 else temp
+                tm_max = t_max[1] if len(t_max) > 1 else temp
+                tm_cond = code_map.get(int(d_codes[1]), cond) if len(d_codes) > 1 else cond
+                verdict = ("Tõenäoliselt sajab" if tm_prob and tm_prob >= 50 else "Suurt sadu ei paista") if is_et else ("Precipitation is likely" if tm_prob and tm_prob >= 50 else "Likely mostly dry")
+                reply = (
+                    f"Ilmaprognoos kohas **{name}** ({country}) — **{verdict}** (homme sademevõimalus **{tm_prob}%**):\n"
+                    f"- **Homme:** {tm_min}…{tm_max} °C · {tm_cond}\n"
+                    f"- **Praegu:** {temp} °C · {cond}\n"
+                    + "\n".join(rows[2:4])
+                    if is_et
+                    else (
+                        f"Forecast for **{name}** ({country}) — **{verdict}** (tomorrow precip chance **{tm_prob}%**):\n"
+                        f"- **Tomorrow:** {tm_min}…{tm_max} °C · {tm_cond}\n"
+                        f"- **Right now:** {temp} °C · {cond}"
+                    )
+                )
+            else:
+                reply = (
+                    f"Mitmepäevane ilmaprognoos kohas **{name}** ({country}):\n" + "\n".join(rows)
+                    if is_et
+                    else f"Multi-day weather forecast for **{name}** ({country}):\n" + "\n".join(rows)
+                )
+            return {
+                "tool": "live_weather",
+                "topic": f"Weather {name}",
+                "summary": f"{name} forecast ({len(rows)}d)",
+                "thought": f"2. Pärin Open-Meteo mitmepäevase prognoosi asukohale {name}.",
+                "reply": reply,
+            }
+
         reply = (
             f"Reaalaja ilm kohas **{name}** ({country}):\n"
             f"- **Olukord:** {cond}\n"
@@ -581,3 +635,193 @@ def ensure_reply_language(text: str, is_et: bool, source_lang: Optional[str] = N
     if src == tgt:
         return raw, False
     return translate_text(raw, src, tgt)
+
+
+_WIKIDATA_CACHE: Dict[str, Tuple[float, Optional[Dict[str, Any]]]] = {}
+_STACKEX_CACHE: Dict[str, Tuple[float, List[Dict[str, str]]]] = {}
+
+
+def _wd_format_quantity(claim_list: list, unit_suffix: str = "") -> Optional[str]:
+    if not claim_list:
+        return None
+    dv = (claim_list[0].get("mainsnak") or {}).get("datavalue") or {}
+    val = dv.get("value")
+    if isinstance(val, dict) and "amount" in val:
+        try:
+            num = float(str(val["amount"]).lstrip("+"))
+            if abs(num - round(num)) < 1e-6 and abs(num) < 1e15:
+                s = f"{int(round(num)):,}".replace(",", " ")
+            else:
+                s = f"{num:,.2f}".replace(",", " ")
+            return f"{s}{unit_suffix}"
+        except Exception:
+            return None
+    return None
+
+
+def _wd_format_time(claim_list: list) -> Optional[str]:
+    if not claim_list:
+        return None
+    dv = (claim_list[0].get("mainsnak") or {}).get("datavalue") or {}
+    t_str = ((dv.get("value") or {}).get("time") or "").lstrip("+")
+    m = re.match(r"(\d{3,4})-(\d{2})-(\d{2})", t_str)
+    if not m:
+        return None
+    y, mo, d = m.groups()
+    if mo == "00" or d == "00":
+        return y
+    return f"{d}.{mo}.{y}"
+
+
+def _wd_entity_ids(claim_list: list, limit: int = 2) -> List[str]:
+    ids: List[str] = []
+    for cl in claim_list[:limit]:
+        dv = (cl.get("mainsnak") or {}).get("datavalue") or {}
+        qid = (dv.get("value") or {}).get("id")
+        if isinstance(qid, str) and qid.startswith("Q"):
+            ids.append(qid)
+    return ids
+
+
+def fetch_wikidata_fact(query: str, is_et: bool) -> Optional[Dict[str, Any]]:
+    """Fetch structured encyclopedic facts (capital, population, elevation, formula, creator, dates) from Wikidata."""
+    clean_q = re.sub(r"\s+", " ", query.strip(" ?!.,\"'"))
+    if len(clean_q) < 2:
+        return None
+    ck = f"{'et' if is_et else 'en'}:{clean_q.lower()}"
+    now = time.time()
+    cached = _WIKIDATA_CACHE.get(ck)
+    if cached and now - cached[0] < 600:
+        return cached[1]
+
+    lang_pref = "et" if is_et else "en"
+    try:
+        hits = []
+        for s_lang in ([lang_pref, "en"] if lang_pref != "en" else ["en"]):
+            s_url = (
+                f"https://www.wikidata.org/w/api.php?action=wbsearchentities"
+                f"&search={urllib.parse.quote(clean_q)}&language={s_lang}&uselang={s_lang}&format=json&limit=3"
+            )
+            data = _get_json(s_url, timeout=2.8)
+            hits = data.get("search") or []
+            if hits:
+                break
+        if not hits:
+            _WIKIDATA_CACHE[ck] = (now, None)
+            return None
+
+        qid = hits[0].get("id")
+        if not qid:
+            return None
+        e_url = (
+            f"https://www.wikidata.org/w/api.php?action=wbgetentities"
+            f"&ids={urllib.parse.quote(qid)}&props=labels|descriptions|claims&languages=et|en&format=json"
+        )
+        ed = _get_json(e_url, timeout=3.0)
+        ent = (ed.get("entities") or {}).get(qid) or {}
+        labels = ent.get("labels") or {}
+        descs = ent.get("descriptions") or {}
+        title = ((labels.get(lang_pref) or labels.get("en") or {}).get("value") or hits[0].get("label") or clean_q)
+        desc = ((descs.get(lang_pref) or descs.get("en") or {}).get("value") or "")
+        claims = ent.get("claims") or {}
+
+        linked_props = [
+            ("P36", "Pealinn" if is_et else "Capital"),
+            ("P17", "Riik" if is_et else "Country"),
+            ("P170", "Looja" if is_et else "Creator"),
+            ("P50", "Autor" if is_et else "Author"),
+            ("P61", "Avastaja/leiutaja" if is_et else "Discoverer/inventor"),
+            ("P112", "Asutaja" if is_et else "Founder"),
+            ("P38", "Valuuta" if is_et else "Currency"),
+        ]
+        need_qids: List[str] = []
+        prop_qids: Dict[str, List[str]] = {}
+        for pid, _lbl in linked_props:
+            qids = _wd_entity_ids(claims.get(pid) or [], limit=2)
+            if qids:
+                prop_qids[pid] = qids
+                need_qids.extend(qids)
+
+        resolved_names: Dict[str, str] = {}
+        if need_qids:
+            uniq_q = "|".join(dict.fromkeys(need_qids[:12]))
+            ref_url = f"https://www.wikidata.org/w/api.php?action=wbgetentities&ids={urllib.parse.quote(uniq_q)}&props=labels&languages=et|en&format=json"
+            rd = _get_json(ref_url, timeout=2.5)
+            for rq, r_ent in (rd.get("entities") or {}).items():
+                r_lbls = r_ent.get("labels") or {}
+                resolved_names[rq] = (r_lbls.get(lang_pref) or r_lbls.get("en") or {}).get("value") or rq
+
+        facts: Dict[str, str] = {}
+        for pid, lbl in linked_props:
+            if pid in prop_qids:
+                vals = [resolved_names.get(q_i, q_i) for q_i in prop_qids[pid]]
+                if vals:
+                    facts[lbl] = ", ".join(vals)
+
+        pop = _wd_format_quantity(claims.get("P1082") or [])
+        if pop:
+            facts["Rahvaarv" if is_et else "Population"] = pop
+        elev = _wd_format_quantity(claims.get("P2044") or [], " m")
+        if elev:
+            facts["Kõrgus merepinnast" if is_et else "Elevation"] = elev
+        height = _wd_format_quantity(claims.get("P2048") or [], " m")
+        if height and not elev:
+            facts["Kõrgus" if is_et else "Height"] = height
+        length = _wd_format_quantity(claims.get("P2043") or [], " km" if "river" in desc.lower() or "jõgi" in desc.lower() else "")
+        if length:
+            facts["Pikkus" if is_et else "Length"] = length
+        area = _wd_format_quantity(claims.get("P2046") or [], " km²")
+        if area:
+            facts["Pindala" if is_et else "Area"] = area
+        if claims.get("P274"):
+            f_dv = (claims["P274"][0].get("mainsnak") or {}).get("datavalue") or {}
+            if isinstance(f_dv.get("value"), str):
+                facts["Keemiline valem" if is_et else "Chemical formula"] = f_dv["value"]
+        born = _wd_format_time(claims.get("P569") or [])
+        if born:
+            facts["Sündinud" if is_et else "Born"] = born
+        founded = _wd_format_time(claims.get("P571") or [])
+        if founded:
+            facts["Asutatud / loodud" if is_et else "Founded / inception"] = founded
+
+        if not desc and not facts:
+            _WIKIDATA_CACHE[ck] = (now, None)
+            return None
+
+        pack = {"title": title, "description": desc, "facts": facts, "qid": qid}
+        _WIKIDATA_CACHE[ck] = (now, pack)
+        return pack
+    except Exception:
+        return None
+
+
+def search_stackoverflow(query: str) -> List[Dict[str, str]]:
+    """Query StackExchange API for top programming answers without authentication or scraping."""
+    clean_q = re.sub(r"\s+", " ", query.strip())
+    if len(clean_q) < 4:
+        return []
+    ck = clean_q.lower()
+    now = time.time()
+    cached = _STACKEX_CACHE.get(ck)
+    if cached and now - cached[0] < 600:
+        return cached[1]
+    try:
+        url = (
+            "https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance"
+            f"&site=stackoverflow&pagesize=3&q={urllib.parse.quote(clean_q)}"
+        )
+        data = _get_json(url, timeout=3.0)
+        items = data.get("items") or []
+        out: List[Dict[str, str]] = []
+        for it in items[:3]:
+            title = (it.get("title") or "").strip()
+            link = (it.get("link") or "").strip()
+            tags = ", ".join((it.get("tags") or [])[:4])
+            score = it.get("score", 0)
+            if title and link:
+                out.append({"title": title, "link": link, "tags": tags, "score": str(score)})
+        _STACKEX_CACHE[ck] = (now, out)
+        return out
+    except Exception:
+        return []
+

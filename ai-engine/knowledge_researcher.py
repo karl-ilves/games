@@ -17,6 +17,8 @@ from web_tools import (
     fetch_duckduckgo_instant,
     fetch_google_news_rss,
     fetch_website_summary,
+    fetch_wikidata_fact,
+    translate_text,
     try_cross_lang_translate,
     try_weather_tool,
 )
@@ -26,24 +28,27 @@ ET_WEEKDAYS = [
 ]
 
 _WIKI_CACHE: Dict[str, Tuple[float, Dict[str, str]]] = {}
+_FULL_ARTICLE_CACHE: Dict[str, str] = {}
 
 QUESTION_STOPWORDS = {
     "mis", "kes", "miks", "millal", "kuidas", "kus", "kuhu", "kust", "kelle", "mida",
     "palju", "mitu", "on", "oli", "ole", "see", "need", "üks", "kas", "aga", "ja", "või",
-    "ning", "et", "kui", "siis", "mulle", "minu", "teie", "sa", "ta", "nad", "palun",
-    "ütle", "räägi", "seleta", "selgita", "täpselt", "lähemalt", "tegelt", "kohta",
-    "ikka", "siiski", "vist", "äkki", "tegelikult", "päriselt", "lihtsalt", "üldse",
-    "niisama", "midagi", "seal", "siin", "nüüd", "praegu", "veel", "juba", "ju", "küll",
-    "väga", "päris", "nagu", "isegi", "ega", "noh",
+    "ning", "et", "kui", "siis", "mulle", "minu", "teie", "sa", "ta", "nad", "palun", "paluks",
+    "ütle", "räägi", "seleta", "selgita", "täpselt", "lähemalt", "tegelt", "kohta", "tahaksin", "sooviksin",
+    "ikka", "siiski", "vist", "äkki", "tegelikult", "päriselt", "lihtsalt", "üldse", "lihtsate", "sõnadega",
+    "niisama", "midagi", "seal", "siin", "nüüd", "praegu", "veel", "juba", "ju", "küll", "aastasele",
+    "väga", "päris", "nagu", "isegi", "ega", "noh", "aitäh", "tead",
     "what", "who", "whom", "whose", "why", "when", "where", "which", "how", "is", "are",
     "am", "was", "were", "do", "does", "did", "can", "could", "the", "a", "an", "in",
     "on", "of", "to", "for", "from", "with", "about", "tell", "me", "explain", "many",
     "much", "there", "just", "really", "actually", "something", "anything", "nothing", "even",
+    "simple", "terms", "simply", "please", "give",
 }
 
 WH_CLUES = {
-    "why": ("because", "due to", "caused by", "since", "scatter", "sest", "kuna", "tõttu", "põhjus"),
-    "when": ("century", "year", "born", "founded", "built", "sündis", "aastal", "sajand", "loodi", "ehitati"),
+    "why": ("because", "due to", "caused by", "since", "scatter", "reason", "result of", "sest", "kuna", "tõttu", "põhjus", "põhjustab"),
+    "how": ("mechanism", "works by", "process", "produces", "vibrat", "by ", "using", "through", "toimib", "töötab", "mehhanism", "tekib", "moodustub"),
+    "when": ("century", "year", "born", "founded", "built", "discovered", "sündis", "aastal", "sajand", "loodi", "ehitati", "avastati"),
     "how_many": (),  # boosted by digits
     "what_do": ("oxygen", "carbon", "air", "inhale", "exhale", "respiration", "hapnik", "süsihappegaas", "õhk", "koosneb", "sisaldab"),
 }
@@ -168,8 +173,12 @@ def try_self_and_system_introspection(
             "kes sa oled", "kes sina oled", "kes te olete", "mis sa oled", "mis mudel",
             "who are you", "what are you", "what model", "kas sa oled chatgpt",
             "kas sa oled gemini", "kas sa oled andmebaas", "mis keeles sa oled",
-            "pi 5", "rpi", "tehisintellekt", "transformer",
+            "kas sa oled tehisintellekt", "are you an ai", "are you ai",
+            "sinu mudel", "sinu arhitektuur", "kuidas sinu ai",
         )
+    ) or (
+        any(k in norm for k in ("pi 5", "rpi", "transformer"))
+        and any(p in norm for p in ("sa ", "sul", "sinu", "you", "your", "server", "playard"))
     )
     asks_hardware = bool(
         re.search(r"\b(?:server\w*|temperatuur\w*|ram|cpu|s\.2|status)\b|\bmälu on alles|\bserveri olek", norm)
@@ -265,9 +274,11 @@ def _reformulate_search_queries(msg: str, active_topic: Optional[str]) -> Tuple[
     q_kind = "general"
     if any(low.startswith(w) for w in ("miks ", "why ")) or " miks " in low or " why " in low:
         q_kind = "why"
+    elif any(low.startswith(w) for w in ("kuidas ", "how ")) or " kuidas " in low or " how " in low:
+        q_kind = "how"
     elif any(low.startswith(w) for w in ("millal ", "when ")) or " mis aastal " in low:
         q_kind = "when"
-    elif any(w in low for w in ("mitu ", "how many ", "kui palju ", "how old ", "kui vana ")):
+    elif any(w in low for w in ("mitu ", "how many ", "kui palju ", "how old ", "kui vana ", "kui kõrge", "kui sügav", "kui pikk", "kui suur", "kui kaugel")):
         q_kind = "how_many"
     elif any(w in low for w in ("hingab", "hingavad", "breathe", "breath", "koosneb", "made of", "eat", "sööb", "söövad")):
         q_kind = "what_do"
@@ -278,27 +289,26 @@ def _reformulate_search_queries(msg: str, active_topic: Optional[str]) -> Tuple[
         expanded = re.sub(r"\b(see|seda|selle|sellest|selles|seal|sealt|ta|tema|teda|tal|talle|it|this|that|there)\b", active_topic.lower(), low)
 
     words = [w for w in re.findall(r"[a-zõäöü0-9-]+", expanded) if w not in QUESTION_STOPWORDS and len(w) >= 2]
-    # Domain hints for tricky colloquial queries like "what humans breath" -> breathing/respiration
     if "breath" in expanded or "breathe" in expanded or "hinga" in expanded:
         if any(w in expanded for w in ("human", "people", "inimene", "inimesed")):
             words = ["breathing", "respiration", "oxygen", "humans"] if "human" in expanded else ["hingamine", "hapnik", "inimene"]
 
     content_query = " ".join(words[:6]).strip()
+    attr_adjs = {"maailma", "eesti", "euroopa", "world", "biggest", "largest", "highest", "kõrge", "kõrgune", "suur", "pikk", "sügav", "tall", "high", "deep", "long"}
+    entity_words = [w for w in words if w not in attr_adjs]
     queries = []
+    if entity_words and entity_words != words and len(entity_words) >= 1:
+        queries.append(" ".join(entity_words[:5]))
     if content_query:
         queries.append(content_query)
-    # Also try stripped "maailma/eesti ..." or last 2-3 nouns as backup
     if len(words) >= 3:
         queries.append(" ".join(words[:3]))
-    if len(words) >= 2 and words[0] in ("maailma", "eesti", "euroopa", "world", "biggest", "largest", "highest"):
-        queries.append(" ".join(words[1:]))
 
-    # Deduplicate keeping order
     dedup: List[str] = []
     for q in queries:
         if q and q not in dedup:
             dedup.append(q)
-    return dedup, q_kind, [w for w in words if len(w) >= 3]
+    return dedup, q_kind, [w for w in (entity_words or words) if len(w) >= 3]
 
 
 def _score_sentence(sent: str, keywords: List[str], q_kind: str) -> float:
@@ -311,7 +321,7 @@ def _score_sentence(sent: str, keywords: List[str], q_kind: str) -> float:
             score += 4.0
         elif len(st) >= 3 and (st in s_low or fold_estonian(st) in s_fold):
             score += 2.5
-    if q_kind == "why" and any(c in s_low for c in WH_CLUES["why"]):
+    if q_kind in ("why", "how") and any(c in s_low for c in WH_CLUES.get(q_kind, ())):
         score += 3.5
     if q_kind == "when" and re.search(r"\b\d{3,4}\b", s_low):
         score += 3.0
@@ -319,10 +329,119 @@ def _score_sentence(sent: str, keywords: List[str], q_kind: str) -> float:
         score += 3.5
     if q_kind == "what_do" and any(c in s_low for c in WH_CLUES["what_do"]):
         score += 4.5
-    # Penalize vague boilerplate/disambiguation sentences
     if "võib tähendada mitut" in s_low or "may refer to" in s_low or len(sent) < 25:
         score -= 10.0
     return score
+
+
+def _fetch_wiki_full_article(title: str, lang: str) -> str:
+    cache_k = f"{lang}:{title.lower()}"
+    if cache_k in _FULL_ARTICLE_CACHE:
+        return _FULL_ARTICLE_CACHE[cache_k]
+    try:
+        url = (
+            f"https://{lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1"
+            f"&format=json&titles={urllib.parse.quote(title)}"
+        )
+        data = _http_get_json(url, timeout=3.4)
+        pages = (data.get("query") or {}).get("pages") or {}
+        for p in pages.values():
+            ext = (p.get("extract") or "").strip()
+            if ext:
+                if len(_FULL_ARTICLE_CACHE) > 80:
+                    _FULL_ARTICLE_CACHE.clear()
+                _FULL_ARTICLE_CACHE[cache_k] = ext
+                return ext
+    except Exception:
+        pass
+    return ""
+
+
+def _split_wiki_sentences(text: str) -> List[str]:
+    return [
+        s.strip()
+        for s in re.split(r"(?<=[.!?])\s+(?=[A-ZÕÄÖÜ\"„(0-9])", text)
+        if len(s.strip()) > 22
+        and not s.strip().startswith("==")
+        and not s.strip().endswith("...")
+        and s.strip()[-1:] in ".!?"
+    ]
+
+
+def _pick_best_sentences(extract: str, title: str, keywords: List[str], q_kind: str, full_sections: bool = False) -> Tuple[float, str]:
+    title_bonus = 0.0
+    tl = fold_estonian(title.lower())
+    tl_words = set(re.findall(r"[a-z0-9-]+", tl))
+    kw_set = {fold_estonian(kw) for kw in keywords}
+    if kw_set and tl_words == kw_set:
+        title_bonus += 5.0
+    for kw in keywords:
+        st = fold_estonian(stem_word(kw))
+        if len(st) >= 3 and st in tl:
+            title_bonus += 2.5
+    if any(b in tl_words for b in ("disaster", "accident", "film", "song", "album", "novel", "murder", "1996") if b not in kw_set):
+        title_bonus -= 5.0
+
+    intro_sents = _split_wiki_sentences(extract.split("\n==")[0])
+    first_ctx = intro_sents[0] if intro_sents else ""
+
+    if not full_sections:
+        scored = []
+        for idx, s in enumerate(intro_sents[:10]):
+            scored.append((_score_sentence(s, keywords, q_kind) + (1.2 if idx == 0 else 0.0), idx, s))
+        if not scored:
+            return -999.0, ""
+        scored.sort(key=lambda x: x[0], reverse=True)
+        picked = {0}
+        for _, idx, _ in scored[:2]:
+            picked.add(idx)
+        chosen = " ".join(intro_sents[i] for i in sorted(picked)[:3])
+        return scored[0][0] + title_bonus, chosen
+
+    sec_parts = re.split(r"\n==+\s*([^=\n]+?)\s*==+\n", extract)
+    sec_clues = (
+        "mechanism", "cause", "causes", "biology", "physiology", "history", "etymology",
+        "origin", "properties", "structure", "function", "composition", "effect", "effects",
+        "põhjus", "ajalugu", "tööpõhimõte", "ehitus", "koostis", "päritolu", "ülevaade",
+    )
+    all_scored: List[Tuple[float, int, str]] = []
+    pos_idx = 0
+    for s in intro_sents[:8]:
+        all_scored.append((_score_sentence(s, keywords, q_kind) + (1.0 if pos_idx == 0 else 0.0), pos_idx, s))
+        pos_idx += 1
+
+    idx_s = 1
+    body_scored: List[Tuple[float, int, str]] = []
+    while idx_s + 1 < len(sec_parts):
+        sec_hdr = sec_parts[idx_s].lower().strip()
+        sec_body = sec_parts[idx_s + 1]
+        idx_s += 2
+        if any(skip in sec_hdr for skip in ("see also", "references", "external links", "notes", "vaata ka", "viited", "välislingid")):
+            continue
+        is_causal_hdr = any(c in sec_hdr for c in ("mechanism", "cause", "causes", "physiology", "purpose", "function", "põhjus", "tööpõhimõte"))
+        sec_boost = (4.5 if (q_kind in ("why", "how") and is_causal_hdr) else 2.0) if (any(c in sec_hdr for c in sec_clues) or any(stem_word(kw) in sec_hdr for kw in keywords if len(kw) >= 3)) else 0.0
+        for s in _split_wiki_sentences(sec_body)[:12]:
+            sc = _score_sentence(s, keywords, q_kind) + sec_boost
+            all_scored.append((sc, pos_idx, s))
+            body_scored.append((sc, pos_idx, s))
+            pos_idx += 1
+
+    if not all_scored:
+        return -999.0, ""
+    all_scored.sort(key=lambda x: x[0], reverse=True)
+    body_scored.sort(key=lambda x: x[0], reverse=True)
+    top_sc = all_scored[0][0] + title_bonus
+    chosen_list: List[str] = []
+    if first_ctx:
+        chosen_list.append(first_ctx)
+    if q_kind in ("why", "how") and body_scored and body_scored[0][2] not in chosen_list:
+        chosen_list.append(body_scored[0][2])
+    for _, _, cand_s in all_scored[:5]:
+        if cand_s not in chosen_list:
+            chosen_list.append(cand_s)
+        if len(chosen_list) >= 3:
+            break
+    return top_sc, " ".join(chosen_list)
 
 
 def _search_and_read_wiki(queries: List[str], keywords: List[str], q_kind: str, lang: str) -> Optional[Tuple[float, Dict[str, str]]]:
@@ -334,7 +453,6 @@ def _search_and_read_wiki(queries: List[str], keywords: List[str], q_kind: str, 
             )
             s_data = _http_get_json(s_url, timeout=2.5)
             hits = s_data.get("query", {}).get("search", []) or []
-            # If weak/empty results and Wikipedia offers a spell suggestion ("Pythagorus" -> "Pythagoras"), follow it!
             sug = (s_data.get("query", {}).get("searchinfo") or {}).get("suggestion")
             if sug and (len(hits) == 0 or len(keywords) >= 1):
                 s_url2 = (
@@ -359,17 +477,17 @@ def _search_and_read_wiki(queries: List[str], keywords: List[str], q_kind: str, 
             if not titles:
                 continue
 
-            # Batched intro extract lookup (1 HTTP call for top 3 titles!)
             titles_param = "|".join(titles)
             ex_url = (
                 f"https://{lang}.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1"
-                f"&exchars=1600&format=json&titles=" + urllib.parse.quote(titles_param)
+                f"&exchars=1200&format=json&titles=" + urllib.parse.quote(titles_param)
             )
             ex_data = _http_get_json(ex_url, timeout=2.6)
             pages = (ex_data.get("query") or {}).get("pages") or {}
 
             best_score = -999.0
             best_pack: Optional[Dict[str, str]] = None
+            ranked_titles: List[Tuple[float, str]] = []
             for page in pages.values():
                 title = page.get("title", "")
                 extract = (page.get("extract") or "").strip()
@@ -377,30 +495,24 @@ def _search_and_read_wiki(queries: List[str], keywords: List[str], q_kind: str, 
                     continue
                 if "võib tähendada mitut" in extract.lower() or "may refer to:" in extract.lower():
                     continue
-                sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-ZÕÄÖÜ\"„(])", extract) if len(s.strip()) > 15]
-                if not sents:
-                    continue
-                # Score individual sentences + title overlap
-                scored_sents = []
-                title_bonus = 0.0
-                tl = fold_estonian(title.lower())
-                for kw in keywords:
-                    st = fold_estonian(stem_word(kw))
-                    if len(st) >= 3 and st in tl:
-                        title_bonus += 2.5
-                for idx, s in enumerate(sents[:10]):
-                    sc = _score_sentence(s, keywords, q_kind) + (1.2 if idx == 0 else 0.0)
-                    scored_sents.append((sc, idx, s))
-                scored_sents.sort(key=lambda x: x[0], reverse=True)
-                top_sc = scored_sents[0][0] + title_bonus
-                # Pick first sentence (context) + highest-scoring answering sentence if different
-                picked_idxs = {0}
-                for _, idx, _ in scored_sents[:2]:
-                    picked_idxs.add(idx)
-                chosen = " ".join(sents[i] for i in sorted(picked_idxs)[:3])
-                if top_sc > best_score:
-                    best_score = top_sc
+                sc, chosen = _pick_best_sentences(extract, title, keywords, q_kind, full_sections=False)
+                if chosen:
+                    ranked_titles.append((sc, title))
+                if sc > best_score and chosen:
+                    best_score = sc
                     best_pack = {"title": title, "summary": chosen, "lang": lang}
+
+            # Read full plain-text sections for causal/how/quantitative queries or weak intro scores
+            need_deep = q_kind in ("why", "how", "what_do", "when", "how_many") or best_score < 9.0
+            if need_deep and ranked_titles:
+                ranked_titles.sort(key=lambda x: x[0], reverse=True)
+                for _sc0, top_title in ranked_titles[:1]:
+                    full_ext = _fetch_wiki_full_article(top_title, lang)
+                    if full_ext and len(full_ext) > 300:
+                        f_sc, f_chosen = _pick_best_sentences(full_ext, top_title, keywords, q_kind, full_sections=True)
+                        if f_chosen and f_sc >= best_score:
+                            best_score = f_sc
+                            best_pack = {"title": top_title, "summary": f_chosen, "lang": lang}
 
             if best_pack and best_score >= 4.5:
                 return best_score, best_pack
@@ -527,7 +639,7 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
         except Exception:
             pass
 
-    # Never send AI-directed conversational questions, idioms, or bare follow-up phrases to Wikipedia/News!
+    # Never send AI-directed conversational questions, generative commands, idioms, or bare follow-up phrases to Wikipedia/News!
     casual_blocks = (
         "räägi veel", "räägi lähemalt", "veel", "edasi", "more", "tell me more", "explain more", "continue",
         "mis ikka", "mis seal ikka", "mis mõttes", "mis asja", "mis värk", "kuidas nii", "miks nii",
@@ -536,6 +648,8 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
     if norm in casual_blocks or any(cb in norm for cb in ("mis ikka", "ei küsinud", "mis mõttes", "mis värk")):
         return None
     if re.search(r"\b(?:kas sa|kas te|oled sa|oskad sa|räägi midagi|ütle midagi|mida sa arvad|mis sa arvad|can you|do you)\b", norm):
+        return None
+    if re.match(r"^(?:kirjuta|loo|genereeri|koosta|tee|anna|paku|mõtle välja|write|create|compose|generate|make|give me)\b", norm):
         return None
 
     # Must look like an informational/science/world question OR contain "?" OR be 2+ meaningful words without pure smalltalk
@@ -556,6 +670,23 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
     if not queries or not keywords:
         return None
 
+    attr_kws = (
+        "kõrge", "kõrgus", "kui suur", "pindala", "rahvaarv", "elanik", "pealinn", "valem",
+        "sündinud", "asutatud", "loodud", "kes maalis", "kes kirjutas", "kes leiutas", "kes asutas",
+        "population", "capital", "elevation", "height", "tall", "area", "formula", "born", "founded",
+        "who wrote", "who painted", "who invented", "who discovered", "who founded", "currency",
+    )
+    wants_attr = any(ak in norm for ak in attr_kws)
+    wd_pack: Optional[Dict[str, Any]] = None
+    if wants_attr:
+        wd_q = re.sub(
+            r"\b(?:kui kõrge|kõrgus|pindala|rahvaarv|pealinn|keemiline valem|valem|millal|sündinud|asutatud|loodud|kes maalis|kes kirjutas|kes leiutas|kes asutas|kui palju|on|oli|population of|capital of|elevation of|height of|area of|formula of|formula for|who wrote|who painted|who invented|who founded|what is the|whats the)\b",
+            " ",
+            queries[0],
+        )
+        wd_q = re.sub(r"\s+", " ", wd_q).strip() or queries[0]
+        wd_pack = fetch_wikidata_fact(wd_q, is_et)
+
     cache_key = f"{'et' if is_et else 'en'}:{'|'.join(queries)}"
     now_ts = datetime.datetime.now().timestamp()
     cached = _WIKI_CACHE.get(cache_key)
@@ -570,9 +701,38 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
                 adj_sc = cand[0] + (1.5 if (is_et and lang == "et") or (not is_et and lang == "en") else 0.0)
                 if not best_overall or adj_sc > best_overall[0]:
                     best_overall = (adj_sc, cand[1])
-                if adj_sc >= 9.0:
+                if adj_sc >= 11.0 and len(cand[1].get("summary", "")) >= 180:
                     break
+
+        # Cross-lingual bridge: if Estonian query is causal/deep or Estonian Wiki was weak/stub, query English Wikipedia via translation
+        need_en_bridge = is_et and (
+            not best_overall
+            or best_overall[0] < 10.5
+            or (q_kind in ("why", "how", "what_do", "how_many") and len(best_overall[1].get("summary", "")) < 220)
+        )
+        if need_en_bridge:
+            en_q, ok_tr = translate_text(msg.strip(), "et", "en")
+            if ok_tr and en_q and en_q.lower() != msg.lower():
+                en_queries, en_kind, en_kws = _reformulate_search_queries(en_q, None)
+                if en_queries and en_kws:
+                    en_cand = _search_and_read_wiki(en_queries, en_kws, en_kind, "en")
+                    if en_cand:
+                        en_sc = en_cand[0] + 1.0
+                        if not best_overall or en_sc > best_overall[0]:
+                            best_overall = (en_sc, en_cand[1])
+
         if not best_overall:
+            if wd_pack and wd_pack.get("facts"):
+                fact_lines = "\n".join(f"- **{k}:** {v}" for k, v in list(wd_pack["facts"].items())[:5])
+                desc_line = f" *({wd_pack['description']})*" if wd_pack.get("description") else ""
+                return {
+                    "tool": "wiki_search",
+                    "title": wd_pack["title"],
+                    "topic": wd_pack["title"],
+                    "summary": f"Wikidata: {wd_pack['title']}",
+                    "thought": f"2. Leidsin täpsed entsüklopeedilised faktid Wikidata teadmusgraafist (`{wd_pack['title']}`).",
+                    "reply": f"**{wd_pack['title']}**{desc_line}\n{fact_lines}",
+                }
             ddg = fetch_duckduckgo_instant(queries[0])
             if ddg:
                 ddg_sum, _ = ensure_reply_language(ddg["summary"], is_et)
@@ -603,18 +763,56 @@ def try_live_research_qa(msg: str, frame: Dict[str, Any], is_et: bool) -> Option
     summary, did_tr = ensure_reply_language(res["summary"], is_et, source_lang=res.get("lang"))
     if is_et and res["lang"] == "en":
         src_note = "tõlgitud allikast en.wikipedia" if did_tr else "allikas: en.wikipedia"
-        reply = f"**{res['title']}** *({src_note})*\n{summary}"
+        header = f"**{res['title']}** *({src_note})*"
     elif (not is_et) and res["lang"] != "en":
         src_note = f"translated from {res['lang']}.wikipedia" if did_tr else f"source: {res['lang']}.wikipedia"
-        reply = f"**{res['title']}** *({src_note})*\n{summary}"
+        header = f"**{res['title']}** *({src_note})*"
     else:
-        reply = f"**{res['title']}**\n{summary}"
+        header = f"**{res['title']}**"
+
+    wd_block = ""
+    if wd_pack and wd_pack.get("facts"):
+        fact_items = " · ".join(f"**{k}:** {v}" for k, v in list(wd_pack["facts"].items())[:4])
+        wd_block = f"\n- {fact_items}"
+
+    reply = f"{header}{wd_block}\n{summary}"
 
     return {
         "tool": "wiki_search",
         "title": res["title"],
         "topic": res["title"],
         "summary": f"{res['lang']}: {res['title']}",
-        "thought": f"2. Sõnastasin otsingu (`{queries[0]}`), hindasin kandidaatide lauseid ja leidsin täpse vastuse artiklist \"{res['title']}\" ({res['lang']}).",
+        "thought": f"2. Sõnastasin otsingu (`{queries[0]}`), lugesin asjakohaseid lõike ning sünteesisin täpse vastuse allikast \"{res['title']}\" ({res['lang']}).",
         "reply": reply,
     }
+
+
+def research_topic_context(topic_or_query: str, is_et: bool) -> Optional[Dict[str, str]]:
+    """Fetch concise background facts on any topic (cached full-article / summary / Wikidata)."""
+    clean = topic_or_query.strip()
+    if len(clean) < 2:
+        return None
+    queries, q_kind, kws = _reformulate_search_queries(clean, None)
+    if not queries:
+        queries, kws = [clean], [clean.lower()]
+    langs = ["et", "en"] if is_et else ["en", "et"]
+    for lang in langs:
+        cand = _search_and_read_wiki(queries, kws or [clean.lower()], q_kind, lang)
+        if cand:
+            res = cand[1]
+            summary, _ = ensure_reply_language(res["summary"], is_et, source_lang=res.get("lang"))
+            return {"title": res["title"], "summary": summary, "lang": res["lang"]}
+    if is_et:
+        en_q, ok_tr = translate_text(clean, "et", "en")
+        if ok_tr and en_q:
+            cand_en = _search_and_read_wiki([en_q], re.findall(r"[a-z]{3,}", en_q.lower()), "general", "en")
+            if cand_en:
+                res = cand_en[1]
+                summary, _ = ensure_reply_language(res["summary"], True, source_lang="en")
+                return {"title": res["title"], "summary": summary, "lang": "en"}
+    ddg = fetch_duckduckgo_instant(queries[0])
+    if ddg:
+        summary, _ = ensure_reply_language(ddg["summary"], is_et)
+        return {"title": ddg["title"], "summary": summary, "lang": "en"}
+    return None
+

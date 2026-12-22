@@ -1,5 +1,6 @@
 import { yardService } from '../shared/yardService';
 import { getAdvertisedGames, AdvertisedGame } from '../shared/advertisedGames';
+import { requestRewardedAd } from './adConsent';
 
 export function setupAdRewardModal() {
     const btnWatchAd = document.getElementById('btn-watch-ad-pbx');
@@ -168,7 +169,17 @@ export function setupAdRewardModal() {
 
     btnWatchAd.addEventListener('click', (e) => {
         e.stopPropagation();
-        startAdPlayback();
+        requestRewardedAd(
+            () => {
+                if (modalBuyPbx) modalBuyPbx.style.display = 'none';
+                modalAdPlayer.style.display = 'flex';
+                isAdFinished = false;
+                finishAdReward();
+            },
+            () => {
+                startAdPlayback();
+            }
+        );
     });
 
     if (btnCloseAd) {

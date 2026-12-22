@@ -1136,7 +1136,230 @@
             color: #2ecc71;
             cursor: default;
         }
+
+        /* Ad-Readiness, Editorial, FAQ & Consent UI */
+        .hub-ad-slot {
+            margin: 44px auto 12px;
+            min-height: 90px;
+            border-radius: 14px;
+            background: rgba(24, 33, 44, 0.65);
+            border: 1px dashed rgba(0, 242, 254, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 16px;
+            color: #7d8f9f;
+            font-size: 0.85rem;
+        }
+        .hub-editorial-section {
+            margin-top: 44px;
+            text-align: left;
+            background: #1a232e;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 26px;
+        }
+        .hub-editorial-section h2 {
+            margin: 0 0 10px 0;
+            color: #00f2fe;
+            font-size: 1.45rem;
+        }
+        .hub-editorial-section > p {
+            color: #b4c2d0;
+            line-height: 1.65;
+            margin: 0 0 18px 0;
+        }
+        .hub-editorial-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+        .hub-editorial-card {
+            background: rgba(19, 25, 32, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .hub-editorial-card h3 {
+            margin: 0 0 6px 0;
+            color: #0be881;
+            font-size: 1rem;
+        }
+        .hub-editorial-card p {
+            margin: 0;
+            color: #9fb0c0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .accordion {
+            margin-top: 28px;
+            text-align: left;
+            background: #1a232e;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 26px;
+        }
+        .accordion h2 {
+            margin: 0 0 14px 0;
+            color: #00f2fe;
+            font-size: 1.35rem;
+        }
+        .accordion details {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 12px 0;
+        }
+        .accordion details:last-of-type {
+            padding-bottom: 0;
+        }
+        .accordion summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: #e6edf3;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .accordion summary::-webkit-details-marker { display: none; }
+        .accordion summary::after {
+            content: '+';
+            color: #00f2fe;
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+        .accordion details[open] > summary::after {
+            content: '−';
+        }
+        .accordion details p {
+            margin: 10px 0 0 0;
+            color: #9fb0c0;
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+        .site-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(13, 18, 24, 0.92);
+            padding: 28px 20px 36px;
+            text-align: center;
+            color: #8899a6;
+            font-size: 0.9rem;
+        }
+        .site-footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 12px;
+        }
+        .site-footer-links a,
+        .footer-link-btn {
+            color: #b4c2d0;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .site-footer-links a:hover,
+        .footer-link-btn:hover {
+            color: #00f2fe;
+        }
+        .consent-bar {
+            position: fixed;
+            left: 16px;
+            bottom: 16px;
+            max-width: min(640px, calc(100vw - 32px));
+            z-index: 1100;
+            background: rgba(19, 25, 32, 0.97);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            border-radius: 14px;
+            padding: 10px 14px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .consent-bar[hidden],
+        #consent-minor-notice[hidden] {
+            display: none !important;
+        }
+        .consent-bar-text {
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            line-height: 1.35;
+            flex: 1 1 260px;
+            text-align: left;
+        }
+        .consent-bar-text a { color: #00f2fe; }
+        .consent-bar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .consent-btn {
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #e6edf3;
+            font-family: inherit;
+        }
+        .consent-btn.primary {
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #0b1117;
+            border: none;
+        }
+        .consent-btn:hover { filter: brightness(1.1); }
+        #playard-consent-dialog {
+            padding: 0;
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            border-radius: 18px;
+            background: #18212b;
+            color: #e6edf3;
+            max-width: 480px;
+            width: calc(100% - 24px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+        }
+        #playard-consent-dialog::backdrop {
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(6px);
+        }
+        .consent-dialog-body {
+            padding: 24px;
+            text-align: left;
+        }
+        .consent-toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding: 12px;
+            background: rgba(19, 25, 32, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        @media (max-width: 720px) {
+            .consent-bar {
+                left: 12px;
+                right: 12px;
+                bottom: 12px;
+                max-width: none;
+            }
+        }
     </style>
+    <!-- Add your Google AdSense / H5 Games Ads Publisher ID (e.g. ca-pub-1234567890123456) once approved -->
+    <meta name="google-adsense-account" content="">
 </head>
 <body>
 
@@ -1285,7 +1508,7 @@
         </div>
     </div>
 
-    <div class="hub-container">
+    <main class="hub-container">
         <h1 class="hero-title">Welcome to Playard Games</h1>
         <p class="hero-subtitle">Play 3D simulators, explore community-created worlds, and create your own games!</p>
 
@@ -2097,7 +2320,67 @@
                 </div>
             </div>
         </div>
-    </div>
+
+        <!-- Reserved CLS-Safe Display Ad Container (populated once AdSense Publisher ID is configured) -->
+        <aside id="playard-hub-ad-slot" class="hub-ad-slot" aria-label="Advertisement">
+            <span>Sponsored Space &middot; Reserved container prevents layout shift while ads load</span>
+        </aside>
+
+        <!-- Original Crawlable Platform Overview & Controls Guide -->
+        <section id="about-playard" class="hub-editorial-section" aria-labelledby="about-playard-heading">
+            <h2 id="about-playard-heading">Play Free 3D &amp; Arcade Browser Games on Playard</h2>
+            <p>
+                Playard Games is an instant-play browser gaming platform powered by real-time 3D WebGL technology.
+                Launch directly into metro train driving, open-road car simulators, multiplayer arenas, classic arcade challenges, or community-created worlds without downloads or plugins.
+            </p>
+            <div class="hub-editorial-grid">
+                <div class="hub-editorial-card">
+                    <h3>🎮 Instant Desktop &amp; Mobile Play</h3>
+                    <p>All games run smoothly in desktop and mobile browsers with automatic keyboard, mouse, and adaptive touch controls.</p>
+                </div>
+                <div class="hub-editorial-card">
+                    <h3>✨ Build Worlds in Creator Studio</h3>
+                    <p>Create custom 3D levels and obstacle challenges in Playard Creator Studio and submit them for community showcase approval.</p>
+                </div>
+                <div class="hub-editorial-card">
+                    <h3>🎨 Shared Avatar &amp; PlayBux</h3>
+                    <p>Customize your 3D character, keep daily streak bonuses, and earn virtual PlayBux (PBX) rewards across games.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Accessible Native FAQ Accordion -->
+        <section class="accordion" aria-labelledby="faq-heading">
+            <h2 id="faq-heading">Frequently Asked Questions</h2>
+            <details>
+                <summary>Do I need to download software or create an account to play?</summary>
+                <p>No downloads are required, and you can play official and community games immediately as a guest. Creating a free account lets you save avatars, add friends, sync cloud progress, and publish levels in Creator Studio.</p>
+            </details>
+            <details>
+                <summary>How do PlayBux (PBX) rewards work?</summary>
+                <p>PlayBux (PBX) are virtual in-platform points earned through daily streaks, gameplay milestones, or optional rewarded ads. PlayBux have no real-world monetary value and are used strictly for unlocking in-game avatar items.</p>
+            </details>
+            <details>
+                <summary>How does Playard protect younger players and privacy?</summary>
+                <p>Playard enforces age ratings on 10+ modes, protects guest sessions with privacy-by-default settings, and automatically enables non-personalized, child-safe ad flags whenever a logged-in account is under 13.</p>
+            </details>
+            <details>
+                <summary>How can I report a bug or submit a moderation request?</summary>
+                <p>Click the Report Bug button in the top navigation bar or visit our Contact page to email the administrator directly at 1karl.ilves@gmail.com.</p>
+            </details>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <nav class="site-footer-links" aria-label="Legal and support links">
+            <a href="/about.html">About Playard</a>
+            <a href="/privacy.html">Privacy Policy</a>
+            <a href="/terms.html">Terms of Service</a>
+            <a href="/contact.html">Contact Support</a>
+            <button type="button" id="btn-open-cookie-prefs" class="footer-link-btn">Cookie Preferences</button>
+        </nav>
+        <p style="margin: 0;">&copy; 2026 Playard Games &middot; Free 3D &amp; Arcade Browser Games</p>
+    </footer>
 
     <!-- Floating Create Game Button (Bottom Right) -->
     <button id="btn-create-game" class="floating-create-btn">
@@ -3099,6 +3382,61 @@
             </button>
         </div>
     </div>
+
+    <!-- Compact Non-Modal GDPR / Cookie Consent Bar (< 15% viewport) -->
+    <aside id="playard-consent-bar" class="consent-bar" role="region" aria-label="Cookie consent notice" hidden>
+        <div class="consent-bar-text">
+            Playard uses essential storage for saves and avatars, plus optional cookies for analytics and ads.
+            <a href="/privacy.html">Privacy Policy</a>
+        </div>
+        <div class="consent-bar-actions">
+            <button type="button" id="btn-consent-essential" class="consent-btn">Essential Only</button>
+            <button type="button" id="btn-consent-preferences" class="consent-btn">Preferences</button>
+            <button type="button" id="btn-consent-accept-all" class="consent-btn primary">Accept All</button>
+        </div>
+    </aside>
+
+    <!-- Accessible Privacy & Cookie Preferences Dialog -->
+    <dialog id="playard-consent-dialog" closedby="any" aria-labelledby="consent-dialog-title">
+        <div class="consent-dialog-body">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px;">
+                <h2 id="consent-dialog-title" style="margin: 0; color: #00f2fe; font-size: 1.25rem;">Cookie &amp; Privacy Preferences</h2>
+                <button type="button" id="btn-consent-dialog-close" class="consent-btn" aria-label="Close Cookie Preferences">&times;</button>
+            </div>
+            <p style="margin: 0 0 14px 0; color: #9fb0c0; font-size: 0.9rem; line-height: 1.5;">
+                Control how Playard stores browser data and configures Google Consent Mode v2 advertising signals. Review our <a href="/privacy.html" style="color: #00f2fe;">Privacy Policy</a> anytime.
+            </p>
+            <div id="consent-minor-notice" hidden style="margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(11, 232, 129, 0.12); border: 1px solid rgba(11, 232, 129, 0.35); color: #0be881; font-size: 0.85rem;">
+                Under-13 account detected: personalized advertising is automatically disabled for child safety.
+            </div>
+            <label class="consent-toggle-row">
+                <div>
+                    <div style="font-weight: 700; font-size: 0.95rem;">Essential Storage</div>
+                    <div style="color: #8899a6; font-size: 0.82rem;">Required for saves, avatar settings, PlayBux wallet, and remembering your consent choice.</div>
+                </div>
+                <input type="checkbox" checked disabled aria-label="Essential Storage always active">
+            </label>
+            <label class="consent-toggle-row">
+                <div>
+                    <div style="font-weight: 700; font-size: 0.95rem;">Analytics &amp; Feature Telemetry</div>
+                    <div style="color: #8899a6; font-size: 0.82rem;">Helps measure game stability and platform performance.</div>
+                </div>
+                <input type="checkbox" id="consent-toggle-analytics">
+            </label>
+            <label class="consent-toggle-row">
+                <div>
+                    <div style="font-weight: 700; font-size: 0.95rem;">Personalized Advertising</div>
+                    <div style="color: #8899a6; font-size: 0.82rem;">Allows ad partners to show relevant ads instead of generic non-personalized ads.</div>
+                </div>
+                <input type="checkbox" id="consent-toggle-ads">
+            </label>
+            <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                <button type="button" id="btn-consent-dialog-essential" class="consent-btn">Essential Only</button>
+                <button type="button" id="btn-consent-dialog-save" class="consent-btn">Save Selection</button>
+                <button type="button" id="btn-consent-dialog-accept-all" class="consent-btn primary">Accept All</button>
+            </div>
+        </div>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
 </body>

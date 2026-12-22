@@ -16,6 +16,7 @@ import { initSettingsModal } from './hub/settingsModal';
 import { setupIcons } from './hub/icons';
 import { setupGamePreviewModal } from './hub/gamePreviewModal';
 import { setupAdRewardModal } from './hub/adReward';
+import { initAdConsentAndNetwork } from './hub/adConsent';
 import { setupOfficialSongPlayer } from './hub/officialSongPlayer';
 
 import { forgotPasswordService } from './shared/forgotPasswordService';
@@ -41,6 +42,7 @@ setupAgeRestrictionModal();
 setupIcons();
 setupModals();
 initSettingsModal();
+initAdConsentAndNetwork();
 setupAdRewardModal();
 setupOfficialSongPlayer();
 setupAdminPanel();

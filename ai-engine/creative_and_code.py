@@ -7,6 +7,7 @@ import re
 from typing import Any, Dict, List, Optional
 
 from language_nlu import normalize_text
+from web_tools import search_stackoverflow
 
 PLAYARD_GAMES = {
     "metro": "🚇 Last Metro (PC): Ellujäämismäng metroorongis — jälgi anomaaliaid, kogu vihjeid ja vali õige haru.",
@@ -21,14 +22,15 @@ PLAYARD_GAMES = {
 
 def try_playard_assistant(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     norm = normalize_text(msg, repair_typos=True).lower()
-    if not any(
+    has_playard_kw = any(
         k in norm
         for k in (
             "playard", "creator studio", "last metro", "gun game", "floor is lava",
-            "playbux", "yard", "crown in the yard", "laul", "official song",
+            "playbux", "crown in the yard", "official song",
             "snake", "tetris", "breakout", "parkour kaart", "obby",
         )
-    ):
+    ) or bool(re.search(r"\byard\b", norm))
+    if not has_playard_kw:
         return None
 
     if "crown in the yard" in norm or "official song" in norm or ("playard" in norm and "laul" in norm):
@@ -44,7 +46,7 @@ def try_playard_assistant(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
             ),
         }
 
-    if "playbux" in norm or "pbx" in norm or ("yard" in norm and "valuta" in norm or "currency" in norm):
+    if "playbux" in norm or "pbx" in norm or ("yard" in norm and ("valuta" in norm or "currency" in norm)):
         return {
             "tool": "playard_info",
             "topic": "PlayBux",
@@ -198,7 +200,142 @@ CODE_TEMPLATES = [
         "for i in range(1, 11):\n    print(i)",
         "for (let i = 1; i <= 10; i++) {\n  console.log(i);\n}",
     ),
+    (
+        ("fail", "file", "loe fail", "read file", "kirjuta fail"),
+        "Read & write UTF-8 file safely",
+        "from pathlib import Path\n\npath = Path('data.txt')\npath.write_text('Tere, Playard!', encoding='utf-8')\ncontent = path.read_text(encoding='utf-8')\nprint(content)",
+        "import fs from 'node:fs/promises';\n\nawait fs.writeFile('data.txt', 'Tere, Playard!', 'utf8');\nconst content = await fs.readFile('data.txt', 'utf8');\nconsole.log(content);",
+    ),
+    (
+        ("kalkulaator", "calculator"),
+        "Interactive CLI calculator",
+        "def calc(a: float, op: str, b: float) -> float:\n    ops = {'+': a + b, '-': a - b, '*': a * b, '/': a / b if b != 0 else float('nan')}\n    return ops[op]\n\nprint(calc(12, '*', 8))",
+        "function calc(a, op, b) {\n  if (op === '+') return a + b;\n  if (op === '-') return a - b;\n  if (op === '*') return a * b;\n  if (op === '/') return b !== 0 ? a / b : NaN;\n}",
+    ),
+    (
+        ("arvu arvam", "guessing game", "guess the number", "mängu kood"),
+        "Number guessing game",
+        "import random\nsecret = random.randint(1, 100)\nwhile (guess := int(input('Arva 1-100: '))) != secret:\n    print('Suurem!' if guess < secret else 'Väiksem!')\nprint('Pihtas!')",
+        "const secret = Math.floor(Math.random() * 100) + 1;\nfunction checkGuess(g) {\n  return g === secret ? 'Pihtas!' : (g < secret ? 'Suurem!' : 'Väiksem!');\n}",
+    ),
+    (
+        ("klass", "class", "oop", "objekt"),
+        "Clean OOP class with method",
+        "class Player:\n    def __init__(self, name: str, score: int = 0):\n        self.name = name\n        self.score = score\n\n    def add_points(self, pts: int) -> None:\n        self.score += pts\n\np = Player('Karl', 100)\np.add_points(50)",
+        "class Player {\n  constructor(name, score = 0) {\n    this.name = name;\n    this.score = score;\n  }\n  addPoints(pts) {\n    this.score += pts;\n  }\n}",
+    ),
+    (
+        ("regex", "email", "epost", "e-post"),
+        "Regex email pattern extraction",
+        "import re\ntext = 'Kontakt: info@playardgames.com ja tugi@example.ee'\nemails = re.findall(r'[\\w.+-]+@[\\w-]+\\.[\\w.-]+', text)\nprint(emails)",
+        "const text = 'Kontakt: info@playardgames.com';\nconst emails = text.match(/[\\w.+-]+@[\\w-]+\\.[\\w.-]+/g) || [];\nconsole.log(emails);",
+    ),
+    (
+        ("flex", "keskele", "center", "css"),
+        "Modern CSS Flexbox / Grid centering",
+        ".center-box {\n  display: grid;\n  place-items: center;\n  min-height: 100dvh;\n  gap: 1rem;\n}",
+        ".center-box {\n  display: grid;\n  place-items: center;\n  min-height: 100dvh;\n  gap: 1rem;\n}",
+    ),
 ]
+
+
+def _analyze_user_code_snippet(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
+    """Inspect user-pasted code using AST / bracket balance / complexity heuristics."""
+    import ast
+
+    raw = msg.strip()
+    looks_like_code = (
+        "```" in raw
+        or ("\n" in raw and any(tok in raw for tok in ("def ", "function ", "for ", "while ", "if ", "const ", "let ", "class ", "print(", "console.log")))
+        or bool(re.search(r"\b(?:def\s+\w+\(|function\s+\w+\(|for\s+\w+\s+in\s+|while\s+.+:)", raw))
+    )
+    if not looks_like_code:
+        return None
+
+    code_m = re.search(r"```(?:\w+)?\n([\s\S]+?)```", raw)
+    code_body = code_m.group(1) if code_m else raw
+    if not code_m:
+        # Strip leading conversational request line if single prose opener + code
+        lines = raw.splitlines()
+        if len(lines) >= 2 and not any(k in lines[0] for k in ("def ", "function ", "for ", "while ", "if ", "class ", "=", "{", "(")):
+            code_body = "\n".join(lines[1:])
+
+    findings: List[str] = []
+    # 1. Bracket balance check
+    pairs = {"(": ")", "[": "]", "{": "}"}
+    stack: List[str] = []
+    in_str = None
+    for ch in code_body:
+        if ch in ('"', "'"):
+            in_str = None if in_str == ch else (ch if in_str is None else in_str)
+            continue
+        if in_str:
+            continue
+        if ch in pairs:
+            stack.append(pairs[ch])
+        elif ch in (")", "]", "}"):
+            if not stack or stack[-1] != ch:
+                findings.append(
+                    f"Sulgude tasakaalu viga: ootamatu `{ch}`."
+                    if is_et
+                    else f"Bracket mismatch: unexpected `{ch}`."
+                )
+                break
+            stack.pop()
+    if stack:
+        findings.append(
+            f"Sulgemata sulud: puudu on `{'`, `'.join(stack)}`."
+            if is_et
+            else f"Unclosed delimiter(s): missing `{'`, `'.join(stack)}`."
+        )
+
+    # 2. Try Python AST parse when Python-ish
+    is_py = any(k in code_body for k in ("def ", "elif ", "import ", "print(", "range(", ":")) and "function " not in code_body and "const " not in code_body
+    if is_py:
+        try:
+            ast.parse(code_body)
+        except SyntaxError as exc:
+            findings.append(
+                f"Pythoni süntaksiviga real **{exc.lineno or 1}**: `{exc.msg}`"
+                + (" (kontrolli koolonit `:` või taanet!)." if is_et else " (check missing `:` or indentation!).")
+            )
+
+    # 3. Common semantic pitfalls
+    if re.search(r"\bif\s+[^=\n]*[^=!<>]=[^=]", code_body):
+        findings.append(
+            "`if`-tingimuses kasutati omistust `=` võrdluse `==` asemel!"
+            if is_et
+            else "Used assignment `=` instead of comparison `==` inside `if`!"
+        )
+    if re.search(r"^\s*while\s+True\b", code_body, re.MULTILINE) and "break" not in code_body and "return" not in code_body:
+        findings.append(
+            "`while True` tsüklil puudub `break`/`return` — tekib lõputu tsükkel."
+            if is_et
+            else "`while True` loop has no `break`/`return` exit condition."
+        )
+    loop_count = len(re.findall(r"\b(?:for|while)\b", code_body))
+    complexity = "O(n²)" if loop_count >= 2 else ("O(n)" if loop_count == 1 else "O(1)")
+
+    if findings:
+        bullets = "\n".join(f"- ⚠️ {f}" for f in findings)
+        reply = (
+            f"**Koodianalüüs & veadiagnoos** *(hinnanguline keerukus `{complexity}`)*:\n{bullets}"
+            if is_et
+            else f"**Code Diagnosis** *(estimated complexity `{complexity}`)*:\n{bullets}"
+        )
+    else:
+        reply = (
+            f"**Koodi ülevaatus:** Süntaks ja sulud on korras! Hinnanguline ajaline keerukus tsüklite põhjal on **`{complexity}`**. Kui soovid, võin aidata seda ka lühemaks või kiiremaks optimeerida."
+            if is_et
+            else f"**Code Review:** Syntax and delimiters look clean! Estimated loop complexity is **`{complexity}`**. Let me know if you want help optimizing it further!"
+        )
+    return {
+        "tool": "code_explain",
+        "topic": "Code Review",
+        "summary": f"Analyzed code ({complexity}, {len(findings)} issues)",
+        "thought": f"2. Käivitasin koodijupi staatilise AST- ja loogikaanalüüsi ({len(findings)} leidu, {complexity}).",
+        "reply": reply,
+    }
 
 
 def _diagnose_error_or_bigo(norm: str, is_et: bool) -> Optional[Dict[str, Any]]:
@@ -236,6 +373,10 @@ def _diagnose_error_or_bigo(norm: str, is_et: bool) -> Optional[Dict[str, Any]]:
 
 
 def try_coding_and_planning(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
+    snippet_diag = _analyze_user_code_snippet(msg, is_et)
+    if snippet_diag:
+        return snippet_diag
+
     norm = normalize_text(msg, repair_typos=True).lower()
     if re.match(r"^(?:kuidas õppida|kuidas alustada|how to learn)\b", norm) and "kood" not in norm and "näide" not in norm:
         return None
@@ -244,14 +385,14 @@ def try_coding_and_planning(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
     if diag:
         return diag
 
-    wants_code = any(k in norm for k in ("kood", "funktsioon", "skript", "python", "javascript", "typescript", "html", "three.js", "threejs", "loop", "for tsükkel", "function", "code snippet", "algorithm", "algoritm", "binaarotsing", "binary search", "sorteeri", "quicksort", "palindroom", "palindrome", "fizzbuzz", "faktoriaal", "factorial", "parool", "stopper", "süt", "gcd"))
+    wants_code = any(k in norm for k in ("kood", "funktsioon", "skript", "python", "javascript", "typescript", "html", "css", "sql", "three.js", "threejs", "loop", "for tsükkel", "function", "code", "snippet", "algorithm", "algoritm", "binaarotsing", "binary search", "sorteeri", "quicksort", "palindroom", "palindrome", "fizzbuzz", "faktoriaal", "factorial", "parool", "stopper", "klass", "regex", "flexbox"))
     if not wants_code:
         return None
 
     is_js = any(k in norm for k in ("javascript", "js", "typescript", "three", "html"))
-    lang_tag = "html" if "html" in norm else ("javascript" if is_js else "python")
+    lang_tag = "css" if ("css" in norm or "flex" in norm) else ("html" if "html" in norm else ("javascript" if is_js else "python"))
 
-    if "python" in norm and not is_js and ("mis on" in norm or "what is" in norm or "explain" in norm or "seleta" in norm) and not any(k in norm for k in ("kood", "näide", "funktsioon", "tee", "kirjuta")):
+    if "python" in norm and not is_js and ("mis on" in norm or "what is" in norm or "explain" in norm or "seleta" in norm) and not any(k in norm for k in ("kood", "näide", "funktsioon", "tee", "kirjuta", "write", "make")):
         return {
             "tool": "code_explain",
             "topic": "Python",
@@ -269,11 +410,32 @@ def try_coding_and_planning(msg: str, is_et: bool) -> Optional[Dict[str, Any]]:
         if any(k in norm for k in kws):
             if "three" in kws or "html" in kws:
                 lang_tag = "html" if "html" in kws else "javascript"
-            code = js_snip if is_js else py_snip
+            elif "flex" in kws:
+                lang_tag = "css"
+            code = js_snip if (is_js or lang_tag == "css") else py_snip
             summary_note = note
             break
 
+    if not code and ("sql" in norm):
+        lang_tag = "sql"
+        summary_note = "SQL aggregation query"
+        code = "SELECT user_id, COUNT(*) AS games_played, AVG(score) AS avg_score\nFROM matches\nGROUP BY user_id\nORDER BY avg_score DESC\nLIMIT 10;"
+
     if not code:
+        so_hits = search_stackoverflow(msg)
+        if so_hits:
+            bullets = "\n".join(f"- [{h['title']}]({h['link']}) *(tags: `{h['tags']}`, score {h['score']})*" for h in so_hits)
+            return {
+                "tool": "code_explain",
+                "topic": f"{lang_tag} Q&A",
+                "summary": f"StackOverflow solutions ({len(so_hits)})",
+                "thought": f"2. Otsisin täpse programmeerimisvastuse StackExchange'ist teemal `{msg[:40]}`.",
+                "reply": (
+                    f"Selle **{lang_tag.capitalize()}** teema kohta leidsin kõrgelt hinnatud lahendused StackOverflow'st:\n{bullets}"
+                    if is_et
+                    else f"Top **StackOverflow** references for this question:\n{bullets}"
+                ),
+            }
         code = (
             "function solve(items) {\n  return items.reduce((a, b) => a + b, 0);\n}\nconsole.log(solve([2, 4, 6]));"
             if is_js

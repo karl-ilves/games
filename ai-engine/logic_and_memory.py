@@ -7,9 +7,11 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from language_nlu import is_gibberish_or_sound, normalize_text
+from knowledge_researcher import research_topic_context
+from language_nlu import WORLD_LANG_NAMES, is_gibberish_or_sound, normalize_text
 from math_solver import fmt_num
 from transformer_engine import PlayardTransformer
+from web_tools import translate_preserving_markdown
 from variation_bank import (
     fingerprint_text,
     generate_ack,
@@ -481,6 +483,26 @@ def try_memory_and_facts(
     return None
 
 
+def _strip_reply_chrome(text: str) -> str:
+    """Remove dynamic wrapper opener/trailer chrome so follow-up transforms operate on core content."""
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    if len(lines) >= 2 and lines[0].endswith(":") and len(lines[0]) < 85:
+        lines = lines[1:]
+    if len(lines) >= 2 and (lines[-1].startswith(("👉 *", "✨ *", "💡 *", "🚀 *", "🔍 *", "🌍 *")) or (lines[-1].startswith("*") and lines[-1].endswith("*"))):
+        lines = lines[:-1]
+    out_lines: List[str] = []
+    for ln in lines:
+        cleaned_ln = re.sub(
+            r"^(?:[\U0001F300-\U0001FAFF\u2600-\u27BF\u2300-\u23FF]\s*)?(?:\*\*)?(?:\d+\.\s*)?(?:Põhiidee:|Core idea:|Lühidalt:|In short:|Lihtsalt öeldes\s*\([^)]+\):|Simply put\s*\([^)]+\):)(?:\*\*)?\s*",
+            "",
+            ln,
+            flags=re.IGNORECASE,
+        ).strip()
+        if cleaned_ln:
+            out_lines.append(cleaned_ln)
+    return "\n".join(out_lines).strip()
+
+
 def try_doubt_or_transform_followup(
     msg: str,
     memory: List[Dict[str, Any]],
@@ -495,33 +517,99 @@ def try_doubt_or_transform_followup(
         return None
 
     last_text = last_ai.get("text", "")
+    core_text = _strip_reply_chrome(last_text)
     last_acts = last_ai.get("actions") or []
     last_act = last_acts[-1] if last_acts else {}
     last_tool = last_act.get("tool", "")
 
-    # 1. Contextual style/format transforms on the previous answer ("lühemalt", "lihtsamalt", "too näide")
+    # 1. Translate previous answer into any world language ("tõlgi see saksa keelde", "translate this to french")
+    lang_keys = "|".join(sorted((re.escape(k) for k in WORLD_LANG_NAMES.keys()), key=len, reverse=True))
+    m_tr_prev = re.match(
+        rf"^(?:tõlgi|translate)(?:\s+(?:see|seda|viimane|vastus|this|that|it|last))?\s+(?:in\s+|to\s+|into\s+)?({lang_keys})(?:\s+keeles|\s+keelde)?$",
+        norm,
+    )
+    if m_tr_prev:
+        tgt_name = m_tr_prev.group(1)
+        tgt_code = WORLD_LANG_NAMES.get(tgt_name, "en")
+        src_guess = (last_ai.get("meta") or {}).get("lang") or ("et" if is_et else "en")
+        tr_out, ok = translate_preserving_markdown(core_text or last_text, src_guess, tgt_code)
+        if ok and tr_out:
+            return {
+                "tool": "context_transform",
+                "topic": frame.get("active_topic"),
+                "summary": f"Translated previous reply -> {tgt_code}",
+                "thought": f"2. Tõlgin eelmise vastuse sisu keelde `{tgt_code}` ({tgt_name}).",
+                "reply": f"**Tõlge ({tgt_name}):**\n{tr_out}" if is_et else f"**Translation ({tgt_name}):**\n{tr_out}",
+            }
+
+    # 2. Contextual style/format transforms on the previous answer ("lühemalt", "lihtsamalt", "too näide")
     if norm in ("lühemalt", "tee lühemaks", "kokkuvõte", "shorter", "tldr", "summarize"):
-        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", re.sub(r"[*`#>]", "", last_text)) if s.strip()]
-        short = sents[0] if sents else last_text[:120]
+        plain = re.sub(r"[*`#>]", "", core_text)
+        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|[\n]+", plain) if len(s.strip()) >= 8]
+        short = sents[0] if sents else plain[:140]
+        if len(sents) >= 2 and len(short) < 55:
+            short = f"{short} {sents[1]}"
         return {
             "tool": "context_transform",
+            "topic": frame.get("active_topic"),
             "summary": "Condensed previous answer",
-            "thought": "2. Teen eelmisest vastusest ühe-lause kokkuvõtte.",
+            "thought": "2. Eemaldasin raami ja võtsin eelmise vastuse tuuma kokku üheks selgeks mõtteks.",
             "reply": f"**Lühidalt:** {short}" if is_et else f"**In short:** {short}",
         }
 
-    if any(k in norm for k in ("lihtsamalt", "selgita lihtsamalt", "eli5", "simpler", "explain simpler")):
-        topic = frame.get("active_topic") or "eelnev teema"
-        cleaned = re.sub(r"[*`#>]", "", last_text).split("\n")[0]
+    if any(k in norm for k in ("lihtsamalt", "selgita lihtsamalt", "nagu 10-aastasele", "nagu lapsele", "eli5", "simpler", "explain simpler")):
+        topic = frame.get("active_topic") or "see teema"
+        plain_lines = [
+            re.sub(r"^[-*•\d.)]+\s+", "", re.sub(r"[*`#>]", "", ln)).strip()
+            for ln in core_text.splitlines()
+            if ln.strip()
+        ]
+        # Skip short standalone title line if a body sentence follows
+        body_ln = plain_lines[1] if len(plain_lines) >= 2 and len(plain_lines[0]) < 45 else (plain_lines[0] if plain_lines else "")
+        first_sent = re.split(r"(?<=[.!?])\s+", body_ln)[0] if body_ln else ""
+        if len(first_sent) < 20 and topic and topic != "see teema":
+            ctx = research_topic_context(str(topic), is_et)
+            if ctx:
+                first_sent = re.split(r"(?<=[.!?])\s+", ctx["summary"])[0]
+        reply = (
+            f"**Lihtsalt öeldes ({topic}):**\n"
+            f"1. **Põhiidee:** {first_sent or core_text[:150]}\n"
+            f"2. **Miks see loeb:** Kujuta ette igapäevast põhjus-tagajärge — üks väike samm käivitab kogu ahela!"
+            if is_et
+            else f"**Simply put ({topic}):**\n1. **Core idea:** {first_sent or core_text[:150]}"
+        )
         return {
             "tool": "context_transform",
-            "summary": f"Simplified explanation ({topic})",
-            "thought": f"2. Selgitan eelmist mõtet ({topic}) võimalikult lihtsate sõnadega.",
-            "reply": (
-                f"Lihtsalt öeldes ({topic}): {cleaned}"
+            "topic": topic,
+            "summary": f"ELI5 simplified explanation ({topic})",
+            "thought": f"2. Eraldan teema `{topic}` sisu ja sõnastan selle lihtsate sammudena ümber.",
+            "reply": reply,
+        }
+
+    if any(k in norm for k in ("too näide", "anna näide", "üks näide", "näiteks", "give an example", "show an example", "for example")):
+        topic = frame.get("active_topic") or last_user.get("text", "") if last_user else "see teema"
+        if last_tool in ("math_calc", "math_algebra", "math_sequence", "math_geometry"):
+            reply = (
+                f"**Praktiline näide ({topic}):** Kui võtad valemi `2x + 6 = 14`, on `x = 4` — näiteks 2 samasugust piletit + `6 €` broneerimistasu teeb kokku `14 €`, ühe pileti hind `4 €`!"
                 if is_et
-                else f"In simple words ({topic}): {cleaned}"
-            ),
+                else f"**Concrete example:** If two identical tickets plus a `$6` fee total `$14` (`2x + 6 = 14`), each ticket costs **`$4`**."
+            )
+        else:
+            ctx = research_topic_context(f"{topic} example" if not is_et else f"{topic}", is_et)
+            ex_hint = re.split(r"(?<=[.!?])\s+", ctx["summary"])[-1] if ctx and len(ctx["summary"]) > 30 else ""
+            reply = (
+                f"**Näide teema `{topic}` kohta:**\n"
+                + (f"- *Päriselu seos:* {ex_hint}\n" if ex_hint else "")
+                + f"- Kõige lihtsam on seda ette kujutada väikese igapäevase olukorrana, kus **{topic}** reegel kehtib vahetult silme ees."
+                if is_et
+                else f"**Example for `{topic}`:** {ex_hint or f'Think of a small everyday case where {topic} directly shapes the outcome.'}"
+            )
+        return {
+            "tool": "context_transform",
+            "topic": topic,
+            "summary": f"Provided concrete example ({topic})",
+            "thought": f"2. Loon konkreetse näite aktiivse teema `{topic}` illustreerimiseks.",
+            "reply": reply,
         }
 
     # 2. Doubt / Verification / Challenge ("oled kindel?", "miks?", "kuidas nii?", "näita samme", "vale")
@@ -923,7 +1011,7 @@ def try_logic_puzzles_and_word_problems(msg: str, is_et: bool) -> Optional[Dict[
                 "reply": "Nendes väidetes on **loogiline vastuolu** (tekib tsükkel, mis ei saa üheaegselt tõene olla)." if is_et else "Those statements contain a **logical contradiction** (cycle).",
             }
 
-    # 4. Syllogism ("Kõik X on Y. Z on X. Kas Z on Y?")
+    # 4. Syllogism ("Kõik X on Y. Z on X. Kas Z on Y?" / "All X are Y. Z is X. Is Z Y?")
     m_syl = re.search(
         r"kõik\s+([a-zõäöü]+)\s+on\s+([a-zõäöü]+)[.,;\s]+([a-zõäöü]+)\s+on\s+([a-zõäöü]+)[.,;\s]+kas\s+([a-zõäöü]+)\s+on\s+([a-zõäöü]+)",
         low,
@@ -938,6 +1026,144 @@ def try_logic_puzzles_and_word_problems(msg: str, is_et: bool) -> Optional[Dict[
                     "thought": f"2. Loogiline järeldus: kui {subj} ∈ {cat_a} ja {cat_a} ⊆ {cat_b}, siis {subj} ∈ {cat_b}.",
                     "reply": f"**Jah!** Kui kõik *{cat_a}* on *{cat_b}* ja **{subj.capitalize()}** on *{sub_cls}*, siis järeldub loogiliselt, et **{subj.capitalize()} on {q_tgt}**.",
                 }
+
+    m_syl_en = re.search(
+        r"all\s+([a-z]+)\s+are\s+([a-z]+)[.,;\s]+([a-z]+)\s+is\s+(?:an?\s+)?([a-z]+)[.,;\s]+is\s+([a-z]+)\s+(?:an?\s+)?([a-z]+)",
+        low,
+    )
+    if m_syl_en:
+        cat_a, cat_b, subj, sub_cls, q_subj, q_tgt = m_syl_en.groups()
+        if subj == q_subj and (cat_a.startswith(sub_cls[:3]) or sub_cls.startswith(cat_a[:3])):
+            if cat_b.startswith(q_tgt[:3]) or q_tgt.startswith(cat_b[:3]):
+                return {
+                    "tool": "logic_syllogism",
+                    "summary": f"Syllogism: {subj.capitalize()} -> {q_tgt}",
+                    "thought": f"2. Deductive syllogism: {subj} ∈ {cat_a} ⊆ {cat_b}.",
+                    "reply": f"**Yes!** Since all *{cat_a}* are *{cat_b}* and **{subj.capitalize()}** is a *{sub_cls}*, **{subj.capitalize()}** must logically be a **{q_tgt}**.",
+                }
+
+    # 4b. Cognitive Trap: Bat & Ball ("X ja Y maksavad kokku S, X maksab D rohkem kui Y")
+    m_bat = re.search(
+        r"(?:maksavad|cost\w*)\s*(?:kokku|together)?\s*(\d+(?:[.,]\d+)?).*?(\d+(?:[.,]\d+)?)\s*(?:€|eur\w*|dollar\w*|\$)?\s*(?:rohkem|kallim|more|extra)",
+        low,
+    )
+    if m_bat:
+        total_c = float(m_bat.group(1).replace(",", "."))
+        diff_c = float(m_bat.group(2).replace(",", "."))
+        if total_c > diff_c >= 0:
+            cheaper = (total_c - diff_c) / 2.0
+            costlier = cheaper + diff_c
+            return {
+                "tool": "logic_deduce",
+                "value": fmt_num(round(cheaper, 4)),
+                "summary": f"Bat&Ball: {fmt_num(costlier)} + {fmt_num(cheaper)} = {fmt_num(total_c)}",
+                "thought": f"2. Lahendan süsteemi x+y={fmt_num(total_c)}, x-y={fmt_num(diff_c)} (väldin levinud kiire vea lõksu).",
+                "reply": (
+                    f"Tüüpiline loogikalõks — arvutame võrrandiga (`odavam + (odavam + {fmt_num(diff_c)}) = {fmt_num(total_c)}`):\n"
+                    f"- **Odavam ese:** **`{fmt_num(round(cheaper, 4))}`** (mitte `{fmt_num(total_c - diff_c)}`!)\n"
+                    f"- **Kallim ese:** **`{fmt_num(round(costlier, 4))}`**\n"
+                    f"- Kontroll: `{fmt_num(round(cheaper, 4))} + {fmt_num(round(costlier, 4))} = {fmt_num(total_c)}` ✓"
+                    if is_et
+                    else f"Avoiding the classic intuition trap (`2y + {fmt_num(diff_c)} = {fmt_num(total_c)}`):\n- **Cheaper item:** **`{fmt_num(round(cheaper, 4))}`**\n- **Costlier item:** **`{fmt_num(round(costlier, 4))}`**\n- Check: `{fmt_num(round(cheaper, 4))} + {fmt_num(round(costlier, 4))} = {fmt_num(total_c)}` ✓"
+                ),
+            }
+
+    # 4c. Heads & Legs ("10 pead ja 28 jalga" / "chickens and rabbits")
+    m_hl = re.search(r"(\d+)\s*(?:pead|pea|heads?)\b.*?(\d+)\s*(?:jalga|jalad|legs?)\b", low)
+    if m_hl:
+        heads, legs = int(m_hl.group(1)), int(m_hl.group(2))
+        if legs >= 2 * heads and (legs - 2 * heads) % 2 == 0:
+            four_leg = (legs - 2 * heads) // 2
+            two_leg = heads - four_leg
+            if four_leg >= 0 and two_leg >= 0:
+                return {
+                    "tool": "logic_deduce",
+                    "value": four_leg,
+                    "summary": f"Heads={heads}, Legs={legs} -> 2-leg={two_leg}, 4-leg={four_leg}",
+                    "thought": f"2. Lahendan jalgade ja peade süsteemi: (jalad - 2×pead)/2 = {four_leg}.",
+                    "reply": (
+                        f"Süsteemiga (`x + y = {heads}` ja `2x + 4y = {legs}`):\n"
+                        f"- **Kahejalgseid (nt kanu):** **{two_leg}**\n"
+                        f"- **Neljajalgseid (nt jänesed/lambad):** **{four_leg}**\n"
+                        f"- Kontroll: `{two_leg}×2 + {four_leg}×4 = {2*two_leg + 4*four_leg}` jalga ✓"
+                        if is_et
+                        else f"Solving `x + y = {heads}`, `2x + 4y = {legs}`:\n- **2-legged:** **{two_leg}**\n- **4-legged:** **{four_leg}** ✓"
+                    ),
+                }
+
+    # 4d. Age sum + difference / ratio ("X on D aastat vanem kui Y ja koos on nad S")
+    m_age_diff = re.search(
+        r"(\d+(?:[.,]\d+)?)\s*(?:aastat|aasta|years?)\s*(vanem|noorem|older|younger).*?(?:koos|kokku|summa|together|total)\D*(\d+(?:[.,]\d+)?)",
+        low,
+    )
+    if m_age_diff:
+        d_val = float(m_age_diff.group(1).replace(",", "."))
+        s_val = float(m_age_diff.group(3).replace(",", "."))
+        if s_val > d_val > 0:
+            younger = (s_val - d_val) / 2.0
+            older = younger + d_val
+            return {
+                "tool": "logic_deduce",
+                "value": fmt_num(older),
+                "summary": f"Age sum={fmt_num(s_val)}, diff={fmt_num(d_val)} -> {fmt_num(older)} & {fmt_num(younger)}",
+                "thought": f"2. Lahendan vanuseülesande: noorem = ({fmt_num(s_val)} - {fmt_num(d_val)}) / 2 = {fmt_num(younger)}.",
+                "reply": (
+                    f"Lahendan vanuste seose (`y + (y + {fmt_num(d_val)}) = {fmt_num(s_val)}`):\n"
+                    f"- **Vanem:** **{fmt_num(older)} a**\n"
+                    f"- **Noorem:** **{fmt_num(younger)} a**\n"
+                    f"- Kontroll: `{fmt_num(older)} + {fmt_num(younger)} = {fmt_num(s_val)}` (vahe `{fmt_num(d_val)}`) ✓"
+                    if is_et
+                    else f"Ages (`y + (y + {fmt_num(d_val)}) = {fmt_num(s_val)}`):\n- **Older:** **{fmt_num(older)}**\n- **Younger:** **{fmt_num(younger)}** ✓"
+                ),
+            }
+
+    m_age_mul = re.search(
+        r"(\d+(?:[.,]\d+)?)\s*(?:korda|times)\s*(?:vanem|older).*?(?:koos|kokku|summa|together|total)\D*(\d+(?:[.,]\d+)?)",
+        low,
+    )
+    if m_age_mul:
+        k_val = float(m_age_mul.group(1).replace(",", "."))
+        s_val = float(m_age_mul.group(2).replace(",", "."))
+        if k_val > 0 and s_val > 0:
+            younger = s_val / (k_val + 1.0)
+            older = younger * k_val
+            return {
+                "tool": "logic_deduce",
+                "value": fmt_num(older),
+                "summary": f"Age ratio {fmt_num(k_val)}x sum={fmt_num(s_val)} -> {fmt_num(older)} & {fmt_num(younger)}",
+                "thought": f"2. Lahendan kordse vanuseülesande: ({fmt_num(k_val)} + 1)y = {fmt_num(s_val)}.",
+                "reply": (
+                    f"Vanused (`{fmt_num(k_val)}y + y = {fmt_num(s_val)}`):\n- **Vanem:** **{fmt_num(older)} a**\n- **Noorem:** **{fmt_num(younger)} a** ✓"
+                    if is_et
+                    else f"Ages (`{fmt_num(k_val)}y + y = {fmt_num(s_val)}`):\n- **Older:** **{fmt_num(older)}**\n- **Younger:** **{fmt_num(younger)}** ✓"
+                ),
+            }
+
+    # 4e. Opposite-direction trains/cars meeting time ("vahemaa 300 km, kiirused 70 ja 80 km/h, millal kohtuvad")
+    if any(k in norm for k in ("vastu", "teineteise poole", "kohtuvad", "towards each other", "meet")):
+        nums_m = [float(x.replace(",", ".")) for x in re.findall(r"\d+(?:[.,]\d+)?", low)]
+        if len(nums_m) >= 3 and any(k in norm for k in ("km/h", "kiirus", "speed", "rong", "auto", "train", "car")):
+            # Try to detect distance (largest or paired with 'km' before 'km/h') + two speeds
+            m_d = re.search(r"(\d+(?:[.,]\d+)?)\s*km\b(?!/)", low)
+            spds = [float(s.replace(",", ".")) for s in re.findall(r"(\d+(?:[.,]\d+)?)(?:\s*(?:km/h|ja|and))?", low)]
+            if m_d:
+                dist = float(m_d.group(1).replace(",", "."))
+                rem = [n for n in nums_m if abs(n - dist) > 1e-6]
+                if len(rem) >= 2 and (rem[0] + rem[1]) > 0:
+                    v1, v2 = rem[0], rem[1]
+                    t_hr = dist / (v1 + v2)
+                    return {
+                        "tool": "applied_physics",
+                        "value": fmt_num(round(t_hr, 2)),
+                        "summary": f"Meet {fmt_num(dist)} / ({fmt_num(v1)}+{fmt_num(v2)}) = {fmt_num(t_hr)}h",
+                        "thought": f"2. Liidan vastassuunalised kiirused ({fmt_num(v1)} + {fmt_num(v2)} km/h) ja jagan vahemaa {fmt_num(dist)} km.",
+                        "reply": (
+                            f"Lähenemiskiirus on `{fmt_num(v1)} + {fmt_num(v2)} =` **{fmt_num(v1+v2)} km/h**.\n"
+                            f"- Nad kohtuvad **{fmt_num(round(t_hr, 2))} tunni** pärast (esimene läbib `{fmt_num(round(v1*t_hr, 1))} km`, teine `{fmt_num(round(v2*t_hr, 1))} km`) ✓"
+                            if is_et
+                            else f"Combined closing speed is **{fmt_num(v1+v2)} km/h**.\n- They meet after **{fmt_num(round(t_hr, 2))} hours** ✓"
+                        ),
+                    }
 
     # 5. Direct number comparison ("kumb on suurem 15 või 23" / "kas 10 on suurem kui 5")
     m_cmp = re.search(r"(?:kumb on|kas)\s*(-?\d+(?:[.,]\d+)?)\s*(?:on\s+)?(suurem|väiksem|rohkem|vähem|bigger|smaller|greater|less)\s*(?:või|kui|or|than)\s*(-?\d+(?:[.,]\d+)?)", low)
