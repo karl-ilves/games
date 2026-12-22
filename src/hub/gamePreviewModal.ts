@@ -166,6 +166,16 @@ export const OFFICIAL_GAMES_CATALOG: Record<string, GamePreviewInfo> = {
         badgeColor: '#fb923c',
         creatorName: 'Playard Games'
     },
+    '911simulator': {
+        id: '911simulator',
+        title: '🚨 911 Simulator (Emergency Dispatch)',
+        description: 'Answer live 911 calls, give emergency instructions, and dispatch 3D Police, Fire & Ambulance crews across a living city!',
+        url: './games/911simulator/index.html?v=5',
+        icon: '🚨',
+        badgeText: '🚓🚒🚑 3D DISPATCH SIM',
+        badgeColor: '#38bdf8',
+        creatorName: 'Playard Games'
+    },
     play: {
         id: 'play',
         title: '🎮 Community 3D Games',
@@ -194,6 +204,7 @@ const BANNERS_THEME: Record<string, { bg1: string; bg2: string; accent: string; 
     snake: { bg1: '#09210e', bg2: '#14451e', accent: '#2ed573', subtitle: '📱 PHONE ONLY', decor: '🐍🍎📱' },
     gungame: { bg1: '#1a1205', bg2: '#3d2808', accent: '#facc15', subtitle: '20 PLAYERS • PC & MOBILE 3D FPS', decor: '🔫🎯🏆' },
     floorislava: { bg1: '#1f0d05', bg2: '#431407', accent: '#fb923c', subtitle: '10 PLAYERS • 3D LAVA SURVIVAL', decor: '🌋🔥🏆' },
+    '911simulator': { bg1: '#091526', bg2: '#1e3a5f', accent: '#38bdf8', subtitle: 'CALL TRIAGE • 3D EMERGENCY DISPATCH', decor: '🚓🚒🚑' },
     play: { bg1: '#081c29', bg2: '#103952', accent: '#00f2fe', subtitle: 'COMMUNITY 3D WORLDS', decor: '🎮🌐✨' }
 };
 

@@ -14,7 +14,8 @@ export default defineConfig({
         gungame: resolve(__dirname, 'games/gungame/index.html'),
         floorislava: resolve(__dirname, 'games/floorislava/index.html'),
         creator: resolve(__dirname, 'games/creator/index.html'),
-        play: resolve(__dirname, 'games/play/index.html')
+        play: resolve(__dirname, 'games/play/index.html'),
+        emergency911: resolve(__dirname, 'games/911simulator/index.html')
       },
       output: {
         entryFileNames: 'assets/[name]-v5-[hash].js',

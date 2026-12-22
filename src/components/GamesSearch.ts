@@ -27,7 +27,8 @@ const GAME_SYNONYMS: Record<string, string[]> = {
     'card-rocket-game': ['rocket', 'rakett', 'raketid', 'tuumarelv', 'arcade', 'space', 'plahvatus'],
     'card-defender-game': ['defender', 'kaitse', 'maa', 'earth', 'asteroid', 'kosmos', 'space', 'laser', 'retro'],
     'card-breakout-game': ['breakout', 'klots', 'klotsipurustaja', 'pall', 'tellis', 'brick', 'retro', '2d', 'green'],
-    'card-flight-game': ['lennuk', 'lennusimulaator', 'plane', 'airplane', 'flight', 'cessna', 'boeing', 'f22', 'raptor', 'lendamine', 'pilot', 'simulator', 'aviation']
+    'card-flight-game': ['lennuk', 'lennusimulaator', 'plane', 'airplane', 'flight', 'cessna', 'boeing', 'f22', 'raptor', 'lendamine', 'pilot', 'simulator', 'aviation'],
+    'card-911simulator-game': ['911', 'simulator', 'emergency', 'dispatch', 'police', 'fire', 'ambulance', 'rescue', 'politsei', 'kiirabi', 'pääste', 'häirekeskus']
 };
 
 export class GamesSearchManager {

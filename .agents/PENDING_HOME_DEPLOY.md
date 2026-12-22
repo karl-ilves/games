@@ -12,13 +12,13 @@ When connected to the home network again, run these tasks in order:
 
 ## 2. Deploy Playard Web Hub + Legal & Ad-Readiness Files (`dist/`) to `s.2`
 - Note: `dist/` was already built cleanly via `npm run build` (`vite build`), or re-run `npm run build` before uploading.
-- Upload updated `dist/` contents to **`karl@192.168.1.9:/var/www/prod/dist/`** via `scp` or `tar` over `ssh`:
+- Upload updated `dist/` contents from latest `main` to **`karl@192.168.1.9:/var/www/prod/dist/`** via `scp` or `tar` over `ssh`:
   - `ads.txt`, `robots.txt`, `sitemap.xml`
   - `privacy.html`, `terms.html`, `about.html`, `contact.html`
-  - `index.html`, `assets/`, `games/`
+  - `index.html`, `assets/`, `games/` (including new `games/911simulator/index.html`)
 - Verify live over HTTPS:
   - `https://www.playardgames.com/ads.txt` returns HTTP `200` with `content-type: text/plain` (not HTML SPA fallback).
-  - `https://www.playardgames.com/privacy.html`, `/terms.html`, `/about.html`, `/contact.html`, `/robots.txt`, and `/sitemap.xml` return HTTP `200`.
+  - `https://www.playardgames.com/privacy.html`, `/terms.html`, `/about.html`, `/contact.html`, `/robots.txt`, `/sitemap.xml`, and `/games/911simulator/index.html` return HTTP `200`.
 
 ## 3. Deploy Playard AI Engine Upgrade (`ai-engine/`) to `s.2`
 - Upload the updated `ai-engine/` Python files from commit `4572f3a` to **`karl@192.168.1.9:/opt/playard-ai/`**:

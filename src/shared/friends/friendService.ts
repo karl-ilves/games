@@ -666,6 +666,8 @@ export class FriendService {
             gameInfo = { id: 'gungame', title: '🔫 3D Gun Game Arena', url: '/games/gungame/index.html' };
         } else if (path.includes('/games/floorislava/')) {
             gameInfo = { id: 'floorislava', title: '🌋 3D The Floor Is Lava', url: '/games/floorislava/index.html' };
+        } else if (path.includes('/games/911simulator/')) {
+            gameInfo = { id: '911simulator', title: '🚨 911 Emergency Simulator', url: '/games/911simulator/index.html' };
         } else if (path.includes('/games/play/')) {
             const titleEl = document.querySelector('title')?.textContent || 'Community Game';
             gameInfo = { id: 'play', title: `🎮 ${titleEl}`, url: window.location.pathname + window.location.search };

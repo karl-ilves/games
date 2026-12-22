@@ -316,6 +316,24 @@ export function setupGameCardTracking() {
             icon: '🔫',
             badgeText: '👥 20 PLAYERS',
             badgeColor: '#facc15'
+        },
+        './games/911simulator/index.html?v=5': {
+            id: '911simulator',
+            title: '🚨 911 Simulator',
+            description: 'Answer live 911 emergency calls and dispatch 3D Police, Fire, and Ambulance crews across the city!',
+            url: './games/911simulator/index.html?v=5',
+            icon: '🚨',
+            badgeText: '🚓🚒🚑 3D DISPATCH SIM',
+            badgeColor: '#38bdf8'
+        },
+        './games/911simulator/index.html': {
+            id: '911simulator',
+            title: '🚨 911 Simulator',
+            description: 'Answer live 911 emergency calls and dispatch 3D Police, Fire, and Ambulance crews across the city!',
+            url: './games/911simulator/index.html?v=5',
+            icon: '🚨',
+            badgeText: '🚓🚒🚑 3D DISPATCH SIM',
+            badgeColor: '#38bdf8'
         }
     };
 
