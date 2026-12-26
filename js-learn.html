@@ -391,7 +391,7 @@
         desc: 'Tagurpidi ülakomad <code>`Teemante: ${gems}`</code> lasevad mugavalt teksti ja muutujaid ühendada.',
         task: 'Kogu kõik teemandid 💎, tapa valvur ja prindi raport <code>console.log()</code> abil!',
         hint: 'Kasuta while (!atGoal()) ja console.log(`Valmis! Teemante: ${gems}`);',
-        starter: 'let gems = 0;\nwhile (!atGoal()) {\n  if (lookAhead() === "gem") gems++;\n  if (enemyAhead()) attack();\n  if (canMove()) move();\n  else turnLeft();\n}\nconsole.log(`Valmis! Teemante: ${gems}`);\n',
+        starter: 'let gems = 0;\nwhile (!atGoal()) {\n  if (lookAhead() === "gem") gems++;\n  while (enemyAhead()) attack();\n  if (canMove()) move();\n  else turnLeft();\n}\nconsole.log(`Valmis! Teemante: ${gems}`);\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 3, dir: 0 },
         goal: { x: 5, y: 1 },
