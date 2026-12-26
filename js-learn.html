@@ -342,6 +342,80 @@
           { x: 6, y: 3, hp: 4, maxHp: 4, boss: true }
         ],
         gems: [[5,1],[6,1]]
+      },
+      {
+        id: 'lvl11',
+        title: '11. Massiivid (Arrays)',
+        desc: 'Massiiv <code>const kava = ["move", "attack", "move"]</code> hoiab käskude listi. Käi see läbi käsuga <code>for (const c of kava)</code>!',
+        task: 'Käivita massiivi <code>kava</code> käsud, tapa vaenlane ja jõua lipuni 🏁.',
+        hint: 'for (const c of kava) { if (c === "move") move(); if (c === "attack") attack(); if (c === "right") turnRight(); }',
+        starter: 'const kava = ["move", "move", "attack", "move", "move", "right", "move", "move"];\nfor (const c of kava) {\n  if (c === "move") move();\n  if (c === "attack") attack();\n  if (c === "right") turnRight();\n}\n',
+        cols: 7, rows: 5,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 5, y: 3 },
+        walls: [[2,2],[3,2],[4,2]],
+        enemies: [{ x: 4, y: 1, hp: 1, maxHp: 1 }],
+        gems: [[5,1]]
+      },
+      {
+        id: 'lvl12',
+        title: '12. Objektid (Objects)',
+        desc: 'Objektid hoiavad nimelisi väärtusi: <code>const kangelane = { sammud: 2, joude: 3 };</code>.',
+        task: 'Kasuta objekti <code>kangelane</code> omadusi, et tappa 3-HP vaenlane ja jõuda lipuni 🏁.',
+        hint: 'move(kangelane.ette); attack(kangelane.joude); move(kangelane.loppu);',
+        starter: 'const kangelane = {\n  ette: 2,\n  joude: 3,\n  loppu: 3\n};\n\nmove(kangelane.ette);\nattack(kangelane.joude);\nmove(kangelane.loppu);\n',
+        cols: 8, rows: 5,
+        player: { x: 1, y: 2, dir: 0 },
+        goal: { x: 6, y: 2 },
+        walls: [[4,1],[4,3]],
+        enemies: [{ x: 4, y: 2, hp: 3, maxHp: 3, boss: true }],
+        gems: []
+      },
+      {
+        id: 'lvl13',
+        title: '13. Otsustaja (switch)',
+        desc: '<code>switch (lookAhead())</code> on puhas viis valida tegevus selle järgi, mis täpselt su ees on.',
+        task: 'Kasuta <code>switch</code> plokki, et läbida koridor, võtta teemandid ja tappa vaenlane!',
+        hint: 'switch (lookAhead()) { case "enemy": attack(); break; case "wall": turnRight(); break; default: move(); }',
+        starter: 'while (!atGoal()) {\n  switch (lookAhead()) {\n    case "enemy":\n      attack();\n      break;\n    case "wall":\n      turnRight();\n      break;\n    default:\n      move();\n  }\n}\n',
+        cols: 7, rows: 5,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 5, y: 3 },
+        walls: [[6,1],[6,2],[6,3],[2,2],[3,2],[4,2]],
+        enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }],
+        gems: [[5,1],[5,2]]
+      },
+      {
+        id: 'lvl14',
+        title: '14. Tekstid ja raport',
+        desc: 'Tagurpidi ülakomad <code>`Teemante: ${gems}`</code> lasevad mugavalt teksti ja muutujaid ühendada.',
+        task: 'Kogu kõik teemandid 💎, tapa valvur ja prindi raport <code>console.log()</code> abil!',
+        hint: 'Kasuta while (!atGoal()) ja console.log(`Valmis! Teemante: ${gems}`);',
+        starter: 'let gems = 0;\nwhile (!atGoal()) {\n  if (lookAhead() === "gem") gems++;\n  if (enemyAhead()) attack();\n  if (canMove()) move();\n  else turnLeft();\n}\nconsole.log(`Valmis! Teemante: ${gems}`);\n',
+        cols: 7, rows: 5,
+        player: { x: 1, y: 3, dir: 0 },
+        goal: { x: 5, y: 1 },
+        walls: [[6,3],[6,2],[6,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[2,2],[3,2],[4,2]],
+        enemies: [{ x: 4, y: 3, hp: 2, maxHp: 2 }],
+        gems: [[3,3],[5,3],[5,2]]
+      },
+      {
+        id: 'lvl15',
+        title: '15. Meistri Areen (Lõpp)',
+        desc: 'Kõik teemad koos! 5-HP Mega-Boss 👹, mitu valvurit ja teemandid.',
+        task: 'Hävita kõik vaenlased ja jõua lipuni 🏁!',
+        hint: 'Kasuta go(n) funktsiooni ja pööra vajalikes kohtades!',
+        starter: 'function go(n) {\n  for (let i = 0; i < n; i++) {\n    while (enemyAhead()) attack();\n    if (canMove()) move();\n  }\n}\n\ngo(5);\nturnRight();\ngo(3);\nturnRight();\ngo(2);\n',
+        cols: 8, rows: 6,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 4, y: 4 },
+        walls: [[2,2],[3,2],[4,2],[5,2],[2,3],[3,3]],
+        enemies: [
+          { x: 3, y: 1, hp: 2, maxHp: 2 },
+          { x: 6, y: 2, hp: 2, maxHp: 2 },
+          { x: 5, y: 4, hp: 5, maxHp: 5, boss: true }
+        ],
+        gems: [[5,1],[6,1],[6,4]]
       }
     ];
 
