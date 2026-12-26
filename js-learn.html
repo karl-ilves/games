@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Playard JS Seiklus — Õpi JavaScripti mängides</title>
+  <title>Playard JS Akadeemia — Teemad & Koodimäng</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -51,7 +51,45 @@
     .btn:hover { border-color: var(--accent); }
     .btn.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff; }
     .btn.ok { background: linear-gradient(135deg, #16a34a, #15803d); border-color: transparent; color: #fff; }
-    .main { flex: 1; display: flex; min-height: 0; }
+
+    /* Hub View */
+    .hub {
+      flex: 1; overflow-y: auto; padding: 28px 20px; max-width: 1060px; width: 100%; margin: 0 auto;
+    }
+    .hub-hero { margin-bottom: 22px; }
+    .hub-hero h2 { margin: 0 0 6px; font-size: 24px; color: #f8fafc; }
+    .hub-hero p { margin: 0; color: var(--muted); font-size: 14px; }
+    .topic-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;
+    }
+    .topic-card {
+      background: rgba(18, 26, 47, 0.85); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .topic-card:hover {
+      transform: translateY(-2px); border-color: var(--accent);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.15);
+    }
+    .topic-top { display: flex; align-items: center; justify-content: space-between; }
+    .topic-icon {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      font-size: 22px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .topic-badge {
+      font-size: 11px; padding: 4px 9px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: #7dd3fc; font-weight: 600;
+    }
+    .topic-card h3 { margin: 0; font-size: 16.5px; color: #f8fafc; }
+    .topic-card p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); flex: 1; }
+    .topic-foot {
+      display: flex; align-items: center; justify-content: space-between; font-size: 12px;
+      padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06); color: #93c5fd; font-weight: 600;
+    }
+
+    /* Exercise Workspace */
+    .main { flex: 1; display: none; min-height: 0; }
+    .main.active { display: flex; }
     .sidebar {
       width: 245px; border-right: 1px solid var(--border); background: rgba(11, 16, 32, 0.88);
       overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 5px;
@@ -73,7 +111,7 @@
     }
     .lesson-box {
       padding: 13px 15px; overflow-y: auto; border-bottom: 1px solid var(--border); background: rgba(15, 23, 42, 0.6);
-      max-height: 40%;
+      max-height: 44%;
     }
     .lesson-box h2 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
     .lesson-box p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
@@ -82,9 +120,7 @@
       padding: 9px 11px; border-radius: 9px; background: rgba(56, 189, 248, 0.09);
       border: 1px solid rgba(56, 189, 248, 0.3); font-size: 12.5px; color: #e0f2fe;
     }
-    .api-bar {
-      margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px;
-    }
+    .api-bar { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
     .api-chip {
       font-size: 11px; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--border);
       background: #0f172a; color: #93c5fd; cursor: pointer; font-family: ui-monospace, monospace;
@@ -104,16 +140,19 @@
     .arena-wrap {
       padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: radial-gradient(circle at center, #111b33 0%, #070b14 90%);
-      border-bottom: 1px solid var(--border); position: relative;
+      border-bottom: 1px solid var(--border);
     }
     canvas#arena {
       border-radius: 12px; border: 1px solid var(--border);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
       max-width: 100%; height: auto;
     }
-    .hud-strip {
-      margin-top: 8px; display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap;
+    .dom-stage {
+      width: 100%; min-height: 180px; padding: 16px; border-radius: 12px;
+      border: 1px dashed rgba(56, 189, 248, 0.35); background: rgba(15, 23, 42, 0.65);
+      display: none; flex-direction: column; gap: 10px; align-items: flex-start;
     }
+    .hud-strip { margin-top: 8px; display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
     .hud-strip strong { color: #f8fafc; }
     .console {
       flex: 1; padding: 12px; overflow-y: auto; background: #060911;
@@ -128,7 +167,7 @@
       max-height: 28%; overflow-y: auto; font-size: 12.5px; line-height: 1.45; display: none;
     }
     @media (max-width: 960px) {
-      .main { flex-direction: column; }
+      .main.active { flex-direction: column; }
       .sidebar { width: 100%; max-height: 120px; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
       .lesson-item { white-space: nowrap; }
       .workspace { grid-template-columns: 1fr; }
@@ -140,20 +179,31 @@
   <div class="shell">
     <header>
       <div class="brand">
+        <button id="backBtn" class="btn" type="button" style="display:none;">← Tagasi</button>
         <div class="badge">JS</div>
         <div>
-          <h1>Playard JS Seiklus</h1>
-          <div class="sub">Kirjuta JavaScripti, liigu areenil, võitle vaenlastega ja läbi tasemed</div>
+          <h1 id="hdrTitle">Playard JS Akadeemia</h1>
+          <div id="hdrSub" class="sub">Vali teema ja õpi JavaScripti samm-sammult</div>
         </div>
       </div>
       <div class="hdr-right">
-        <span id="progressPill" class="progress-pill">0 / 10 Tehtud</span>
-        <button id="speedBtn" class="btn" type="button">⚡ Kiirus: 1x</button>
-        <button id="nextLevelBtn" class="btn ok" type="button" style="display:none;">Järgmine tase →</button>
+        <span id="progressPill" class="progress-pill">0 / 29 Tehtud</span>
+        <button id="speedBtn" class="btn" type="button" style="display:none;">⚡ Kiirus: 1x</button>
+        <button id="nextLevelBtn" class="btn ok" type="button" style="display:none;">Järgmine →</button>
       </div>
     </header>
 
-    <div class="main">
+    <!-- Topics Hub -->
+    <div id="hubView" class="hub">
+      <div class="hub-hero">
+        <h2>Vali JavaScripti teema</h2>
+        <p>Alusta koodilahingust robotiga või harjuta muutujaid, andmeid ja päris veebilehe ehitamist.</p>
+      </div>
+      <div id="topicGrid" class="topic-grid"></div>
+    </div>
+
+    <!-- Exercise Workspace -->
+    <div id="mainView" class="main">
       <aside id="lessonList" class="sidebar"></aside>
 
       <div class="workspace">
@@ -172,18 +222,19 @@
 
         <section class="pane">
           <div class="pane-head">
-            <span>2D Lahinguareen</span>
+            <span id="stageTitle">2D Lahinguareen</span>
             <div style="display:flex;gap:6px;">
               <button id="askAiBtn" class="btn" type="button">🤖 Abi / Treener</button>
-              <button id="resetArenaBtn" class="btn" type="button">↻ Lähtesta kaart</button>
+              <button id="resetArenaBtn" class="btn" type="button">↻ Lähtesta</button>
             </div>
           </div>
-          <div class="arena-wrap">
+          <div id="arenaWrap" class="arena-wrap">
             <canvas id="arena" width="480" height="330"></canvas>
+            <div id="domStage" class="dom-stage"></div>
             <div id="hudStrip" class="hud-strip"></div>
           </div>
           <div class="pane-head">
-            <span>Lahingulogi ja konsool</span>
+            <span>Konsool & Tulemus</span>
             <button id="clearLogBtn" class="btn" type="button">Puhasta</button>
           </div>
           <div id="consoleEl" class="console"></div>
@@ -194,277 +245,351 @@
   </div>
 
   <script>
-    // Suunad: 0=Parem, 1=Alla, 2=Vasak, 3=Üles
     const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
     const DIR_ARROWS = ['→', '↓', '←', '↑'];
 
-    const LEVELS = [
+    const GAME_LEVELS = [
+      { id: 'lvl1', title: '1. Esimesed sammud', desc: 'Käsuga <code>move()</code> liigub robot 1 ruudu edasi (või <code>move(4);</code> mitu sammu).', tutorial: 'Näide: <code>move(2);</code> liigutab robotit 2 sammu paremale.', task: 'Liigu 4 sammu paremale lipu 🏁 juurde.', hint: 'move(4);', starter: '// Kirjuta oma kood siia\n', cols: 7, rows: 5, player: { x: 1, y: 2, dir: 0 }, goal: { x: 5, y: 2 }, walls: [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[0,4],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4]], enemies: [], gems: [] },
+      { id: 'lvl2', title: '2. Pööramine', desc: '<code>turnRight();</code> keerab paremale ja <code>turnLeft();</code> vasakule.', tutorial: 'Näide: <code>move(2); turnRight(); move(1);</code>', task: 'Liigu paremale, pööra alla ja astu lipule 🏁.', hint: 'move(3); turnRight(); move(2);', starter: '// Liigu nurgani, pööra ja mine lipule\n', cols: 7, rows: 5, player: { x: 1, y: 1, dir: 0 }, goal: { x: 4, y: 3 }, walls: [[2,2],[3,2],[2,3],[3,3]], enemies: [], gems: [[4,1]] },
+      { id: 'lvl3', title: '3. Esimene vaenlane!', desc: 'Liigu vaenlase 👾 ette ja löö teda käsuga <code>attack();</code>!', tutorial: 'Näide: <code>move(1); attack();</code> lööb ees olevat vaenlast.', task: 'Tapa vaenlane ja jõua lipuni 🏁.', hint: 'move(1); attack(); move(3);', starter: '// Kõnni vaenlase ette, ründa ja kõnni edasi\n', cols: 7, rows: 5, player: { x: 1, y: 2, dir: 0 }, goal: { x: 5, y: 2 }, walls: [[3,1],[3,3]], enemies: [{ x: 3, y: 2, hp: 1, maxHp: 1 }], gems: [] },
+      { id: 'lvl4', title: '4. Kordamine (for)', desc: '<code>for</code>-tsükkel kordab koodi mitu korda järjest.', tutorial: 'Näide: <code>for (let i = 0; i &lt; 3; i++) { move(); }</code>', task: 'Liigu 5 sammu edasi, ründa vaenlast (<code>if (enemyAhead()) attack();</code>) ja jõua lipuni 🏁.', hint: 'for (let i = 0; i < 5; i++) { if (enemyAhead()) attack(); move(); }', starter: '// Kasuta for-tsüklit\n', cols: 8, rows: 5, player: { x: 1, y: 2, dir: 0 }, goal: { x: 6, y: 2 }, walls: [[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3]], enemies: [{ x: 4, y: 2, hp: 1, maxHp: 1 }], gems: [] },
+      { id: 'lvl5', title: '5. Kui / Muidu (if)', desc: '<code>if (canMove())</code> kontrollib, kas tee on vaba. <code>else</code> sees saad pöörata.', tutorial: 'Näide: <code>if (canMove()) { move(); } else { turnRight(); }</code>', task: 'Kasuta <code>while (!atGoal())</code> tsüklit, tapa vaenlased ja pööra seina ees.', hint: 'while (!atGoal()) { if (enemyAhead()) attack(); if (canMove()) move(); else turnRight(); }', starter: '// Korda seni, kuni jõuad lipuni\n', cols: 7, rows: 5, player: { x: 1, y: 1, dir: 0 }, goal: { x: 5, y: 3 }, walls: [[6,1],[1,2],[2,2],[3,2],[4,2]], enemies: [{ x: 3, y: 1, hp: 1, maxHp: 1 }, { x: 5, y: 2, hp: 1, maxHp: 1 }], gems: [[5,1]] },
+      { id: 'lvl6', title: '6. Muutujad (let)', desc: 'Muutuja <code>let gems = 0;</code> jätab teemantide arvu meelde.', tutorial: 'Näide: <code>if (lookAhead() === "gem") gems++;</code>', task: 'Kogu 3 teemanti 💎, tapa valvur ja jõua lipuni 🏁.', hint: 'let gems = 0; while (!atGoal()) { if (lookAhead() === "gem") gems++; if (enemyAhead()) attack(); if (canMove()) move(); else turnRight(); }', starter: '// Loo muutuja gems = 0 ja kogu teemandid\n', cols: 7, rows: 6, player: { x: 1, y: 1, dir: 0 }, goal: { x: 1, y: 4 }, walls: [[0,0],[6,1],[6,2],[6,3],[6,4],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]], enemies: [{ x: 5, y: 3, hp: 1, maxHp: 1 }], gems: [[3,1],[5,1],[3,4]] },
+      { id: 'lvl7', title: '7. Boss Lima (3 HP!)', desc: 'Bossil on 3 elu! Tsükkel <code>while (enemyAhead()) attack();</code> lööb kuni ta kaob.', tutorial: 'Näide: <code>while (enemyAhead()) { attack(); }</code>', task: 'Alista 3-HP Boss Lima ja astu lipule 🏁.', hint: 'while (!atGoal()) { if (enemyAhead()) attack(); else move(); }', starter: '// Ründa bossi korduvalt\n', cols: 7, rows: 5, player: { x: 1, y: 2, dir: 0 }, goal: { x: 5, y: 2 }, walls: [[3,1],[4,1],[3,3],[4,3]], enemies: [{ x: 4, y: 2, hp: 3, maxHp: 3, boss: true }], gems: [] },
+      { id: 'lvl8', title: '8. Oma funktsioon', desc: 'Funktsioon on sinu loodud korduvkasutatav käsk.', tutorial: 'Näide: <code>function teeRada(n) { for (let i=0; i&lt;n; i++) { while (enemyAhead()) attack(); move(); } }</code>', task: 'Tee funktsioon ja läbi mõlemad rajad lipuni 🏁.', hint: 'function clearLane(n) { for (let i=0; i<n; i++) { while (enemyAhead()) attack(); move(); } } clearLane(4); turnRight(); clearLane(3);', starter: '// Kirjuta oma funktsioon ja kutsu seda välja\n', cols: 7, rows: 6, player: { x: 1, y: 1, dir: 0 }, goal: { x: 5, y: 4 }, walls: [[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]], enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }, { x: 5, y: 3, hp: 2, maxHp: 2 }], gems: [[5,1]] },
+      { id: 'lvl9', title: '9. Koobas ja labürint', desc: 'Ühenda funktsioon, tsükkel ja pööramine läbi labürindi.', tutorial: 'Näide: tee abifunktsioon <code>samm()</code>, mis võitleb ja astub 1 sammu.', task: 'Tapa mõlemad vaenlased ja jõua lipuni 🏁.', hint: '3 sammu paremale -> pööra paremale -> 2 sammu alla -> pööra vasakule -> 2 sammu paremale.', starter: '// Kombineeri sammud ja pöörded\n', cols: 8, rows: 6, player: { x: 1, y: 1, dir: 0 }, goal: { x: 6, y: 3 }, walls: [[0,0],[5,1],[6,1],[1,2],[2,2],[3,2],[5,2],[1,4],[2,4],[3,4],[4,4]], enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }, { x: 4, y: 3, hp: 2, maxHp: 2 }], gems: [[4,1],[6,2]] },
+      { id: 'lvl10', title: '10. Suur areen', desc: '3 vaenlast (ka 4-HP Boss 👹). Kasuta funktsiooni <code>go(n)</code>!', tutorial: 'Näide: <code>go(5); turnRight(); go(3);</code>', task: 'Hävita kõik 3 vaenlast ja jõua lipuni 🏁.', hint: 'function go(n) { for (let i=0;i<n;i++) { while (enemyAhead()) attack(); if (canMove()) move(); } } go(5); turnRight(); go(3);', starter: '// Ehita funktsioon go(n) ja juhi robot võiduni\n', cols: 8, rows: 6, player: { x: 1, y: 1, dir: 0 }, goal: { x: 6, y: 4 }, walls: [[2,2],[3,2],[4,2],[5,2],[2,3],[3,3],[4,3],[5,3]], enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }, { x: 6, y: 2, hp: 2, maxHp: 2 }, { x: 6, y: 3, hp: 4, maxHp: 4, boss: true }], gems: [[5,1],[6,1]] },
+      { id: 'lvl11', title: '11. Massiivid (Arrays)', desc: 'Massiiv hoiab käskude listi, mida saad tsükliga läbi käia.', tutorial: 'Näide: <code>const kava = ["move", "attack"];</code> ja <code>for (const c of kava) { ... }</code>', task: 'Käivita käskude massiiv ja jõua lipuni 🏁.', hint: 'const kava = ["move", "move", "attack", "move", "move", "right", "move", "move"];', starter: '// Loo massiiv kava = [...] ja käi see läbi\n', cols: 7, rows: 5, player: { x: 1, y: 1, dir: 0 }, goal: { x: 5, y: 3 }, walls: [[2,2],[3,2],[4,2]], enemies: [{ x: 4, y: 1, hp: 1, maxHp: 1 }], gems: [[5,1]] },
+      { id: 'lvl12', title: '12. Objektid (Objects)', desc: 'Objekt hoiab nimelisi numbreid: <code>const kangelane = { ette: 2, joude: 3 };</code>.', tutorial: 'Näide: <code>move(kangelane.ette); attack(kangelane.joude);</code>', task: 'Loo objekt ja tapa 3-HP boss.', hint: 'const kangelane = { ette: 2, joude: 3, loppu: 3 }; move(kangelane.ette); attack(kangelane.joude); move(kangelane.loppu);', starter: '// Loo objekt kangelase andmetega\n', cols: 8, rows: 5, player: { x: 1, y: 2, dir: 0 }, goal: { x: 6, y: 2 }, walls: [[4,1],[4,3]], enemies: [{ x: 4, y: 2, hp: 3, maxHp: 3, boss: true }], gems: [] },
+      { id: 'lvl13', title: '13. Otsustaja (switch)', desc: '<code>switch (lookAhead())</code> valib tegevuse selle järgi, mis ees on.', tutorial: 'Näide: <code>switch (lookAhead()) { case "enemy": attack(); break; case "wall": turnRight(); break; default: move(); }</code>', task: 'Kasuta <code>switch</code> plokki <code>while (!atGoal())</code> sees.', hint: 'while (!atGoal()) { switch (lookAhead()) { case "enemy": attack(); break; case "wall": turnRight(); break; default: move(); } }', starter: '// Kasuta switch (lookAhead()) otsustajat\n', cols: 7, rows: 5, player: { x: 1, y: 1, dir: 0 }, goal: { x: 5, y: 3 }, walls: [[6,1],[6,2],[6,3],[2,2],[3,2],[4,2]], enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }], gems: [[5,1],[5,2]] },
+      { id: 'lvl14', title: '14. Tekstid ja raport', desc: 'Tagurpidi ülakomad <code>`Teemante: ${gems}`</code> lasevad teksti sisse muutujaid panna.', tutorial: 'Näide: <code>console.log(`Kogusin ${gems} teemanti!`);</code>', task: 'Kogu teemandid, tapa valvur, pööra vasakule ja prindi raport.', hint: 'let gems = 0; while (!atGoal()) { if (lookAhead() === "gem") gems++; while (enemyAhead()) attack(); if (canMove()) move(); else turnLeft(); } console.log(`Teemante: ${gems}`);', starter: '// Kogu teemandid ja prindi raport konsooli\n', cols: 7, rows: 5, player: { x: 1, y: 3, dir: 0 }, goal: { x: 5, y: 1 }, walls: [[6,3],[6,2],[6,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[2,2],[3,2],[4,2]], enemies: [{ x: 4, y: 3, hp: 2, maxHp: 2 }], gems: [[3,3],[5,3],[5,2]] },
+      { id: 'lvl15', title: '15. Meistri Areen (Lõpp)', desc: 'Viimane tase! 5-HP Mega-Boss 👹 ja mitu valvurit.', tutorial: 'Näide: tee funktsioon <code>go(n)</code> ja liigu paremale -> alla -> vasakule lipuni.', task: 'Hävita kõik 3 vaenlast ja jõua lipuni 🏁!', hint: 'function go(n) { for (let i=0;i<n;i++) { while (enemyAhead()) attack(); if (canMove()) move(); } } go(5); turnRight(); go(3); turnRight(); go(2);', starter: '// Sinu lõpukood siia!\n', cols: 8, rows: 6, player: { x: 1, y: 1, dir: 0 }, goal: { x: 4, y: 4 }, walls: [[2,2],[3,2],[4,2],[5,2],[2,3],[3,3]], enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }, { x: 6, y: 2, hp: 2, maxHp: 2 }, { x: 5, y: 4, hp: 5, maxHp: 5, boss: true }], gems: [[5,1],[6,1],[6,4]] }
+    ];
+
+    const TOPICS = [
       {
-        id: 'lvl1',
-        title: '1. Esimesed sammud',
-        desc: 'Käsuga <code>move()</code> liigub sinu robot 1 ruudu edasi. Kui paned sulgudesse numbri, nt <code>move(2);</code>, liigub ta 2 ruutu.',
-        tutorial: 'Näide: <code>move(2);</code> liigutab robotit 2 sammu paremale.',
-        task: 'Liigu 4 sammu paremale lipu 🏁 juurde.',
-        hint: 'move(4);',
-        starter: '// Kirjuta oma kood siia\n',
-        cols: 7, rows: 5,
-        player: { x: 1, y: 2, dir: 0 },
-        goal: { x: 5, y: 2 },
-        walls: [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[0,4],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4]],
-        enemies: [],
-        gems: []
+        id: 'combat',
+        icon: '🤖',
+        badge: '15 taset · Mäng',
+        title: 'Koodilahing: Robot & Koletised',
+        desc: 'Juhi robotit JavaScriptiga 2D areenil! Liigu, pööra, tapa limasid ja bosse ning kogu teemante.',
+        mode: 'game',
+        items: GAME_LEVELS
       },
       {
-        id: 'lvl2',
-        title: '2. Pööramine',
-        desc: 'Pööramiseks on kaks käsku: <code>turnRight();</code> keerab paremale ja <code>turnLeft();</code> keerab vasakule.',
-        tutorial: 'Näide: <code>move(2); turnRight(); move(1);</code>',
-        task: 'Liigu paremale, pööra alla ja astu lipule 🏁.',
-        hint: 'move(3); turnRight(); move(2);',
-        starter: '// Liigu nurgani, pööra ja mine lipule\n',
-        cols: 7, rows: 5,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 4, y: 3 },
-        walls: [[2,2],[3,2],[2,3],[3,3]],
-        enemies: [],
-        gems: [[4,1]]
+        id: 'basics',
+        icon: '🧮',
+        badge: '5 harjutust',
+        title: 'Muutujad, Matemaatika & Loogika',
+        desc: 'Õpi selgeks let, const, arvutused, võrdlused ja if/else tingimused lihtsate konsooliülesannetega.',
+        mode: 'code',
+        items: [
+          {
+            id: 'b1', title: '1. Muutuja loomine',
+            desc: '<code>const</code> loob püsiva väärtuse ja <code>let</code> muudetava väärtuse. <code>console.log()</code> näitab tulemust.',
+            tutorial: 'Näide: <code>const nimi = "Karl"; console.log(nimi);</code>',
+            task: 'Loo muutuja <code>vanus = 12</code>, liida sellele 3 ja prindi tulemus (<code>15</code>).',
+            hint: 'let vanus = 12; vanus += 3; console.log(vanus);',
+            starter: '// Loo muutuja ja prindi 15\n',
+            check: (code, logs) => logs.some(l => l.includes('15'))
+          },
+          {
+            id: 'b2', title: '2. Arvutused',
+            desc: 'JavaScriptis saab arvutada märkidega <code>+</code>, <code>-</code>, <code>*</code> ja <code>/</code>.',
+            tutorial: 'Näide: <code>const hind = 5 * 4; console.log(hind);</code>',
+            task: 'Arvuta mitu sekundit on 5 minutis (<code>5 * 60</code>) ja prindi vastus.',
+            hint: 'console.log(5 * 60);',
+            starter: '// Arvuta sekundid 5 minutis\n',
+            check: (code, logs) => logs.some(l => l.includes('300'))
+          },
+          {
+            id: 'b3', title: '3. Kui / Muidu (if)',
+            desc: '<code>if (tingimus)</code> käivitab koodi ainult siis, kui tingimus on tõene.',
+            tutorial: 'Näide: <code>if (punktid >= 50) console.log("Võit"); else console.log("Proovi veel");</code>',
+            task: 'Sea <code>let ilm = 25;</code>. Kui <code>ilm >= 20</code>, prindi <code>"Soe"</code>, muidu <code>"Jahe"</code>.',
+            hint: 'let ilm = 25; if (ilm >= 20) console.log("Soe"); else console.log("Jahe");',
+            starter: '// Kontrolli ilma temperatuuri\n',
+            check: (code, logs) => /if\s*\(/.test(code) && logs.some(l => /soe/i.test(l))
+          },
+          {
+            id: 'b4', title: '4. Jääk (%) ja paarisarv',
+            desc: 'Tehe <code>a % 2 === 0</code> kontrollib, kas arv jagub kahega (on paaris).',
+            tutorial: 'Näide: <code>console.log(10 % 2 === 0);</code> -> <code>true</code>',
+            task: 'Prindi tsükliga kõik paarisarvud vahemikus <code>2</code> kuni <code>10</code>.',
+            hint: 'for (let i = 2; i <= 10; i += 2) console.log(i);',
+            starter: '// Prindi paarisarvud 2, 4, 6, 8, 10\n',
+            check: (code, logs) => ['2','4','6','8','10'].every(n => logs.join(' ').includes(n))
+          },
+          {
+            id: 'b5', title: '5. Oma funktsioon',
+            desc: 'Funktsioon võtab sisendi ja tagastab vastuse käsuga <code>return</code>.',
+            tutorial: 'Näide: <code>function topelt(x) { return x * 2; }</code>',
+            task: 'Loo funktsioon <code>ruut(n)</code>, mis tagastab <code>n * n</code>, ja prindi <code>ruut(9)</code>.',
+            hint: 'function ruut(n) { return n * n; } console.log(ruut(9));',
+            starter: '// Kirjuta funktsioon ruut(n)\n',
+            check: (code, logs) => /return\b/.test(code) && logs.some(l => l.includes('81'))
+          }
+        ]
       },
       {
-        id: 'lvl3',
-        title: '3. Esimene vaenlane!',
-        desc: 'Kui su ees on vaenlane 👾, ei saa temast läbi kõndida. Liigu tema ette ja kasuta <code>attack();</code>!',
-        tutorial: 'Näide: <code>move(1); attack();</code> lööb sinu ees olevat vaenlast 1 korra.',
-        task: 'Liigu vaenlase ette, tapa ta käsuga <code>attack()</code> ja mine lipuni 🏁.',
-        hint: 'move(1); attack(); move(3);',
-        starter: '// Kõnni vaenlase ette, ründa ja kõnni edasi\n',
-        cols: 7, rows: 5,
-        player: { x: 1, y: 2, dir: 0 },
-        goal: { x: 5, y: 2 },
-        walls: [[3,1],[3,3]],
-        enemies: [{ x: 3, y: 2, hp: 1, maxHp: 1 }],
-        gems: []
+        id: 'data',
+        icon: '📦',
+        badge: '5 harjutust',
+        title: 'Massiivid & Objektid (Andmed)',
+        desc: 'Õpi nimekirju (.map, .filter, .reduce) ja objekte päris andmete töötlemiseks.',
+        mode: 'code',
+        items: [
+          {
+            id: 'd1', title: '1. Massiivi pikkus ja lisamine',
+            desc: '<code>arr.push(x)</code> lisab elemendi lõppu ja <code>arr.length</code> näitab pikkust.',
+            tutorial: 'Näide: <code>const a = [1, 2]; a.push(3); console.log(a.length);</code>',
+            task: 'Loo massiiv <code>["õun", "banaan"]</code>, lisa sinna <code>"pirn"</code> ja prindi massiiv.',
+            hint: 'const puuviljad = ["õun", "banaan"]; puuviljad.push("pirn"); console.log(puuviljad);',
+            starter: '// Loo massiiv ja lisa "pirn"\n',
+            check: (code, logs) => /\.push\s*\(/.test(code) && logs.some(l => l.includes('pirn'))
+          },
+          {
+            id: 'd2', title: '2. Filtreerimine (.filter)',
+            desc: '<code>.filter()</code> jätab alles ainult need elemendid, mis vastavad tingimusele.',
+            tutorial: 'Näide: <code>const suured = [3, 15, 8].filter(n => n > 10);</code>',
+            task: 'Filtreeri massiivist <code>[5, 18, 2, 24, 9]</code> välja arvud <code>> 10</code> ja prindi tulemus.',
+            hint: 'console.log([5, 18, 2, 24, 9].filter(n => n > 10));',
+            starter: '// Jäta alles ainult arvud > 10\n',
+            check: (code, logs) => /\.filter\s*\(/.test(code) && logs.some(l => l.includes('18') && l.includes('24'))
+          },
+          {
+            id: 'd3', title: '3. Teisendamine (.map)',
+            desc: '<code>.map()</code> muudab iga massiivi elemendi uueks väärtuseks.',
+            tutorial: 'Näide: <code>[1, 2, 3].map(n => n * 10)</code> -> <code>[10, 20, 30]</code>',
+            task: 'Korruta <code>[2, 4, 6]</code> kõik arvud 2-ga kasutades <code>.map()</code> ja prindi.',
+            hint: 'console.log([2, 4, 6].map(n => n * 2));',
+            starter: '// Korruta kõik arvud 2-ga\n',
+            check: (code, logs) => /\.map\s*\(/.test(code) && logs.some(l => l.includes('4') && l.includes('8') && l.includes('12'))
+          },
+          {
+            id: 'd4', title: '4. Objekt ja omadused',
+            desc: 'Objekt kirjeldab ühte asja võtmete ja väärtustega: <code>{ nimi: "Playard", tase: 5 }</code>.',
+            tutorial: 'Näide: <code>const auto = { mark: "BMW", aasta: 2022 }; console.log(auto.mark);</code>',
+            task: 'Loo objekt <code>mang</code> (<code>nimi</code> ja <code>punktid: 100</code>) ning prindi <code>mang.punktid</code>.',
+            hint: 'const mang = { nimi: "Playard", punktid: 100 }; console.log(mang.punktid);',
+            starter: '// Loo objekt mang ja prindi punktid\n',
+            check: (code, logs) => logs.some(l => l.includes('100'))
+          },
+          {
+            id: 'd5', title: '5. Objektide nimekiri',
+            desc: 'Päris äppides on sageli objektide massiiv, nt kasutajad või tooted.',
+            tutorial: 'Näide: <code>const k = [{nimi:"A", xp:10}, {nimi:"B", xp:50}].find(x => x.xp > 20);</code>',
+            task: 'Leia <code>.find()</code> abil mängija, kellel on <code>xp >= 50</code>, ja prindi tema nimi.',
+            hint: 'const p = [{nimi:"Mari", xp:20}, {nimi:"Karl", xp:80}]; console.log(p.find(x => x.xp >= 50).nimi);',
+            starter: '// Leia mängija kellel xp >= 50\n',
+            check: (code, logs) => /\.find\s*\(/.test(code) && logs.length > 0
+          }
+        ]
       },
       {
-        id: 'lvl4',
-        title: '4. Kordamine (for-tsükkel)',
-        desc: '<code>for</code>-tsükkel kordab sulgude sees olevat koodi mitu korda järjest, et sa ei peaks sama rida kopeerima.',
-        tutorial: 'Näide:<br><code>for (let i = 0; i &lt; 3; i++) { move(); }</code> — teeb <code>move()</code> 3 korda.',
-        task: 'Liigu 5 sammu edasi, kontrolli kas ees on vaenlane (<code>if (enemyAhead()) attack();</code>) ja jõua lipuni 🏁.',
-        hint: 'for (let i = 0; i < 5; i++) { if (enemyAhead()) attack(); move(); }',
-        starter: '// Kasuta for-tsüklit\n',
-        cols: 8, rows: 5,
-        player: { x: 1, y: 2, dir: 0 },
-        goal: { x: 6, y: 2 },
-        walls: [[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3]],
-        enemies: [{ x: 4, y: 2, hp: 1, maxHp: 1 }],
-        gems: []
-      },
-      {
-        id: 'lvl5',
-        title: '5. Kui / Muidu (if / else)',
-        desc: 'Robot saab ise otsustada! <code>if (canMove())</code> kontrollib, kas tee on vaba. Kui pole, saad <code>else</code> sees pöörata.',
-        tutorial: 'Näide:<br><code>if (canMove()) { move(); } else { turnRight(); }</code>',
-        task: 'Kasuta <code>while (!atGoal())</code> tsüklit, ründa vaenlasi ja pööra seina ees paremale.',
-        hint: 'while (!atGoal()) { if (enemyAhead()) attack(); if (canMove()) move(); else turnRight(); }',
-        starter: '// Korda seni, kuni jõuad lipuni: while (!atGoal()) { ... }\n',
-        cols: 7, rows: 5,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 5, y: 3 },
-        walls: [[6,1],[1,2],[2,2],[3,2],[4,2]],
-        enemies: [{ x: 3, y: 1, hp: 1, maxHp: 1 }, { x: 5, y: 2, hp: 1, maxHp: 1 }],
-        gems: [[5,1]]
-      },
-      {
-        id: 'lvl6',
-        title: '6. Muutujad (let)',
-        desc: 'Muutuja <code>let gems = 0;</code> jätab arvu meelde. Käsk <code>gems++;</code> suurendab seda 1 võrra.',
-        tutorial: 'Näide: <code>let gems = 0;</code> ja <code>if (lookAhead() === "gem") gems++;</code>',
-        task: 'Kogu kõik 3 teemanti 💎, tapa valvur ja jõua lipuni 🏁.',
-        hint: 'let gems = 0; while (!atGoal()) { if (lookAhead() === "gem") gems++; if (enemyAhead()) attack(); if (canMove()) move(); else turnRight(); }',
-        starter: '// Loo muutuja gems = 0 ja kogu teemandid kokku\n',
-        cols: 7, rows: 6,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 1, y: 4 },
-        walls: [[0,0],[6,1],[6,2],[6,3],[6,4],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]],
-        enemies: [{ x: 5, y: 3, hp: 1, maxHp: 1 }],
-        gems: [[3,1],[5,1],[3,4]]
-      },
-      {
-        id: 'lvl7',
-        title: '7. Boss Lima (3 HP!)',
-        desc: 'Tugevamal vaenlasel on mitu elu (HP). Tsükkel <code>while (enemyAhead()) { attack(); }</code> ründab seni, kuni vaenlane kaob.',
-        tutorial: 'Näide: <code>while (enemyAhead()) { attack(); }</code> (või <code>attack(3);</code>)',
-        task: 'Alista 3-HP Boss Lima ja astu lipule 🏁.',
-        hint: 'while (!atGoal()) { if (enemyAhead()) attack(); else move(); }',
-        starter: '// Ründa bossi korduvalt kuni ta on kadunud!\n',
-        cols: 7, rows: 5,
-        player: { x: 1, y: 2, dir: 0 },
-        goal: { x: 5, y: 2 },
-        walls: [[3,1],[4,1],[3,3],[4,3]],
-        enemies: [{ x: 4, y: 2, hp: 3, maxHp: 3, boss: true }],
-        gems: []
-      },
-      {
-        id: 'lvl8',
-        title: '8. Oma funktsioon',
-        desc: 'Funktsioon on sinu enda loodud uus käsk! Näiteks <code>function sammud(n) { ... }</code>, mida saad hiljem mitu korda kutsuda.',
-        tutorial: 'Näide:<br><code>function teeRada(n) { for (let i=0; i&lt;n; i++) { while (enemyAhead()) attack(); move(); } }</code>',
-        task: 'Loo funktsioon, mis kõnnib ja tapab teel vaenlased, ning läbi mõlemad sirged lõigud lipuni 🏁.',
-        hint: 'function clearLane(steps) { for (let i=0; i<steps; i++) { while (enemyAhead()) attack(); move(); } } clearLane(4); turnRight(); clearLane(3);',
-        starter: '// Kirjuta funktsioon ja kutsu seda välja\n',
-        cols: 7, rows: 6,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 5, y: 4 },
-        walls: [[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]],
-        enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }, { x: 5, y: 3, hp: 2, maxHp: 2 }],
-        gems: [[5,1]]
-      },
-      {
-        id: 'lvl9',
-        title: '9. Koobas ja labürint',
-        desc: 'Ühenda funktsioon, tsükkel ja pööramine! Tee abifunktsioon, mis tapab ees oleva vaenlase ja astub 1 sammu.',
-        tutorial: 'Näide: tee funktsioon <code>samm()</code>, mis teeb <code>while (enemyAhead()) attack(); if (canMove()) move();</code>.',
-        task: 'Tapa mõlemad vaenlased ja jõua lipuni 🏁.',
-        hint: 'Kasuta 3 sammu paremale -> pööra paremale -> 2 sammu alla -> pööra vasakule -> 2 sammu paremale.',
-        starter: '// Kombineeri sammud ja pöörded läbi koopa\n',
-        cols: 8, rows: 6,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 6, y: 3 },
-        walls: [[0,0],[5,1],[6,1],[1,2],[2,2],[3,2],[5,2],[1,4],[2,4],[3,4],[4,4]],
-        enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }, { x: 4, y: 3, hp: 2, maxHp: 2 }],
-        gems: [[4,1],[6,2]]
-      },
-      {
-        id: 'lvl10',
-        title: '10. Suur areen',
-        desc: 'Siin on 3 vaenlast (ka 4-HP Boss 👹). Kasuta oma funktsiooni, et liikuda ja võidelda!',
-        tutorial: 'Näide: <code>go(5); turnRight(); go(3);</code> (kui oled enne teinud <code>function go(n)</code>).',
-        task: 'Hävita kõik 3 vaenlast ja jõua lipuni 🏁.',
-        hint: 'function go(n) { for (let i=0;i<n;i++) { while (enemyAhead()) attack(); if (canMove()) move(); } } go(5); turnRight(); go(3);',
-        starter: '// Ehita funktsioon go(n) ja juhi robot võiduni\n',
-        cols: 8, rows: 6,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 6, y: 4 },
-        walls: [[2,2],[3,2],[4,2],[5,2],[2,3],[3,3],[4,3],[5,3]],
-        enemies: [
-          { x: 3, y: 1, hp: 2, maxHp: 2 },
-          { x: 6, y: 2, hp: 2, maxHp: 2 },
-          { x: 6, y: 3, hp: 4, maxHp: 4, boss: true }
-        ],
-        gems: [[5,1],[6,1]]
-      },
-      {
-        id: 'lvl11',
-        title: '11. Massiivid (Arrays)',
-        desc: 'Massiiv <code>["move", "attack"]</code> on nimekiri käskudest. Tsükkel <code>for (const c of kava)</code> loeb need ükshaaval läbi.',
-        tutorial: 'Näide:<br><code>const kava = ["move", "attack"];</code><br><code>for (const c of kava) { if (c === "move") move(); }</code>',
-        task: 'Pane käskude nimekiri (massiiv) roboti jaoks tööle ja jõua lipuni 🏁.',
-        hint: 'const kava = ["move", "move", "attack", "move", "move", "right", "move", "move"]; ja for (const c of kava) { ... }',
-        starter: '// Loo massiiv kava = [...] ja käi see for-tsükliga läbi\n',
-        cols: 7, rows: 5,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 5, y: 3 },
-        walls: [[2,2],[3,2],[4,2]],
-        enemies: [{ x: 4, y: 1, hp: 1, maxHp: 1 }],
-        gems: [[5,1]]
-      },
-      {
-        id: 'lvl12',
-        title: '12. Objektid (Objects)',
-        desc: 'Objekt hoiab nimelisi andmeid ühes kohas, nt <code>const kangelane = { sammud: 2, rünnak: 3 };</code>.',
-        tutorial: 'Näide: <code>const mees = { ette: 2, joude: 3 };</code> -> siis saad teha <code>move(mees.ette);</code>',
-        task: 'Loo objekt kangelase andmetega, tapa 3-HP boss ja liigu lipuni 🏁.',
-        hint: 'const kangelane = { ette: 2, joude: 3, loppu: 3 }; move(kangelane.ette); attack(kangelane.joude); move(kangelane.loppu);',
-        starter: '// Loo objekt kangelase numbritega ja kasuta neid\n',
-        cols: 8, rows: 5,
-        player: { x: 1, y: 2, dir: 0 },
-        goal: { x: 6, y: 2 },
-        walls: [[4,1],[4,3]],
-        enemies: [{ x: 4, y: 2, hp: 3, maxHp: 3, boss: true }],
-        gems: []
-      },
-      {
-        id: 'lvl13',
-        title: '13. Otsustaja (switch)',
-        desc: '<code>switch (lookAhead())</code> kontrollib, mis on su ees (<code>"enemy"</code>, <code>"wall"</code>, <code>"empty"</code>) ja valib õige tegevuse.',
-        tutorial: 'Näide:<br><code>switch (lookAhead()) { case "enemy": attack(); break; case "wall": turnRight(); break; default: move(); }</code>',
-        task: 'Kasuta <code>while (!atGoal())</code> sees <code>switch</code>-plokki ja jõua lipuni 🏁.',
-        hint: 'while (!atGoal()) { switch (lookAhead()) { case "enemy": attack(); break; case "wall": turnRight(); break; default: move(); } }',
-        starter: '// Kasuta switch (lookAhead()) otsustajat\n',
-        cols: 7, rows: 5,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 5, y: 3 },
-        walls: [[6,1],[6,2],[6,3],[2,2],[3,2],[4,2]],
-        enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }],
-        gems: [[5,1],[5,2]]
-      },
-      {
-        id: 'lvl14',
-        title: '14. Tekstid ja raport',
-        desc: 'Tagurpidi ülakomad <code>`Teemante: ${gems}`</code> lasevad teksti sisse muutujaid panna ja <code>console.log()</code> prindib selle alla konsooli.',
-        tutorial: 'Näide: <code>console.log(`Kogusin ${gems} teemanti!`);</code>',
-        task: 'Kogu teemandid 💎, tapa valvur (<code>while (enemyAhead()) attack();</code>), pööra vasakule ja prindi raport!',
-        hint: 'let gems = 0; while (!atGoal()) { if (lookAhead() === "gem") gems++; while (enemyAhead()) attack(); if (canMove()) move(); else turnLeft(); } console.log(`Teemante: ${gems}`);',
-        starter: '// Kogu teemandid, tapa valvur ja prindi raport konsooli\n',
-        cols: 7, rows: 5,
-        player: { x: 1, y: 3, dir: 0 },
-        goal: { x: 5, y: 1 },
-        walls: [[6,3],[6,2],[6,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[2,2],[3,2],[4,2]],
-        enemies: [{ x: 4, y: 3, hp: 2, maxHp: 2 }],
-        gems: [[3,3],[5,3],[5,2]]
-      },
-      {
-        id: 'lvl15',
-        title: '15. Meistri Areen (Lõpp)',
-        desc: 'Viimane tase! Kasuta kõike õpitut: funktsiooni, tsüklit ja rünnakut 5-HP Mega-Bossi 👹 vastu.',
-        tutorial: 'Näide: tee funktsioon <code>go(n)</code> nagu 10. tasemel ja juhi robot paremale -> alla -> vasakule lipuni.',
-        task: 'Hävita kõik 3 vaenlast ja jõua lipuni 🏁!',
-        hint: 'function go(n) { for (let i=0;i<n;i++) { while (enemyAhead()) attack(); if (canMove()) move(); } } go(5); turnRight(); go(3); turnRight(); go(2);',
-        starter: '// Sinu lõpukood siia!\n',
-        cols: 8, rows: 6,
-        player: { x: 1, y: 1, dir: 0 },
-        goal: { x: 4, y: 4 },
-        walls: [[2,2],[3,2],[4,2],[5,2],[2,3],[3,3]],
-        enemies: [
-          { x: 3, y: 1, hp: 2, maxHp: 2 },
-          { x: 6, y: 2, hp: 2, maxHp: 2 },
-          { x: 5, y: 4, hp: 5, maxHp: 5, boss: true }
-        ],
-        gems: [[5,1],[6,1],[6,4]]
+        id: 'dom',
+        icon: '⚡',
+        badge: '4 harjutust · Live',
+        title: 'DOM & Veebilehe Ehitamine',
+        desc: 'Kirjuta JavaScripti, mis loob päris HTML-nuppe, muudab värve ja reageerib klikkidele!',
+        mode: 'dom',
+        items: [
+          {
+            id: 'w1', title: '1. Tekst ekraanile',
+            desc: '<code>stage</code> on sinu mini-veebileht paremal. <code>stage.innerHTML = "&lt;h2&gt;Tere!&lt;/h2&gt;";</code> paneb sinna HTML-i.',
+            tutorial: 'Näide: <code>stage.innerHTML = "&lt;h2&gt;Tere maailm!&lt;/h2&gt;";</code>',
+            task: 'Pane <code>stage</code> sisse pealkiri <code>&lt;h2&gt;Minu leht&lt;/h2&gt;</code>.',
+            hint: 'stage.innerHTML = "<h2>Minu leht</h2>";',
+            starter: '// Kirjuta HTML stage sisse\n',
+            check: (code, logs, stage) => stage.querySelector('h2') !== null
+          },
+          {
+            id: 'w2', title: '2. Interaktiivne nupp',
+            desc: 'Saad luua nupu käsuga <code>document.createElement("button")</code> ja lisada selle <code>onclick</code> tegevuse.',
+            tutorial: 'Näide:<br><code>const b = document.createElement("button"); b.textContent = "Vajuta"; b.onclick = () => console.log("Klikk!"); stage.appendChild(b);</code>',
+            task: 'Loo nupp tekstiga <code>"Tere"</code>, mis klikkimisel prindib konsooli <code>"Tere!"</code>.',
+            hint: 'const b = document.createElement("button"); b.textContent = "Tere"; b.onclick = () => console.log("Tere!"); stage.appendChild(b);',
+            starter: '// Loo nupp ja lisa see stage sisse\n',
+            check: (code, logs, stage) => stage.querySelector('button') !== null
+          },
+          {
+            id: 'w3', title: '3. Klikiloendur',
+            desc: 'Ühenda muutuja ja nupp: iga klikk suurendab loendurit ja uuendab nupu teksti!',
+            tutorial: 'Näide: <code>let n = 0; b.onclick = () => { n++; b.textContent = "Klikke: " + n; };</code>',
+            task: 'Tee nupp, mis näitab ja suurendab klikkide arvu iga vajutusega.',
+            hint: 'let n = 0; const b = document.createElement("button"); b.textContent = "Klikke: 0"; b.onclick = () => { n++; b.textContent = "Klikke: " + n; }; stage.appendChild(b);',
+            starter: '// Ehita klikiloenduri nupp\n',
+            check: (code, logs, stage) => /let\s+/.test(code) && stage.querySelector('button') !== null
+          },
+          {
+            id: 'w4', title: '4. Värvimuutja',
+            desc: '<code>stage.style.background = "#1e3a8a";</code> muudab kasti taustavärvi reaalajas.',
+            tutorial: 'Näide: tee nupp, mis paneb <code>stage.style.background = "#166534";</code>',
+            task: 'Loo nupp, mis muudab parempoolse kasti taustavärvi.',
+            hint: 'const b = document.createElement("button"); b.textContent = "Muuda värvi"; b.onclick = () => { stage.style.background = "#1e3a8a"; }; stage.appendChild(b);',
+            starter: '// Tee värvimuutja nupp\n',
+            check: (code, logs, stage) => /style\.background/.test(code) && stage.querySelector('button') !== null
+          }
+        ]
       }
     ];
 
-    const DONE_KEY = 'playard_jsquest_done_v1';
+    const DONE_KEY = 'playard_jsacademy_done_v1';
     let doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+    let activeTopic = null;
     let activeIdx = 0;
-    let simState = null;
     let animTimer = null;
     let speedMult = 1;
     let lastLogs = [];
 
+    const hubView = document.getElementById('hubView');
+    const topicGrid = document.getElementById('topicGrid');
+    const mainView = document.getElementById('mainView');
+    const backBtn = document.getElementById('backBtn');
+    const hdrTitle = document.getElementById('hdrTitle');
+    const hdrSub = document.getElementById('hdrSub');
+    const speedBtn = document.getElementById('speedBtn');
+    const nextLevelBtn = document.getElementById('nextLevelBtn');
+    const progressPill = document.getElementById('progressPill');
+
     const canvas = document.getElementById('arena');
     const ctx = canvas.getContext('2d');
+    const domStage = document.getElementById('domStage');
+    const stageTitle = document.getElementById('stageTitle');
     const lessonListEl = document.getElementById('lessonList');
     const lessonBoxEl = document.getElementById('lessonBox');
     const editorEl = document.getElementById('editor');
     const consoleEl = document.getElementById('consoleEl');
     const hudStripEl = document.getElementById('hudStrip');
-    const progressPill = document.getElementById('progressPill');
-    const nextLevelBtn = document.getElementById('nextLevelBtn');
     const aiBox = document.getElementById('aiBox');
+
+    function totalItemCount() {
+      return TOPICS.reduce((acc, t) => acc + t.items.length, 0);
+    }
+
+    function updateProgress() {
+      progressPill.textContent = `${doneSet.size} / ${totalItemCount()} Tehtud`;
+    }
+
+    function renderHub() {
+      topicGrid.innerHTML = '';
+      TOPICS.forEach(topic => {
+        const doneInTopic = topic.items.filter(it => doneSet.has(it.id)).length;
+        const card = document.createElement('div');
+        card.className = 'topic-card';
+        card.innerHTML = `
+          <div class="topic-top">
+            <div class="topic-icon">${topic.icon}</div>
+            <span class="topic-badge">${topic.badge}</span>
+          </div>
+          <h3>${topic.title}</h3>
+          <p>${topic.desc}</p>
+          <div class="topic-foot">
+            <span>Tehtud: ${doneInTopic} / ${topic.items.length}</span>
+            <span>Ava teema →</span>
+          </div>
+        `;
+        card.onclick = () => openTopic(topic.id);
+        topicGrid.appendChild(card);
+      });
+      updateProgress();
+    }
+
+    function showHub() {
+      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+      activeTopic = null;
+      hubView.style.display = 'block';
+      mainView.classList.remove('active');
+      backBtn.style.display = 'none';
+      speedBtn.style.display = 'none';
+      nextLevelBtn.style.display = 'none';
+      hdrTitle.textContent = 'Playard JS Akadeemia';
+      hdrSub.textContent = 'Vali teema ja õpi JavaScripti samm-sammult';
+      renderHub();
+    }
+
+    function openTopic(topicId) {
+      activeTopic = TOPICS.find(t => t.id === topicId) || TOPICS[0];
+      hubView.style.display = 'none';
+      mainView.classList.add('active');
+      backBtn.style.display = 'inline-flex';
+      hdrTitle.textContent = activeTopic.title;
+      hdrSub.textContent = activeTopic.desc;
+
+      const isGame = activeTopic.mode === 'game';
+      const isDom = activeTopic.mode === 'dom';
+      speedBtn.style.display = isGame ? 'inline-flex' : 'none';
+      canvas.style.display = isGame ? 'block' : 'none';
+      hudStripEl.style.display = isGame ? 'flex' : 'none';
+      domStage.style.display = isDom ? 'flex' : 'none';
+      document.getElementById('arenaWrap').style.display = (isGame || isDom) ? 'flex' : 'none';
+      stageTitle.textContent = isGame ? '2D Lahinguareen' : (isDom ? 'Live HTML Eelvaade' : 'Konsool & Kontroll');
+
+      selectItem(0);
+    }
+
+    function renderSidebar() {
+      lessonListEl.innerHTML = '';
+      activeTopic.items.forEach((it, idx) => {
+        const div = document.createElement('div');
+        div.className = 'lesson-item' + (idx === activeIdx ? ' active' : '');
+        div.innerHTML = `<span>${it.title}</span><span>${doneSet.has(it.id) ? '✅' : ''}</span>`;
+        div.onclick = () => selectItem(idx);
+        lessonListEl.appendChild(div);
+      });
+    }
+
+    function insertSnippet(snip) {
+      const s = editorEl.selectionStart, e = editorEl.selectionEnd;
+      editorEl.value = editorEl.value.slice(0, s) + snip + editorEl.value.slice(e);
+      editorEl.focus();
+      editorEl.selectionStart = editorEl.selectionEnd = s + snip.length;
+    }
+
+    function selectItem(idx) {
+      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+      activeIdx = idx;
+      const item = activeTopic.items[idx];
+      const apiBarHtml = activeTopic.mode === 'game' ? `
+        <div class="api-bar">
+          <button class="api-chip" type="button" onclick="insertSnippet('move();\\n')">move()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('attack();\\n')">attack()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('turnLeft();\\n')">turnLeft()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('turnRight();\\n')">turnRight()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('enemyAhead()')">enemyAhead()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('canMove()')">canMove()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('atGoal()')">atGoal()</button>
+        </div>` : '';
+
+      lessonBoxEl.innerHTML = `
+        <h2>${item.title}</h2>
+        <p>${item.desc}</p>
+        ${item.tutorial ? `<div style="margin-bottom:8px;padding:8px 11px;border-radius:8px;background:rgba(34,197,94,0.09);border:1px solid rgba(34,197,94,0.3);font-size:12.5px;color:#dcfce7;"><strong>📖 Õpetus:</strong> ${item.tutorial}</div>` : ''}
+        <div class="task-card"><strong>Ülesanne:</strong> ${item.task}</div>
+        ${apiBarHtml}
+        <div id="hintBox" class="hint-box">💡 ${item.hint}</div>
+      `;
+      editorEl.value = localStorage.getItem('playard_jsq_v2_' + item.id) || item.starter;
+      nextLevelBtn.style.display = 'none';
+      aiBox.style.display = 'none';
+      consoleEl.innerHTML = '';
+      domStage.innerHTML = '<span style="font-size:12px;color:#64748b;">Sinu loodud HTML ilmub siia...</span>';
+      domStage.style.background = 'rgba(15, 23, 42, 0.65)';
+      if (activeTopic.mode === 'game') {
+        drawArena(cloneLevel(item));
+      }
+      renderSidebar();
+      updateProgress();
+    }
 
     function cloneLevel(lvl) {
       return {
         cols: lvl.cols, rows: lvl.rows,
-        player: { ...lvl.player },
-        goal: { ...lvl.goal },
+        player: { ...lvl.player }, goal: { ...lvl.goal },
         walls: lvl.walls.map(w => [...w]),
         enemies: lvl.enemies.map(e => ({ ...e })),
         gems: lvl.gems.map(g => [...g]),
-        gemsGot: 0,
-        kills: 0,
-        totalEnemies: lvl.enemies.length,
-        laser: null
+        gemsGot: 0, kills: 0, laser: null
       };
     }
 
@@ -476,37 +601,26 @@
 
       for (let y = 0; y < state.rows; y++) {
         for (let x = 0; x < state.cols; x++) {
-          const px = ox + x * tile, py = oy + y * tile;
           ctx.fillStyle = (x + y) % 2 === 0 ? '#111a2e' : '#0e1628';
-          ctx.fillRect(px + 1, py + 1, tile - 2, tile - 2);
+          ctx.fillRect(ox + x * tile + 1, oy + y * tile + 1, tile - 2, tile - 2);
         }
       }
-
       for (const [wx, wy] of state.walls) {
         const px = ox + wx * tile, py = oy + wy * tile;
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(px + 3, py + 3, tile - 6, tile - 6);
-        ctx.strokeStyle = '#64748b';
-        ctx.strokeRect(px + 3, py + 3, tile - 6, tile - 6);
+        ctx.fillStyle = '#334155'; ctx.fillRect(px + 3, py + 3, tile - 6, tile - 6);
+        ctx.strokeStyle = '#64748b'; ctx.strokeRect(px + 3, py + 3, tile - 6, tile - 6);
       }
-
       {
-        const px = ox + state.goal.x * tile + tile / 2;
-        const py = oy + state.goal.y * tile + tile / 2;
+        const px = ox + state.goal.x * tile + tile / 2, py = oy + state.goal.y * tile + tile / 2;
         ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
         ctx.beginPath(); ctx.arc(px, py, tile * 0.36, 0, Math.PI * 2); ctx.fill();
-        ctx.font = `${Math.floor(tile * 0.52)}px sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `${Math.floor(tile * 0.52)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('🏁', px, py + 2);
       }
-
       for (const [gx, gy] of state.gems) {
-        const px = ox + gx * tile + tile / 2, py = oy + gy * tile + tile / 2;
-        ctx.font = `${Math.floor(tile * 0.45)}px sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('💎', px, py + 2);
+        ctx.font = `${Math.floor(tile * 0.45)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('💎', ox + gx * tile + tile / 2, oy + gy * tile + tile / 2 + 2);
       }
-
       for (const en of state.enemies) {
         if (en.hp <= 0) continue;
         const px = ox + en.x * tile + tile / 2, py = oy + en.y * tile + tile / 2;
@@ -519,32 +633,25 @@
         ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by, bw, 5);
         ctx.fillStyle = '#ef4444'; ctx.fillRect(bx, by, bw * (en.hp / en.maxHp), 5);
       }
-
       if (state.laser) {
         const [lx1, ly1, lx2, ly2] = state.laser;
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(ox + lx1 * tile + tile / 2, oy + ly1 * tile + tile / 2);
         ctx.lineTo(ox + lx2 * tile + tile / 2, oy + ly2 * tile + tile / 2);
-        ctx.stroke();
-        ctx.lineWidth = 1;
+        ctx.stroke(); ctx.lineWidth = 1;
       }
-
       {
         const p = state.player;
         const px = ox + p.x * tile + tile / 2, py = oy + p.y * tile + tile / 2;
         ctx.fillStyle = 'rgba(56, 189, 248, 0.26)';
         ctx.beginPath(); ctx.arc(px, py, tile * 0.38, 0, Math.PI * 2); ctx.fill();
-        ctx.font = `${Math.floor(tile * 0.52)}px sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `${Math.floor(tile * 0.52)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('🤖', px, py + 1);
         const [dx, dy] = DIRS[p.dir];
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = `bold ${Math.floor(tile * 0.28)}px sans-serif`;
+        ctx.fillStyle = '#38bdf8'; ctx.font = `bold ${Math.floor(tile * 0.28)}px sans-serif`;
         ctx.fillText(DIR_ARROWS[p.dir], px + dx * tile * 0.34, py + dy * tile * 0.34);
       }
-
       hudStripEl.innerHTML = `
         <span>Asukoht: <strong>(${state.player.x}, ${state.player.y})</strong></span>
         <span>Vaenlasi alles: <strong>${state.enemies.filter(e => e.hp > 0).length}</strong></span>
@@ -560,58 +667,6 @@
       consoleEl.scrollTop = consoleEl.scrollHeight;
     }
 
-    function updateProgress() {
-      progressPill.textContent = `${doneSet.size} / ${LEVELS.length} Tehtud`;
-    }
-
-    function renderSidebar() {
-      lessonListEl.innerHTML = '';
-      LEVELS.forEach((l, idx) => {
-        const div = document.createElement('div');
-        div.className = 'lesson-item' + (idx === activeIdx ? ' active' : '');
-        div.innerHTML = `<span>${l.title}</span><span>${doneSet.has(l.id) ? '✅' : ''}</span>`;
-        div.onclick = () => selectLevel(idx);
-        lessonListEl.appendChild(div);
-      });
-    }
-
-    function insertSnippet(snip) {
-      const s = editorEl.selectionStart, e = editorEl.selectionEnd;
-      editorEl.value = editorEl.value.slice(0, s) + snip + editorEl.value.slice(e);
-      editorEl.focus();
-      editorEl.selectionStart = editorEl.selectionEnd = s + snip.length;
-    }
-
-    function selectLevel(idx) {
-      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
-      activeIdx = idx;
-      const l = LEVELS[idx];
-      lessonBoxEl.innerHTML = `
-        <h2>${l.title}</h2>
-        <p>${l.desc}</p>
-        ${l.tutorial ? `<div style="margin-bottom:8px;padding:8px 11px;border-radius:8px;background:rgba(34,197,94,0.09);border:1px solid rgba(34,197,94,0.3);font-size:12.5px;color:#dcfce7;"><strong>📖 Õpetus:</strong> ${l.tutorial}</div>` : ''}
-        <div class="task-card"><strong>Ülesanne:</strong> ${l.task}</div>
-        <div class="api-bar">
-          <button class="api-chip" type="button" onclick="insertSnippet('move();\\n')">move()</button>
-          <button class="api-chip" type="button" onclick="insertSnippet('attack();\\n')">attack()</button>
-          <button class="api-chip" type="button" onclick="insertSnippet('turnLeft();\\n')">turnLeft()</button>
-          <button class="api-chip" type="button" onclick="insertSnippet('turnRight();\\n')">turnRight()</button>
-          <button class="api-chip" type="button" onclick="insertSnippet('enemyAhead()')">enemyAhead()</button>
-          <button class="api-chip" type="button" onclick="insertSnippet('canMove()')">canMove()</button>
-          <button class="api-chip" type="button" onclick="insertSnippet('atGoal()')">atGoal()</button>
-        </div>
-        <div id="hintBox" class="hint-box">💡 ${l.hint}</div>
-      `;
-      editorEl.value = localStorage.getItem('playard_jsq_v2_' + l.id) || l.starter;
-      nextLevelBtn.style.display = 'none';
-      aiBox.style.display = 'none';
-      consoleEl.innerHTML = '';
-      simState = cloneLevel(l);
-      drawArena(simState);
-      renderSidebar();
-      updateProgress();
-    }
-
     function isBlocked(st, x, y) {
       if (x < 0 || y < 0 || x >= st.cols || y >= st.rows) return 'sein';
       if (st.walls.some(([wx, wy]) => wx === x && wy === y)) return 'sein';
@@ -619,26 +674,55 @@
       return null;
     }
 
-    function runScript() {
+    function runCurrent() {
+      if (!activeTopic) return;
       if (animTimer) { clearTimeout(animTimer); animTimer = null; }
       consoleEl.innerHTML = '';
       lastLogs = [];
       nextLevelBtn.style.display = 'none';
-      const lvl = LEVELS[activeIdx];
+
+      const item = activeTopic.items[activeIdx];
       const code = editorEl.value;
-      localStorage.setItem('playard_jsq_v2_' + lvl.id, code);
+      localStorage.setItem('playard_jsq_v2_' + item.id, code);
 
-      const st = cloneLevel(lvl);
-      const frames = [{ state: cloneLevel(lvl), log: null }];
+      if (activeTopic.mode !== 'game') {
+        domStage.innerHTML = '';
+        domStage.style.background = 'rgba(15, 23, 42, 0.65)';
+        const sc = {
+          log: (...args) => {
+            const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+            lastLogs.push(msg);
+            appendLog(msg);
+          }
+        };
+        try {
+          const fn = new Function('console', 'stage', code);
+          fn(sc, domStage);
+          if (item.check(code, lastLogs, domStage)) {
+            doneSet.add(item.id);
+            localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+            appendLog('🏆 HARJUTUS TEHTUD!', 'ok');
+            renderSidebar();
+            updateProgress();
+            if (activeIdx < activeTopic.items.length - 1) nextLevelBtn.style.display = 'inline-flex';
+          } else {
+            appendLog('✗ Vaata üle ülesanne ja proovi uuesti.', 'err');
+          }
+        } catch (err) {
+          lastLogs.push('VIGA: ' + err.message);
+          appendLog('VIGA: ' + err.message, 'err');
+        }
+        return;
+      }
+
+      // Game mode simulation
+      const st = cloneLevel(item);
+      const frames = [{ state: cloneLevel(item), log: null }];
       let stepCount = 0;
-      const MAX_STEPS = 160;
-
       const snapshot = (logMsg = null, cls = '') => {
-        stepCount++;
-        if (stepCount > MAX_STEPS) throw new Error('Liiga palju samme (> 160) — võimalik lõputu tsükkel!');
+        if (++stepCount > 160) throw new Error('Liiga palju samme (> 160) — võimalik lõputu tsükkel!');
         const copy = cloneLevel(st);
-        copy.gemsGot = st.gemsGot;
-        copy.kills = st.kills;
+        copy.gemsGot = st.gemsGot; copy.kills = st.kills;
         copy.laser = st.laser ? [...st.laser] : null;
         frames.push({ state: copy, log: logMsg, cls });
         st.laser = null;
@@ -652,11 +736,7 @@
             const [dx, dy] = DIRS[st.player.dir];
             const nx = st.player.x + dx, ny = st.player.y + dy;
             const blk = isBlocked(st, nx, ny);
-            if (blk) {
-              snapshot(`Tee kinni (${blk} kohas ${nx}, ${ny})!`, 'err');
-              moved = false;
-              break;
-            }
+            if (blk) { snapshot(`Tee kinni (${blk} kohas ${nx}, ${ny})!`, 'err'); moved = false; break; }
             st.player.x = nx; st.player.y = ny;
             const gi = st.gems.findIndex(([gx, gy]) => gx === nx && gy === ny);
             let msg = null;
@@ -676,8 +756,7 @@
             st.laser = [st.player.x, st.player.y, tx, ty];
             const en = st.enemies.find(e => e.hp > 0 && e.x === tx && e.y === ty);
             if (en) {
-              anyHit = true;
-              en.hp--;
+              anyHit = true; en.hp--;
               if (en.hp <= 0) { st.kills++; snapshot(`💥 Vaenlane hävitatud!`, 'ok'); }
               else snapshot(`⚔️ Tabamus! (${en.hp}/${en.maxHp} HP alles)`);
             } else {
@@ -696,31 +775,16 @@
           if (st.goal.x === tx && st.goal.y === ty) return 'goal';
           return 'empty';
         },
-        canMove: () => {
-          const [dx, dy] = DIRS[st.player.dir];
-          return !isBlocked(st, st.player.x + dx, st.player.y + dy);
-        },
-        enemyAhead: () => {
-          const [dx, dy] = DIRS[st.player.dir];
-          const tx = st.player.x + dx, ty = st.player.y + dy;
-          return st.enemies.some(e => e.hp > 0 && e.x === tx && e.y === ty);
-        },
+        canMove: () => { const [dx, dy] = DIRS[st.player.dir]; return !isBlocked(st, st.player.x + dx, st.player.y + dy); },
+        enemyAhead: () => { const [dx, dy] = DIRS[st.player.dir]; return st.enemies.some(e => e.hp > 0 && e.x === st.player.x + dx && e.y === st.player.y + dy); },
         atGoal: () => st.player.x === st.goal.x && st.player.y === st.goal.y,
-        console: {
-          log: (...args) => {
-            const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
-            lastLogs.push(msg);
-            frames.push({ state: null, log: msg, cls: '' });
-          }
-        }
+        console: { log: (...args) => { const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '); lastLogs.push(msg); frames.push({ state: null, log: msg, cls: '' }); } }
       };
 
       try {
-        const fn = new Function(
-          'move', 'turnLeft', 'turnRight', 'attack', 'lookAhead', 'canMove', 'enemyAhead', 'atGoal', 'console',
-          code
+        new Function('move', 'turnLeft', 'turnRight', 'attack', 'lookAhead', 'canMove', 'enemyAhead', 'atGoal', 'console', code)(
+          api.move, api.turnLeft, api.turnRight, api.attack, api.lookAhead, api.canMove, api.enemyAhead, api.atGoal, api.console
         );
-        fn(api.move, api.turnLeft, api.turnRight, api.attack, api.lookAhead, api.canMove, api.enemyAhead, api.atGoal, api.console);
       } catch (err) {
         lastLogs.push('VIGA: ' + err.message);
         appendLog('VIGA: ' + err.message, 'err');
@@ -729,19 +793,18 @@
       let idx = 0;
       const playFrame = () => {
         if (idx >= frames.length) {
-          const finalSt = st;
-          const allDead = finalSt.enemies.every(e => e.hp <= 0);
-          const onGoal = finalSt.player.x === finalSt.goal.x && finalSt.player.y === finalSt.goal.y;
+          const allDead = st.enemies.every(e => e.hp <= 0);
+          const onGoal = st.player.x === st.goal.x && st.player.y === st.goal.y;
           if (onGoal && allDead) {
-            doneSet.add(lvl.id);
+            doneSet.add(item.id);
             localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
             appendLog('🏆 TASE LÄBITUD!', 'ok');
             renderSidebar();
             updateProgress();
-            if (activeIdx < LEVELS.length - 1) nextLevelBtn.style.display = 'inline-flex';
+            if (activeIdx < activeTopic.items.length - 1) nextLevelBtn.style.display = 'inline-flex';
           } else if (!onGoal) {
             appendLog('✗ Jõua lipuni 🏁, et tase läbida.', 'err');
-          } else if (!allDead) {
+          } else {
             appendLog('✗ Tapa kõik vaenlased 👾 enne lõpetamist!', 'err');
           }
           return;
@@ -754,47 +817,40 @@
       playFrame();
     }
 
-    document.getElementById('runBtn').onclick = runScript;
-    document.getElementById('resetArenaBtn').onclick = () => selectLevel(activeIdx);
+    backBtn.onclick = showHub;
+    document.getElementById('runBtn').onclick = runCurrent;
+    document.getElementById('resetArenaBtn').onclick = () => selectItem(activeIdx);
     document.getElementById('clearLogBtn').onclick = () => { consoleEl.innerHTML = ''; };
     document.getElementById('hintBtn').onclick = () => {
       const hb = document.getElementById('hintBox');
       if (hb) hb.style.display = hb.style.display === 'block' ? 'none' : 'block';
     };
     document.getElementById('resetBtn').onclick = () => {
-      const l = LEVELS[activeIdx];
-      localStorage.removeItem('playard_jsq_v2_' + l.id);
-      editorEl.value = l.starter;
-      selectLevel(activeIdx);
+      const item = activeTopic.items[activeIdx];
+      localStorage.removeItem('playard_jsq_v2_' + item.id);
+      editorEl.value = item.starter;
+      selectItem(activeIdx);
     };
     document.getElementById('speedBtn').onclick = () => {
       speedMult = speedMult === 1 ? 2.5 : 1;
-      document.getElementById('speedBtn').textContent = `⚡ Kiirus: ${speedMult === 1 ? '1x' : '2.5x'}`;
+      speedBtn.textContent = `⚡ Kiirus: ${speedMult === 1 ? '1x' : '2.5x'}`;
     };
     nextLevelBtn.onclick = () => {
-      if (activeIdx < LEVELS.length - 1) selectLevel(activeIdx + 1);
+      if (activeTopic && activeIdx < activeTopic.items.length - 1) selectItem(activeIdx + 1);
     };
-
     document.getElementById('askAiBtn').onclick = () => {
+      if (!activeTopic) return;
       aiBox.style.display = 'block';
-      const l = LEVELS[activeIdx];
-      const code = editorEl.value;
+      const item = activeTopic.items[activeIdx];
       const errLine = lastLogs.find(x => x.startsWith('VIGA:')) || '';
       const tips = [];
-      if (errLine.includes('is not defined')) tips.push('• Kontrolli kirjapilti! Olemasolevad käsud: move(), attack(), turnLeft(), turnRight(), enemyAhead(), canMove(), atGoal().');
-      else if (errLine.includes('lõputu tsükkel')) tips.push('• Sinu while() tsükkel tegi üle 160 sammu! Veendu, et kangelane liiguks või pööraks tsükli sees.');
-      else if (errLine) tips.push('• ' + errLine);
-      if (l.enemies.length > 0 && !/attack\s*\(/.test(code)) tips.push('• Kaardil on vaenlased — kasuta attack(), kui enemyAhead() on tõene!');
-      if (l.enemies.some(e => e.maxHp > 1) && !/while\s*\(\s*enemyAhead/.test(code) && !/attack\s*\(\s*[2-9]/.test(code)) tips.push('• Bossidel on 2–4 HP! Kasuta while (enemyAhead()) { attack(); } või attack(3);.');
-      if (tips.length === 0) tips.push('• ' + l.hint);
+      if (errLine) tips.push('• ' + errLine);
+      if (item.hint) tips.push('• Vihje: ' + item.hint);
       aiBox.innerHTML = '<strong>🤖 Treeneri vihje:</strong><br>' + tips.join('<br>');
     };
-
     editorEl.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        e.preventDefault();
-        runScript();
-      } else if (e.key === 'Tab') {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); runCurrent(); }
+      else if (e.key === 'Tab') {
         e.preventDefault();
         const s = editorEl.selectionStart, end = editorEl.selectionEnd;
         editorEl.value = editorEl.value.slice(0, s) + '  ' + editorEl.value.slice(end);
@@ -802,7 +858,7 @@
       }
     });
 
-    selectLevel(0);
+    showHub();
   </script>
 </body>
 </html>
