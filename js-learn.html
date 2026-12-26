@@ -563,36 +563,46 @@
       };
 
       const api = {
-        move: () => {
-          const [dx, dy] = DIRS[st.player.dir];
-          const nx = st.player.x + dx, ny = st.player.y + dy;
-          const blk = isBlocked(st, nx, ny);
-          if (blk) {
-            snapshot(`Blocked by ${blk} at (${nx}, ${ny})!`, 'err');
-            return false;
+        move: (steps = 1) => {
+          const count = Math.max(1, Math.min(50, Math.floor(Number(steps) || 1)));
+          let moved = true;
+          for (let s = 0; s < count; s++) {
+            const [dx, dy] = DIRS[st.player.dir];
+            const nx = st.player.x + dx, ny = st.player.y + dy;
+            const blk = isBlocked(st, nx, ny);
+            if (blk) {
+              snapshot(`Blocked by ${blk} at (${nx}, ${ny})!`, 'err');
+              moved = false;
+              break;
+            }
+            st.player.x = nx; st.player.y = ny;
+            const gi = st.gems.findIndex(([gx, gy]) => gx === nx && gy === ny);
+            let msg = null;
+            if (gi >= 0) { st.gems.splice(gi, 1); st.gemsGot++; msg = `Collected gem! (${st.gemsGot})`; }
+            snapshot(msg, msg ? 'ok' : '');
           }
-          st.player.x = nx; st.player.y = ny;
-          const gi = st.gems.findIndex(([gx, gy]) => gx === nx && gy === ny);
-          let msg = null;
-          if (gi >= 0) { st.gems.splice(gi, 1); st.gemsGot++; msg = `Collected gem! (${st.gemsGot})`; }
-          snapshot(msg, msg ? 'ok' : '');
-          return true;
+          return moved;
         },
         turnLeft: () => { st.player.dir = (st.player.dir + 3) % 4; snapshot(); },
         turnRight: () => { st.player.dir = (st.player.dir + 1) % 4; snapshot(); },
-        attack: () => {
-          const [dx, dy] = DIRS[st.player.dir];
-          const tx = st.player.x + dx, ty = st.player.y + dy;
-          st.laser = [st.player.x, st.player.y, tx, ty];
-          const en = st.enemies.find(e => e.hp > 0 && e.x === tx && e.y === ty);
-          if (en) {
-            en.hp--;
-            if (en.hp <= 0) { st.kills++; snapshot(`💥 Enemy defeated!`, 'ok'); }
-            else snapshot(`⚔️ Hit enemy! (${en.hp}/${en.maxHp} HP left)`);
-            return true;
+        attack: (times = 1) => {
+          const count = Math.max(1, Math.min(20, Math.floor(Number(times) || 1)));
+          let anyHit = false;
+          for (let t = 0; t < count; t++) {
+            const [dx, dy] = DIRS[st.player.dir];
+            const tx = st.player.x + dx, ty = st.player.y + dy;
+            st.laser = [st.player.x, st.player.y, tx, ty];
+            const en = st.enemies.find(e => e.hp > 0 && e.x === tx && e.y === ty);
+            if (en) {
+              anyHit = true;
+              en.hp--;
+              if (en.hp <= 0) { st.kills++; snapshot(`💥 Enemy defeated!`, 'ok'); }
+              else snapshot(`⚔️ Hit enemy! (${en.hp}/${en.maxHp} HP left)`);
+            } else {
+              snapshot(`Swung at empty tile (${tx}, ${ty})`);
+            }
           }
-          snapshot(`Swung at empty tile (${tx}, ${ty})`);
-          return false;
+          return anyHit;
         },
         lookAhead: () => {
           const [dx, dy] = DIRS[st.player.dir];
