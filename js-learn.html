@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Playard JS Academy — Learn JavaScript</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2f;
+      --panel-2: #18223d;
+      --border: #263354;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: radial-gradient(circle at top right, #162447 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    .shell { display: flex; flex-direction: column; height: 100dvh; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 18px; background: rgba(18, 26, 47, 0.9);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #facc15, #f97316); color: #0f172a; font-weight: 900; font-size: 15px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+    .hdr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .progress-pill {
+      font-size: 12px; padding: 6px 12px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--accent); font-weight: 600;
+    }
+    .btn {
+      font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text); cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff; }
+    .btn.ok { background: linear-gradient(135deg, #16a34a, #15803d); border-color: transparent; color: #fff; }
+    .main { flex: 1; display: flex; min-height: 0; }
+    .sidebar {
+      width: 265px; border-right: 1px solid var(--border); background: rgba(11, 16, 32, 0.85);
+      overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .lesson-item {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid transparent;
+      cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      color: var(--muted);
+    }
+    .lesson-item:hover { background: var(--panel); color: var(--text); }
+    .lesson-item.active { background: var(--panel-2); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .workspace { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-width: 0; min-height: 0; }
+    .pane { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
+    .pane:last-child { border-right: none; }
+    .pane-head {
+      padding: 10px 14px; background: rgba(18, 26, 47, 0.75); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600;
+    }
+    .lesson-box {
+      padding: 16px; overflow-y: auto; border-bottom: 1px solid var(--border); background: rgba(15, 23, 42, 0.55);
+      max-height: 44%;
+    }
+    .lesson-box h2 { margin: 0 0 8px; font-size: 17px; color: #f8fafc; }
+    .lesson-box p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.55; color: #cbd5e1; }
+    .lesson-box code { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; padding: 1px 6px; border-radius: 5px; font-size: 12.5px; }
+    .task-card {
+      padding: 10px 12px; border-radius: 10px; background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3); font-size: 13px; color: #e0f2fe;
+    }
+    .hint-box {
+      margin-top: 8px; padding: 9px 12px; border-radius: 8px;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 12.5px; color: #fde68a; display: none;
+    }
+    textarea#editor {
+      flex: 1; width: 100%; resize: none; border: none; outline: none; padding: 14px;
+      background: #070b14; color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px; line-height: 1.55; tab-size: 2;
+    }
+    .console {
+      flex: 1; padding: 14px; overflow-y: auto; background: #060911;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px;
+    }
+    .log-line { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04); white-space: pre-wrap; word-break: break-word; }
+    .log-line.err { color: #fca5a5; }
+    .log-line.ok { color: #86efac; font-weight: 600; }
+    .ai-box {
+      padding: 12px 14px; border-top: 1px solid var(--border); background: rgba(18, 26, 47, 0.85);
+      max-height: 36%; overflow-y: auto; font-size: 13px; line-height: 1.5; display: none;
+    }
+    @media (max-width: 900px) {
+      .main { flex-direction: column; }
+      .sidebar { width: 100%; max-height: 135px; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .lesson-item { white-space: nowrap; }
+      .workspace { grid-template-columns: 1fr; }
+      .pane { border-right: none; border-bottom: 1px solid var(--border); min-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="badge">JS</div>
+        <div>
+          <h1>Playard JS Academy</h1>
+          <div class="sub">Interactive JavaScript Learning Studio</div>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <span id="progressPill" class="progress-pill">0 / 10 Completed</span>
+      </div>
+    </header>
+
+    <div class="main">
+      <aside id="lessonList" class="sidebar"></aside>
+
+      <div class="workspace">
+        <section class="pane">
+          <div id="lessonBox" class="lesson-box"></div>
+          <div class="pane-head">
+            <span>Code Editor (Cmd/Ctrl + Enter to Run)</span>
+            <div style="display:flex;gap:6px;">
+              <button id="hintBtn" class="btn" type="button">💡 Hint</button>
+              <button id="resetBtn" class="btn" type="button">↺ Reset</button>
+              <button id="runBtn" class="btn primary" type="button">▶ Run</button>
+              <button id="checkBtn" class="btn ok" type="button">✓ Check</button>
+            </div>
+          </div>
+          <textarea id="editor" spellcheck="false"></textarea>
+        </section>
+
+        <section class="pane">
+          <div class="pane-head">
+            <span>Console Output</span>
+            <div style="display:flex;gap:6px;">
+              <button id="askAiBtn" class="btn" type="button">🤖 Ask Playard AI</button>
+              <button id="clearLogBtn" class="btn" type="button">Clear</button>
+            </div>
+          </div>
+          <div id="consoleEl" class="console"></div>
+          <div id="aiBox" class="ai-box"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LESSONS = [
+      {
+        id: 'vars',
+        title: '1. Variables & Types',
+        desc: 'Use <code>let</code> for values that change and <code>const</code> for constants. JavaScript supports strings, numbers, and booleans.',
+        task: 'Create a <code>const name</code> with your name and <code>let score = 10</code>, add 5 to <code>score</code>, and print both with <code>console.log()</code>.',
+        hint: 'Use: const name = "Karl"; let score = 10; score += 5; console.log(name, score);',
+        starter: 'const name = "Player";\nlet score = 10;\n\n// Add 5 to score and log name & score\nconsole.log(name, score);\n',
+        check: (code, logs) => /const\s+name\b/.test(code) && /let\s+score\b/.test(code) && logs.some(l => l.includes('15'))
+      },
+      {
+        id: 'if',
+        title: '2. Conditionals (if / else)',
+        desc: 'Conditionals let your program make decisions using <code>if</code>, <code>else if</code>, and <code>else</code>.',
+        task: 'Set <code>let temp = 28</code>. If <code>temp >= 25</code> log <code>"Warm"</code>, otherwise log <code>"Cool"</code>.',
+        hint: 'if (temp >= 25) { console.log("Warm"); } else { console.log("Cool"); }',
+        starter: 'let temp = 28;\n\n// Write an if / else check\n',
+        check: (code, logs) => /if\s*\(/.test(code) && logs.some(l => /warm/i.test(l))
+      },
+      {
+        id: 'loops',
+        title: '3. Loops (for / while)',
+        desc: 'A <code>for</code> loop repeats a block of code a set number of times.',
+        task: 'Write a <code>for</code> loop that prints numbers from <code>1</code> to <code>5</code>.',
+        hint: 'for (let i = 1; i <= 5; i++) { console.log(i); }',
+        starter: '// Print numbers 1 to 5\nfor (let i = 1; i <= 5; i++) {\n  console.log(i);\n}\n',
+        check: (code, logs) => /for\s*\(/.test(code) && ['1','2','3','4','5'].every(n => logs.join(' ').includes(n))
+      },
+      {
+        id: 'funcs',
+        title: '4. Functions & Arrows',
+        desc: 'Functions package reusable logic. Arrow syntax <code>(a, b) => a + b</code> makes short functions super clean.',
+        task: 'Create a function <code>multiply(a, b)</code> that returns <code>a * b</code>, then log <code>multiply(6, 7)</code>.',
+        hint: 'const multiply = (a, b) => a * b; console.log(multiply(6, 7));',
+        starter: 'function multiply(a, b) {\n  // return a * b\n}\n\nconsole.log(multiply(6, 7));\n',
+        check: (code, logs) => /multiply/.test(code) && logs.some(l => l.includes('42'))
+      },
+      {
+        id: 'arrays',
+        title: '5. Arrays & map/filter',
+        desc: 'Arrays hold lists of items. Use <code>.map()</code> to transform items and <code>.filter()</code> to keep matching items.',
+        task: 'Use <code>.filter()</code> on <code>nums</code> to keep only numbers <code>> 10</code> and log the result.',
+        hint: 'const big = nums.filter(n => n > 10); console.log(big);',
+        starter: 'const nums = [4, 12, 7, 19, 3, 25];\n// Filter numbers > 10\nconst big = nums;\nconsole.log(big);\n',
+        check: (code, logs) => /\.filter\s*\(/.test(code) && logs.some(l => l.includes('12') && l.includes('19') && l.includes('25') && !l.includes('4,'))
+      },
+      {
+        id: 'objects',
+        title: '6. Objects & Destructuring',
+        desc: 'Objects store named properties like <code>{ name: "Rover", speed: 120 }</code>.',
+        task: 'Create an object <code>car</code> with <code>brand</code> and <code>year</code>, then log <code>car.brand</code>.',
+        hint: 'const car = { brand: "Volvo", year: 2024 }; console.log(car.brand);',
+        starter: 'const car = {\n  brand: "Volvo",\n  year: 2024\n};\n\nconsole.log(car.brand);\n',
+        check: (code, logs) => /brand/.test(code) && logs.length > 0 && !logs.some(l => l.startsWith('ERROR:'))
+      },
+      {
+        id: 'strings',
+        title: '7. Template Literals',
+        desc: 'Backticks <code>`Hello ${name}!`</code> let you embed variables directly inside strings.',
+        task: 'Use a template literal with <code>user</code> and <code>level</code> to log <code>"Karl is level 5"</code>.',
+        hint: 'console.log(`${user} is level ${level}`);',
+        starter: 'const user = "Karl";\nconst level = 5;\n\nconsole.log(`${user} is level ${level}`);\n',
+        check: (code, logs) => code.includes('`') && logs.some(l => l.includes('Karl is level 5'))
+      },
+      {
+        id: 'fizzbuzz',
+        title: '8. Challenge: FizzBuzz',
+        desc: 'Classic interview challenge! For 1..15: print <code>Fizz</code> for multiples of 3, <code>Buzz</code> for 5, and <code>FizzBuzz</code> for both.',
+        task: 'Loop 1..15 and print Fizz / Buzz / FizzBuzz / number.',
+        hint: 'Check i % 15 === 0 first!',
+        starter: 'for (let i = 1; i <= 15; i++) {\n  if (i % 15 === 0) console.log("FizzBuzz");\n  else if (i % 3 === 0) console.log("Fizz");\n  else if (i % 5 === 0) console.log("Buzz");\n  else console.log(i);\n}\n',
+        check: (code, logs) => logs.includes('Fizz') && logs.includes('Buzz') && logs.includes('FizzBuzz')
+      },
+      {
+        id: 'async',
+        title: '9. Async & Promises',
+        desc: '<code>async/await</code> lets you write asynchronous code (like timers or fetching APIs) that reads cleanly top-to-bottom.',
+        task: 'Run the async helper <code>wait(300)</code> and log <code>"Done!"</code> after waiting.',
+        hint: 'await wait(300); console.log("Done!");',
+        starter: 'const wait = (ms) => new Promise(r => setTimeout(r, ms));\n\nasync function main() {\n  console.log("Starting...");\n  await wait(300);\n  console.log("Done!");\n}\n\nmain();\n',
+        check: (code, logs) => /async\s+function/.test(code) && /await\s+/.test(code)
+      },
+      {
+        id: 'playground',
+        title: '10. Free Playground',
+        desc: 'Experiment freely with any JavaScript code! Try algorithms, classes, math, or click Ask Playard AI for ideas.',
+        task: 'Write anything you want and press <strong>Run</strong>.',
+        hint: 'Try building a mini dice roller: Math.floor(Math.random() * 6) + 1',
+        starter: 'const roll = () => Math.floor(Math.random() * 6) + 1;\nconsole.log("Dice 1:", roll());\nconsole.log("Dice 2:", roll());\n',
+        check: (code, logs) => logs.length > 0
+      }
+    ];
+
+    const DONE_KEY = 'playard_js_done_v1';
+    let doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+    let activeIdx = 0;
+    let lastLogs = [];
+
+    const lessonListEl = document.getElementById('lessonList');
+    const lessonBoxEl = document.getElementById('lessonBox');
+    const editorEl = document.getElementById('editor');
+    const consoleEl = document.getElementById('consoleEl');
+    const progressPill = document.getElementById('progressPill');
+    const aiBox = document.getElementById('aiBox');
+
+    function updateProgress() {
+      progressPill.textContent = `${doneSet.size} / ${LESSONS.length} Completed`;
+    }
+
+    function renderSidebar() {
+      lessonListEl.innerHTML = '';
+      LESSONS.forEach((l, idx) => {
+        const div = document.createElement('div');
+        div.className = 'lesson-item' + (idx === activeIdx ? ' active' : '');
+        div.innerHTML = `<span>${l.title}</span><span>${doneSet.has(l.id) ? '✅' : ''}</span>`;
+        div.onclick = () => selectLesson(idx);
+        lessonListEl.appendChild(div);
+      });
+    }
+
+    function selectLesson(idx) {
+      activeIdx = idx;
+      const l = LESSONS[idx];
+      lessonBoxEl.innerHTML = `
+        <h2>${l.title}</h2>
+        <p>${l.desc}</p>
+        <div class="task-card"><strong>Task:</strong> ${l.task}</div>
+        <div id="hintBox" class="hint-box">💡 ${l.hint}</div>
+      `;
+      editorEl.value = localStorage.getItem('playard_js_code_' + l.id) || l.starter;
+      aiBox.style.display = 'none';
+      renderSidebar();
+      updateProgress();
+    }
+
+    function appendLog(msg, cls = '') {
+      const d = document.createElement('div');
+      d.className = 'log-line ' + cls;
+      d.textContent = msg;
+      consoleEl.appendChild(d);
+    }
+
+    function fmtVal(v) {
+      if (typeof v === 'object' && v !== null) {
+        try { return JSON.stringify(v); } catch (_) { return String(v); }
+      }
+      return String(v);
+    }
+
+    function runCode() {
+      consoleEl.innerHTML = '';
+      lastLogs = [];
+      const code = editorEl.value;
+      localStorage.setItem('playard_js_code_' + LESSONS[activeIdx].id, code);
+
+      const sandboxConsole = {
+        log: (...args) => { const line = args.map(fmtVal).join(' '); lastLogs.push(line); appendLog(line); },
+        warn: (...args) => { const line = 'WARN: ' + args.map(fmtVal).join(' '); lastLogs.push(line); appendLog(line, 'err'); },
+        error: (...args) => { const line = 'ERROR: ' + args.map(fmtVal).join(' '); lastLogs.push(line); appendLog(line, 'err'); }
+      };
+
+      try {
+        const fn = new Function('console', code);
+        const res = fn(sandboxConsole);
+        if (res && typeof res.then === 'function') {
+          res.catch(err => {
+            const line = 'ERROR: ' + err.message;
+            lastLogs.push(line);
+            appendLog(line, 'err');
+          });
+        }
+      } catch (err) {
+        const line = 'ERROR: ' + err.message;
+        lastLogs.push(line);
+        appendLog(line, 'err');
+      }
+    }
+
+    document.getElementById('runBtn').onclick = runCode;
+    document.getElementById('clearLogBtn').onclick = () => { consoleEl.innerHTML = ''; };
+    document.getElementById('hintBtn').onclick = () => {
+      const hb = document.getElementById('hintBox');
+      if (hb) hb.style.display = hb.style.display === 'block' ? 'none' : 'block';
+    };
+    document.getElementById('resetBtn').onclick = () => {
+      const l = LESSONS[activeIdx];
+      localStorage.removeItem('playard_js_code_' + l.id);
+      editorEl.value = l.starter;
+      consoleEl.innerHTML = '';
+    };
+    document.getElementById('checkBtn').onclick = () => {
+      runCode();
+      const l = LESSONS[activeIdx];
+      if (l.check(editorEl.value, lastLogs)) {
+        doneSet.add(l.id);
+        localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+        appendLog('✓ Great job! Lesson completed!', 'ok');
+        renderSidebar();
+        updateProgress();
+      } else {
+        appendLog('✗ Not quite yet — check the Task & Hint and try again!', 'err');
+      }
+    };
+
+    document.getElementById('askAiBtn').onclick = async () => {
+      aiBox.style.display = 'block';
+      aiBox.textContent = '🤖 Asking Playard Ai 1.1...';
+      try {
+        const l = LESSONS[activeIdx];
+        const base = location.protocol === 'file:' ? 'http://localhost:8888' : '';
+        const res = await fetch(base + '/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'gemma3:4b',
+            stream: false,
+            options: { num_ctx: 2048, num_thread: 4, temperature: 0.35, num_predict: 220 },
+            messages: [
+              { role: 'system', content: 'You are Playard Ai 1.1, a friendly JavaScript tutor. Give a short, clear hint/explanation.' },
+              { role: 'user', content: `Lesson: ${l.title}\nTask: ${l.task}\nMy code:\n${editorEl.value}\nConsole:\n${lastLogs.join('\n')}\nPlease explain what to fix or improve concisely.` }
+            ]
+          })
+        });
+        const data = await res.json();
+        aiBox.textContent = (data.message && data.message.content) || 'No reply.';
+      } catch (e) {
+        aiBox.textContent = 'AI tutor unavailable (connect to Server 3 / localhost:8888 to use AI tutor).';
+      }
+    };
+
+    editorEl.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runCode();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = editorEl.selectionStart, end = editorEl.selectionEnd;
+        editorEl.value = editorEl.value.slice(0, s) + '  ' + editorEl.value.slice(end);
+        editorEl.selectionStart = editorEl.selectionEnd = s + 2;
+      }
+    });
+
+    selectLesson(0);
+  </script>
+</body>
+</html>
+HTMLEOF
