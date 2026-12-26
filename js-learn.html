@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Playard JS Academy — Learn JavaScript</title>
+  <title>Playard JS Quest — Learn JavaScript by Playing</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -28,87 +28,111 @@
     .shell { display: flex; flex-direction: column; height: 100dvh; }
     header {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 18px; background: rgba(18, 26, 47, 0.9);
+      padding: 10px 16px; background: rgba(18, 26, 47, 0.92);
       border-bottom: 1px solid var(--border); flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .badge {
       width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-      background: linear-gradient(135deg, #facc15, #f97316); color: #0f172a; font-weight: 900; font-size: 15px;
+      background: linear-gradient(135deg, #facc15, #f97316); color: #0f172a; font-weight: 900; font-size: 14px;
     }
     .brand h1 { margin: 0; font-size: 16px; }
     .brand .sub { font-size: 12px; color: var(--muted); }
-    .hdr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .progress-pill {
       font-size: 12px; padding: 6px 12px; border-radius: 999px;
       background: var(--panel-2); border: 1px solid var(--border); color: var(--accent); font-weight: 600;
     }
     .btn {
-      font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 8px;
       border: 1px solid var(--border); background: var(--panel-2); color: var(--text); cursor: pointer;
-      text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+      display: inline-flex; align-items: center; gap: 5px;
     }
     .btn:hover { border-color: var(--accent); }
     .btn.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff; }
     .btn.ok { background: linear-gradient(135deg, #16a34a, #15803d); border-color: transparent; color: #fff; }
     .main { flex: 1; display: flex; min-height: 0; }
     .sidebar {
-      width: 265px; border-right: 1px solid var(--border); background: rgba(11, 16, 32, 0.85);
-      overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+      width: 245px; border-right: 1px solid var(--border); background: rgba(11, 16, 32, 0.88);
+      overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 5px;
     }
     .lesson-item {
-      padding: 10px 12px; border-radius: 10px; border: 1px solid transparent;
-      cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 9px; border: 1px solid transparent;
+      cursor: pointer; font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
       color: var(--muted);
     }
     .lesson-item:hover { background: var(--panel); color: var(--text); }
     .lesson-item.active { background: var(--panel-2); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .workspace { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-width: 0; min-height: 0; }
+    .workspace { flex: 1; display: grid; grid-template-columns: 1fr 1.05fr; min-width: 0; min-height: 0; }
     .pane { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
     .pane:last-child { border-right: none; }
     .pane-head {
-      padding: 10px 14px; background: rgba(18, 26, 47, 0.75); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600;
+      padding: 8px 12px; background: rgba(18, 26, 47, 0.8); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600;
+      flex-wrap: wrap;
     }
     .lesson-box {
-      padding: 16px; overflow-y: auto; border-bottom: 1px solid var(--border); background: rgba(15, 23, 42, 0.55);
-      max-height: 44%;
+      padding: 13px 15px; overflow-y: auto; border-bottom: 1px solid var(--border); background: rgba(15, 23, 42, 0.6);
+      max-height: 40%;
     }
-    .lesson-box h2 { margin: 0 0 8px; font-size: 17px; color: #f8fafc; }
-    .lesson-box p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.55; color: #cbd5e1; }
-    .lesson-box code { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; padding: 1px 6px; border-radius: 5px; font-size: 12.5px; }
+    .lesson-box h2 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
+    .lesson-box p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+    .lesson-box code { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; padding: 1px 5px; border-radius: 5px; font-size: 12px; }
     .task-card {
-      padding: 10px 12px; border-radius: 10px; background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.3); font-size: 13px; color: #e0f2fe;
+      padding: 9px 11px; border-radius: 9px; background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.3); font-size: 12.5px; color: #e0f2fe;
     }
+    .api-bar {
+      margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px;
+    }
+    .api-chip {
+      font-size: 11px; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--border);
+      background: #0f172a; color: #93c5fd; cursor: pointer; font-family: ui-monospace, monospace;
+    }
+    .api-chip:hover { border-color: var(--accent); color: #fff; }
     .hint-box {
-      margin-top: 8px; padding: 9px 12px; border-radius: 8px;
+      margin-top: 8px; padding: 8px 11px; border-radius: 8px;
       background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);
-      font-size: 12.5px; color: #fde68a; display: none;
+      font-size: 12px; color: #fde68a; display: none;
     }
     textarea#editor {
-      flex: 1; width: 100%; resize: none; border: none; outline: none; padding: 14px;
+      flex: 1; width: 100%; resize: none; border: none; outline: none; padding: 13px;
       background: #070b14; color: #e2e8f0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 13.5px; line-height: 1.55; tab-size: 2;
     }
+    .arena-wrap {
+      padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, #111b33 0%, #070b14 90%);
+      border-bottom: 1px solid var(--border); position: relative;
+    }
+    canvas#arena {
+      border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      max-width: 100%; height: auto;
+    }
+    .hud-strip {
+      margin-top: 8px; display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap;
+    }
+    .hud-strip strong { color: #f8fafc; }
     .console {
-      flex: 1; padding: 14px; overflow-y: auto; background: #060911;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px;
+      flex: 1; padding: 12px; overflow-y: auto; background: #060911;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px;
+      min-height: 110px;
     }
-    .log-line { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04); white-space: pre-wrap; word-break: break-word; }
+    .log-line { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.04); white-space: pre-wrap; }
     .log-line.err { color: #fca5a5; }
-    .log-line.ok { color: #86efac; font-weight: 600; }
+    .log-line.ok { color: #86efac; font-weight: 700; }
     .ai-box {
-      padding: 12px 14px; border-top: 1px solid var(--border); background: rgba(18, 26, 47, 0.85);
-      max-height: 36%; overflow-y: auto; font-size: 13px; line-height: 1.5; display: none;
+      padding: 10px 13px; border-top: 1px solid var(--border); background: rgba(18, 26, 47, 0.9);
+      max-height: 28%; overflow-y: auto; font-size: 12.5px; line-height: 1.45; display: none;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .main { flex-direction: column; }
-      .sidebar { width: 100%; max-height: 135px; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .sidebar { width: 100%; max-height: 120px; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
       .lesson-item { white-space: nowrap; }
       .workspace { grid-template-columns: 1fr; }
-      .pane { border-right: none; border-bottom: 1px solid var(--border); min-height: 280px; }
+      .pane { border-right: none; border-bottom: 1px solid var(--border); }
     }
   </style>
 </head>
@@ -118,12 +142,14 @@
       <div class="brand">
         <div class="badge">JS</div>
         <div>
-          <h1>Playard JS Academy</h1>
-          <div class="sub">Interactive JavaScript Learning Studio</div>
+          <h1>Playard JS Quest</h1>
+          <div class="sub">Write JavaScript to move, fight enemies, and level up</div>
         </div>
       </div>
       <div class="hdr-right">
-        <span id="progressPill" class="progress-pill">0 / 10 Completed</span>
+        <span id="progressPill" class="progress-pill">0 / 10 Levels</span>
+        <button id="speedBtn" class="btn" type="button">⚡ Speed: 1x</button>
+        <button id="nextLevelBtn" class="btn ok" type="button" style="display:none;">Next Level →</button>
       </div>
     </header>
 
@@ -134,12 +160,11 @@
         <section class="pane">
           <div id="lessonBox" class="lesson-box"></div>
           <div class="pane-head">
-            <span>Code Editor (Cmd/Ctrl + Enter to Run)</span>
+            <span>Script Editor (Cmd/Ctrl + Enter)</span>
             <div style="display:flex;gap:6px;">
               <button id="hintBtn" class="btn" type="button">💡 Hint</button>
               <button id="resetBtn" class="btn" type="button">↺ Reset</button>
-              <button id="runBtn" class="btn primary" type="button">▶ Run</button>
-              <button id="checkBtn" class="btn ok" type="button">✓ Check</button>
+              <button id="runBtn" class="btn primary" type="button">▶ Run Script</button>
             </div>
           </div>
           <textarea id="editor" spellcheck="false"></textarea>
@@ -147,11 +172,19 @@
 
         <section class="pane">
           <div class="pane-head">
-            <span>Console Output</span>
+            <span>2D Combat Arena</span>
             <div style="display:flex;gap:6px;">
-              <button id="askAiBtn" class="btn" type="button">🤖 Ask Playard AI</button>
-              <button id="clearLogBtn" class="btn" type="button">Clear</button>
+              <button id="askAiBtn" class="btn" type="button">🤖 Coach Tip</button>
+              <button id="resetArenaBtn" class="btn" type="button">↻ Reset Map</button>
             </div>
+          </div>
+          <div class="arena-wrap">
+            <canvas id="arena" width="480" height="330"></canvas>
+            <div id="hudStrip" class="hud-strip"></div>
+          </div>
+          <div class="pane-head">
+            <span>Battle Log & Console</span>
+            <button id="clearLogBtn" class="btn" type="button">Clear</button>
           </div>
           <div id="consoleEl" class="console"></div>
           <div id="aiBox" class="ai-box"></div>
@@ -161,139 +194,281 @@
   </div>
 
   <script>
-    const LESSONS = [
+    // Directions: 0=Right, 1=Down, 2=Left, 3=Up
+    const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const DIR_ARROWS = ['→', '↓', '←', '↑'];
+
+    const LEVELS = [
       {
-        id: 'vars',
-        title: '1. Variables & Types',
-        desc: 'Use <code>let</code> for values that change and <code>const</code> for constants. JavaScript supports strings, numbers, and booleans.',
-        task: 'Create a <code>const name</code> with your name and <code>let score = 10</code>, add 5 to <code>score</code>, and print both with <code>console.log()</code>.',
-        hint: 'Use: const name = "Karl"; let score = 10; score += 5; console.log(name, score);',
-        starter: 'const name = "Player";\nlet score = 10;\n\n// Add 5 to score and log name & score\nconsole.log(name, score);\n',
-        check: (code, logs) => /const\s+name\b/.test(code) && /let\s+score\b/.test(code) && logs.some(l => l.includes('15'))
+        id: 'lvl1',
+        title: '1. First Steps',
+        desc: 'Welcome, Hero! Call <code>move()</code> to walk forward one tile at a time.',
+        task: 'Walk 4 steps right to reach the flag 🏁.',
+        hint: 'Call move(); four times.',
+        starter: '// Move to the flag!\nmove();\nmove();\n',
+        cols: 7, rows: 5,
+        player: { x: 1, y: 2, dir: 0 },
+        goal: { x: 5, y: 2 },
+        walls: [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[0,4],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4]],
+        enemies: [],
+        gems: []
       },
       {
-        id: 'if',
-        title: '2. Conditionals (if / else)',
-        desc: 'Conditionals let your program make decisions using <code>if</code>, <code>else if</code>, and <code>else</code>.',
-        task: 'Set <code>let temp = 28</code>. If <code>temp >= 25</code> log <code>"Warm"</code>, otherwise log <code>"Cool"</code>.',
-        hint: 'if (temp >= 25) { console.log("Warm"); } else { console.log("Cool"); }',
-        starter: 'let temp = 28;\n\n// Write an if / else check\n',
-        check: (code, logs) => /if\s*\(/.test(code) && logs.some(l => /warm/i.test(l))
+        id: 'lvl2',
+        title: '2. Turn & Navigate',
+        desc: 'Use <code>turnRight()</code> or <code>turnLeft()</code> to change direction before moving.',
+        task: 'Walk around the corner and step onto the flag 🏁.',
+        hint: 'move(); move(); move(); turnRight(); move(); move();',
+        starter: 'move();\nmove();\nmove();\n// Now turn and reach the flag!\n',
+        cols: 7, rows: 5,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 4, y: 3 },
+        walls: [[2,2],[3,2],[2,3],[3,3]],
+        enemies: [],
+        gems: [[4,1]]
       },
       {
-        id: 'loops',
-        title: '3. Loops (for / while)',
-        desc: 'A <code>for</code> loop repeats a block of code a set number of times.',
-        task: 'Write a <code>for</code> loop that prints numbers from <code>1</code> to <code>5</code>.',
-        hint: 'for (let i = 1; i <= 5; i++) { console.log(i); }',
-        starter: '// Print numbers 1 to 5\nfor (let i = 1; i <= 5; i++) {\n  console.log(i);\n}\n',
-        check: (code, logs) => /for\s*\(/.test(code) && ['1','2','3','4','5'].every(n => logs.join(' ').includes(n))
+        id: 'lvl3',
+        title: '3. First Enemy!',
+        desc: 'A Slime 👾 blocks your path! Move in front of it and call <code>attack()</code> to defeat it.',
+        task: 'Defeat the Slime 👾 and reach 🏁.',
+        hint: 'move(); move(); attack(); move(); move();',
+        starter: 'move();\nmove();\n// Attack the enemy ahead, then keep moving!\n',
+        cols: 7, rows: 5,
+        player: { x: 1, y: 2, dir: 0 },
+        goal: { x: 5, y: 2 },
+        walls: [[3,1],[3,3]],
+        enemies: [{ x: 3, y: 2, hp: 1, maxHp: 1 }],
+        gems: []
       },
       {
-        id: 'funcs',
-        title: '4. Functions & Arrows',
-        desc: 'Functions package reusable logic. Arrow syntax <code>(a, b) => a + b</code> makes short functions super clean.',
-        task: 'Create a function <code>multiply(a, b)</code> that returns <code>a * b</code>, then log <code>multiply(6, 7)</code>.',
-        hint: 'const multiply = (a, b) => a * b; console.log(multiply(6, 7));',
-        starter: 'function multiply(a, b) {\n  // return a * b\n}\n\nconsole.log(multiply(6, 7));\n',
-        check: (code, logs) => /multiply/.test(code) && logs.some(l => l.includes('42'))
+        id: 'lvl4',
+        title: '4. Loop Attack (for)',
+        desc: 'Instead of repeating <code>move()</code> 5 times, use a <code>for</code> loop!',
+        task: 'Use a <code>for</code> loop to march forward, defeat the guard, and reach 🏁.',
+        hint: 'for (let i = 0; i < 5; i++) { if (enemyAhead()) attack(); move(); }',
+        starter: 'for (let i = 0; i < 5; i++) {\n  // Check for enemy, then move!\n  move();\n}\n',
+        cols: 8, rows: 5,
+        player: { x: 1, y: 2, dir: 0 },
+        goal: { x: 6, y: 2 },
+        walls: [[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3]],
+        enemies: [{ x: 4, y: 2, hp: 1, maxHp: 1 }],
+        gems: []
       },
       {
-        id: 'arrays',
-        title: '5. Arrays & map/filter',
-        desc: 'Arrays hold lists of items. Use <code>.map()</code> to transform items and <code>.filter()</code> to keep matching items.',
-        task: 'Use <code>.filter()</code> on <code>nums</code> to keep only numbers <code>> 10</code> and log the result.',
-        hint: 'const big = nums.filter(n => n > 10); console.log(big);',
-        starter: 'const nums = [4, 12, 7, 19, 3, 25];\n// Filter numbers > 10\nconst big = nums;\nconsole.log(big);\n',
-        check: (code, logs) => /\.filter\s*\(/.test(code) && logs.some(l => l.includes('12') && l.includes('19') && l.includes('25') && !l.includes('4,'))
+        id: 'lvl5',
+        title: '5. Smart Radar (if)',
+        desc: 'Use <code>enemyAhead()</code> and <code>canMove()</code> so your hero reacts to obstacles automatically.',
+        task: 'Defeat BOTH enemies 👾 and reach 🏁 using <code>if</code> inside a loop.',
+        hint: 'while (!atGoal()) { if (enemyAhead()) attack(); if (canMove()) move(); else turnRight(); }',
+        starter: 'while (!atGoal()) {\n  if (enemyAhead()) {\n    attack();\n  }\n  if (canMove()) {\n    move();\n  } else {\n    turnRight();\n  }\n}\n',
+        cols: 7, rows: 5,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 5, y: 3 },
+        walls: [[6,1],[1,2],[2,2],[3,2],[4,2]],
+        enemies: [{ x: 3, y: 1, hp: 1, maxHp: 1 }, { x: 5, y: 2, hp: 1, maxHp: 1 }],
+        gems: [[5,1]]
       },
       {
-        id: 'objects',
-        title: '6. Objects & Destructuring',
-        desc: 'Objects store named properties like <code>{ name: "Rover", speed: 120 }</code>.',
-        task: 'Create an object <code>car</code> with <code>brand</code> and <code>year</code>, then log <code>car.brand</code>.',
-        hint: 'const car = { brand: "Volvo", year: 2024 }; console.log(car.brand);',
-        starter: 'const car = {\n  brand: "Volvo",\n  year: 2024\n};\n\nconsole.log(car.brand);\n',
-        check: (code, logs) => /brand/.test(code) && logs.length > 0 && !logs.some(l => l.startsWith('ERROR:'))
+        id: 'lvl6',
+        title: '6. Variables & Gems',
+        desc: 'Track collected gems with <code>let gems = 0;</code> and <code>lookAhead() === "gem"</code>.',
+        task: 'Collect all 3 gems 💎, defeat the guard, and reach 🏁.',
+        hint: 'Check lookAhead() === "gem" to count gems, then turnRight() at walls!',
+        starter: 'let gems = 0;\nwhile (!atGoal()) {\n  if (lookAhead() === "gem") gems++;\n  if (enemyAhead()) attack();\n  if (canMove()) move();\n  else turnRight();\n}\nconsole.log("Gems collected:", gems);\n',
+        cols: 7, rows: 6,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 1, y: 4 },
+        walls: [[0,0],[6,1],[6,2],[6,3],[6,4],[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]],
+        enemies: [{ x: 5, y: 3, hp: 1, maxHp: 1 }],
+        gems: [[3,1],[5,1],[3,4]]
       },
       {
-        id: 'strings',
-        title: '7. Template Literals',
-        desc: 'Backticks <code>`Hello ${name}!`</code> let you embed variables directly inside strings.',
-        task: 'Use a template literal with <code>user</code> and <code>level</code> to log <code>"Karl is level 5"</code>.',
-        hint: 'console.log(`${user} is level ${level}`);',
-        starter: 'const user = "Karl";\nconst level = 5;\n\nconsole.log(`${user} is level ${level}`);\n',
-        check: (code, logs) => code.includes('`') && logs.some(l => l.includes('Karl is level 5'))
+        id: 'lvl7',
+        title: '7. Boss Slime (3 HP!)',
+        desc: 'Boss Slimes have <strong>3 HP</strong>! One <code>attack()</code> is not enough — use a <code>while (enemyAhead())</code> loop!',
+        task: 'Kill the 3-HP Boss Slime and step onto 🏁.',
+        hint: 'while (enemyAhead()) { attack(); }',
+        starter: 'while (!atGoal()) {\n  // Keep attacking while enemyAhead() is true!\n  if (enemyAhead()) {\n    attack();\n  } else {\n    move();\n  }\n}\n',
+        cols: 7, rows: 5,
+        player: { x: 1, y: 2, dir: 0 },
+        goal: { x: 5, y: 2 },
+        walls: [[3,1],[4,1],[3,3],[4,3]],
+        enemies: [{ x: 4, y: 2, hp: 3, maxHp: 3, boss: true }],
+        gems: []
       },
       {
-        id: 'fizzbuzz',
-        title: '8. Challenge: FizzBuzz',
-        desc: 'Classic interview challenge! For 1..15: print <code>Fizz</code> for multiples of 3, <code>Buzz</code> for 5, and <code>FizzBuzz</code> for both.',
-        task: 'Loop 1..15 and print Fizz / Buzz / FizzBuzz / number.',
-        hint: 'Check i % 15 === 0 first!',
-        starter: 'for (let i = 1; i <= 15; i++) {\n  if (i % 15 === 0) console.log("FizzBuzz");\n  else if (i % 3 === 0) console.log("Fizz");\n  else if (i % 5 === 0) console.log("Buzz");\n  else console.log(i);\n}\n',
-        check: (code, logs) => logs.includes('Fizz') && logs.includes('Buzz') && logs.includes('FizzBuzz')
+        id: 'lvl8',
+        title: '8. Custom Function',
+        desc: 'Write a reusable function <code>clearLane(steps)</code> that walks and kills any enemies in its path.',
+        task: 'Write <code>clearLane(steps)</code> and call it to clear two lanes!',
+        hint: 'function clearLane(steps) { for (let i=0; i<steps; i++) { while (enemyAhead()) attack(); move(); } }',
+        starter: 'function clearLane(steps) {\n  for (let i = 0; i < steps; i++) {\n    while (enemyAhead()) attack();\n    move();\n  }\n}\n\nclearLane(4);\nturnRight();\nclearLane(3);\n',
+        cols: 7, rows: 6,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 5, y: 4 },
+        walls: [[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]],
+        enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }, { x: 5, y: 3, hp: 2, maxHp: 2 }],
+        gems: [[5,1]]
       },
       {
-        id: 'async',
-        title: '9. Async & Promises',
-        desc: '<code>async/await</code> lets you write asynchronous code (like timers or fetching APIs) that reads cleanly top-to-bottom.',
-        task: 'Run the async helper <code>wait(300)</code> and log <code>"Done!"</code> after waiting.',
-        hint: 'await wait(300); console.log("Done!");',
-        starter: 'const wait = (ms) => new Promise(r => setTimeout(r, ms));\n\nasync function main() {\n  console.log("Starting...");\n  await wait(300);\n  console.log("Done!");\n}\n\nmain();\n',
-        check: (code, logs) => /async\s+function/.test(code) && /await\s+/.test(code)
+        id: 'lvl9',
+        title: '9. Dungeon Maze',
+        desc: 'Navigate a twisting dungeon! Try hugging the right wall or checking <code>canMove()</code>.',
+        task: 'Defeat all enemies in the maze and reach 🏁.',
+        hint: 'In this maze, turning right when blocked and left when needed solves it — or guide step by step with functions!',
+        starter: 'function stepFight() {\n  while (enemyAhead()) attack();\n  if (canMove()) move();\n}\n\nfor (let i = 0; i < 3; i++) stepFight();\nturnRight();\nfor (let i = 0; i < 2; i++) stepFight();\nturnLeft();\nfor (let i = 0; i < 2; i++) stepFight();\n',
+        cols: 8, rows: 6,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 6, y: 3 },
+        walls: [[0,0],[5,1],[6,1],[1,2],[2,2],[3,2],[5,2],[1,4],[2,4],[3,4],[4,4]],
+        enemies: [{ x: 3, y: 1, hp: 2, maxHp: 2 }, { x: 4, y: 3, hp: 2, maxHp: 2 }],
+        gems: [[4,1],[6,2]]
       },
       {
-        id: 'playground',
-        title: '10. Free Playground',
-        desc: 'Experiment freely with any JavaScript code! Try algorithms, classes, math, or click Ask Playard AI for ideas.',
-        task: 'Write anything you want and press <strong>Run</strong>.',
-        hint: 'Try building a mini dice roller: Math.floor(Math.random() * 6) + 1',
-        starter: 'const roll = () => Math.floor(Math.random() * 6) + 1;\nconsole.log("Dice 1:", roll());\nconsole.log("Dice 2:", roll());\n',
-        check: (code, logs) => logs.length > 0
+        id: 'lvl10',
+        title: '10. Final Boss Arena',
+        desc: 'Final Challenge! Clear ALL 3 enemies (including the 4-HP Warlord) and reach 🏁.',
+        task: 'Write a clean script using functions, loops, and conditionals to win!',
+        hint: 'Use a helper function go(n) { for (let i=0; i<n; i++) { while (enemyAhead()) attack(); move(); } }',
+        starter: 'function go(steps) {\n  for (let i = 0; i < steps; i++) {\n    while (enemyAhead()) attack();\n    if (canMove()) move();\n  }\n}\n\n// Write your battle plan!\ngo(5);\nturnRight();\ngo(3);\n',
+        cols: 8, rows: 6,
+        player: { x: 1, y: 1, dir: 0 },
+        goal: { x: 6, y: 4 },
+        walls: [[2,2],[3,2],[4,2],[5,2],[2,3],[3,3],[4,3],[5,3]],
+        enemies: [
+          { x: 3, y: 1, hp: 2, maxHp: 2 },
+          { x: 6, y: 2, hp: 2, maxHp: 2 },
+          { x: 6, y: 3, hp: 4, maxHp: 4, boss: true }
+        ],
+        gems: [[5,1],[6,1]]
       }
     ];
 
-    const DONE_KEY = 'playard_js_done_v1';
+    const DONE_KEY = 'playard_jsquest_done_v1';
     let doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
     let activeIdx = 0;
+    let simState = null;
+    let animTimer = null;
+    let speedMult = 1;
     let lastLogs = [];
 
+    const canvas = document.getElementById('arena');
+    const ctx = canvas.getContext('2d');
     const lessonListEl = document.getElementById('lessonList');
     const lessonBoxEl = document.getElementById('lessonBox');
     const editorEl = document.getElementById('editor');
     const consoleEl = document.getElementById('consoleEl');
+    const hudStripEl = document.getElementById('hudStrip');
     const progressPill = document.getElementById('progressPill');
+    const nextLevelBtn = document.getElementById('nextLevelBtn');
     const aiBox = document.getElementById('aiBox');
 
-    function updateProgress() {
-      progressPill.textContent = `${doneSet.size} / ${LESSONS.length} Completed`;
+    function cloneLevel(lvl) {
+      return {
+        cols: lvl.cols, rows: lvl.rows,
+        player: { ...lvl.player },
+        goal: { ...lvl.goal },
+        walls: lvl.walls.map(w => [...w]),
+        enemies: lvl.enemies.map(e => ({ ...e })),
+        gems: lvl.gems.map(g => [...g]),
+        gemsGot: 0,
+        kills: 0,
+        totalEnemies: lvl.enemies.length,
+        laser: null
+      };
     }
 
-    function renderSidebar() {
-      lessonListEl.innerHTML = '';
-      LESSONS.forEach((l, idx) => {
-        const div = document.createElement('div');
-        div.className = 'lesson-item' + (idx === activeIdx ? ' active' : '');
-        div.innerHTML = `<span>${l.title}</span><span>${doneSet.has(l.id) ? '✅' : ''}</span>`;
-        div.onclick = () => selectLesson(idx);
-        lessonListEl.appendChild(div);
-      });
-    }
+    function drawArena(state) {
+      const tile = Math.min(Math.floor(460 / state.cols), Math.floor(310 / state.rows));
+      const ox = Math.floor((canvas.width - state.cols * tile) / 2);
+      const oy = Math.floor((canvas.height - state.rows * tile) / 2);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    function selectLesson(idx) {
-      activeIdx = idx;
-      const l = LESSONS[idx];
-      lessonBoxEl.innerHTML = `
-        <h2>${l.title}</h2>
-        <p>${l.desc}</p>
-        <div class="task-card"><strong>Task:</strong> ${l.task}</div>
-        <div id="hintBox" class="hint-box">💡 ${l.hint}</div>
+      for (let y = 0; y < state.rows; y++) {
+        for (let x = 0; x < state.cols; x++) {
+          const px = ox + x * tile, py = oy + y * tile;
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#111a2e' : '#0e1628';
+          ctx.fillRect(px + 1, py + 1, tile - 2, tile - 2);
+        }
+      }
+
+      // Walls
+      for (const [wx, wy] of state.walls) {
+        const px = ox + wx * tile, py = oy + wy * tile;
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px + 3, py + 3, tile - 6, tile - 6);
+        ctx.strokeStyle = '#64748b';
+        ctx.strokeRect(px + 3, py + 3, tile - 6, tile - 6);
+      }
+
+      // Goal
+      {
+        const px = ox + state.goal.x * tile + tile / 2;
+        const py = oy + state.goal.y * tile + tile / 2;
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
+        ctx.beginPath(); ctx.arc(px, py, tile * 0.36, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `${Math.floor(tile * 0.52)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🏁', px, py + 2);
+      }
+
+      // Gems
+      for (const [gx, gy] of state.gems) {
+        const px = ox + gx * tile + tile / 2, py = oy + gy * tile + tile / 2;
+        ctx.font = `${Math.floor(tile * 0.45)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('💎', px, py + 2);
+      }
+
+      // Enemies
+      for (const en of state.enemies) {
+        if (en.hp <= 0) continue;
+        const px = ox + en.x * tile + tile / 2, py = oy + en.y * tile + tile / 2;
+        ctx.fillStyle = en.boss ? 'rgba(239, 68, 68, 0.28)' : 'rgba(244, 63, 94, 0.18)';
+        ctx.beginPath(); ctx.arc(px, py, tile * 0.38, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `${Math.floor(tile * (en.boss ? 0.62 : 0.52))}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(en.boss ? '👹' : '👾', px, py + 1);
+        // HP bar
+        const bw = tile * 0.68, bx = px - bw / 2, by = oy + en.y * tile + 4;
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by, bw, 5);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(bx, by, bw * (en.hp / en.maxHp), 5);
+      }
+
+      // Laser effect
+      if (state.laser) {
+        const [lx1, ly1, lx2, ly2] = state.laser;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(ox + lx1 * tile + tile / 2, oy + ly1 * tile + tile / 2);
+        ctx.lineTo(ox + lx2 * tile + tile / 2, oy + ly2 * tile + tile / 2);
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+
+      // Player
+      {
+        const p = state.player;
+        const px = ox + p.x * tile + tile / 2, py = oy + p.y * tile + tile / 2;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.26)';
+        ctx.beginPath(); ctx.arc(px, py, tile * 0.38, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `${Math.floor(tile * 0.52)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🤖', px, py + 1);
+        // Facing arrow
+        const [dx, dy] = DIRS[p.dir];
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = `bold ${Math.floor(tile * 0.28)}px sans-serif`;
+        ctx.fillText(DIR_ARROWS[p.dir], px + dx * tile * 0.34, py + dy * tile * 0.34);
+      }
+
+      hudStripEl.innerHTML = `
+        <span>Pos: <strong>(${state.player.x}, ${state.player.y})</strong></span>
+        <span>Enemies left: <strong>${state.enemies.filter(e => e.hp > 0).length}</strong></span>
+        <span>Gems: <strong>${state.gemsGot}</strong></span>
       `;
-      editorEl.value = localStorage.getItem('playard_js_code_' + l.id) || l.starter;
-      aiBox.style.display = 'none';
-      renderSidebar();
-      updateProgress();
     }
 
     function appendLog(msg, cls = '') {
@@ -301,114 +476,231 @@
       d.className = 'log-line ' + cls;
       d.textContent = msg;
       consoleEl.appendChild(d);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
     }
 
-    function fmtVal(v) {
-      if (typeof v === 'object' && v !== null) {
-        try { return JSON.stringify(v); } catch (_) { return String(v); }
-      }
-      return String(v);
+    function updateProgress() {
+      progressPill.textContent = `${doneSet.size} / ${LEVELS.length} Levels`;
     }
 
-    function runCode() {
+    function renderSidebar() {
+      lessonListEl.innerHTML = '';
+      LEVELS.forEach((l, idx) => {
+        const div = document.createElement('div');
+        div.className = 'lesson-item' + (idx === activeIdx ? ' active' : '');
+        div.innerHTML = `<span>${l.title}</span><span>${doneSet.has(l.id) ? '✅' : ''}</span>`;
+        div.onclick = () => selectLevel(idx);
+        lessonListEl.appendChild(div);
+      });
+    }
+
+    function insertSnippet(snip) {
+      const s = editorEl.selectionStart, e = editorEl.selectionEnd;
+      editorEl.value = editorEl.value.slice(0, s) + snip + editorEl.value.slice(e);
+      editorEl.focus();
+      editorEl.selectionStart = editorEl.selectionEnd = s + snip.length;
+    }
+
+    function selectLevel(idx) {
+      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+      activeIdx = idx;
+      const l = LEVELS[idx];
+      lessonBoxEl.innerHTML = `
+        <h2>${l.title}</h2>
+        <p>${l.desc}</p>
+        <div class="task-card"><strong>Mission:</strong> ${l.task}</div>
+        <div class="api-bar">
+          <button class="api-chip" type="button" onclick="insertSnippet('move();\\n')">move()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('attack();\\n')">attack()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('turnLeft();\\n')">turnLeft()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('turnRight();\\n')">turnRight()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('enemyAhead()')">enemyAhead()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('canMove()')">canMove()</button>
+          <button class="api-chip" type="button" onclick="insertSnippet('atGoal()')">atGoal()</button>
+        </div>
+        <div id="hintBox" class="hint-box">💡 ${l.hint}</div>
+      `;
+      editorEl.value = localStorage.getItem('playard_jsq_code_' + l.id) || l.starter;
+      nextLevelBtn.style.display = 'none';
+      aiBox.style.display = 'none';
+      consoleEl.innerHTML = '';
+      simState = cloneLevel(l);
+      drawArena(simState);
+      renderSidebar();
+      updateProgress();
+    }
+
+    function isBlocked(st, x, y) {
+      if (x < 0 || y < 0 || x >= st.cols || y >= st.rows) return 'wall';
+      if (st.walls.some(([wx, wy]) => wx === x && wy === y)) return 'wall';
+      if (st.enemies.some(e => e.hp > 0 && e.x === x && e.y === y)) return 'enemy';
+      return null;
+    }
+
+    function runScript() {
+      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
       consoleEl.innerHTML = '';
       lastLogs = [];
+      nextLevelBtn.style.display = 'none';
+      const lvl = LEVELS[activeIdx];
       const code = editorEl.value;
-      localStorage.setItem('playard_js_code_' + LESSONS[activeIdx].id, code);
+      localStorage.setItem('playard_jsq_code_' + lvl.id, code);
 
-      const sandboxConsole = {
-        log: (...args) => { const line = args.map(fmtVal).join(' '); lastLogs.push(line); appendLog(line); },
-        warn: (...args) => { const line = 'WARN: ' + args.map(fmtVal).join(' '); lastLogs.push(line); appendLog(line, 'err'); },
-        error: (...args) => { const line = 'ERROR: ' + args.map(fmtVal).join(' '); lastLogs.push(line); appendLog(line, 'err'); }
+      const st = cloneLevel(lvl);
+      const frames = [{ state: cloneLevel(lvl), log: null }];
+      let stepCount = 0;
+      const MAX_STEPS = 160;
+
+      const snapshot = (logMsg = null, cls = '') => {
+        stepCount++;
+        if (stepCount > MAX_STEPS) throw new Error('Too many steps (possible infinite loop > 160 steps)!');
+        const copy = cloneLevel(st);
+        copy.gemsGot = st.gemsGot;
+        copy.kills = st.kills;
+        copy.laser = st.laser ? [...st.laser] : null;
+        frames.push({ state: copy, log: logMsg, cls });
+        st.laser = null;
+      };
+
+      const api = {
+        move: () => {
+          const [dx, dy] = DIRS[st.player.dir];
+          const nx = st.player.x + dx, ny = st.player.y + dy;
+          const blk = isBlocked(st, nx, ny);
+          if (blk) {
+            snapshot(`Blocked by ${blk} at (${nx}, ${ny})!`, 'err');
+            return false;
+          }
+          st.player.x = nx; st.player.y = ny;
+          const gi = st.gems.findIndex(([gx, gy]) => gx === nx && gy === ny);
+          let msg = null;
+          if (gi >= 0) { st.gems.splice(gi, 1); st.gemsGot++; msg = `Collected gem! (${st.gemsGot})`; }
+          snapshot(msg, msg ? 'ok' : '');
+          return true;
+        },
+        turnLeft: () => { st.player.dir = (st.player.dir + 3) % 4; snapshot(); },
+        turnRight: () => { st.player.dir = (st.player.dir + 1) % 4; snapshot(); },
+        attack: () => {
+          const [dx, dy] = DIRS[st.player.dir];
+          const tx = st.player.x + dx, ty = st.player.y + dy;
+          st.laser = [st.player.x, st.player.y, tx, ty];
+          const en = st.enemies.find(e => e.hp > 0 && e.x === tx && e.y === ty);
+          if (en) {
+            en.hp--;
+            if (en.hp <= 0) { st.kills++; snapshot(`💥 Enemy defeated!`, 'ok'); }
+            else snapshot(`⚔️ Hit enemy! (${en.hp}/${en.maxHp} HP left)`);
+            return true;
+          }
+          snapshot(`Swung at empty tile (${tx}, ${ty})`);
+          return false;
+        },
+        lookAhead: () => {
+          const [dx, dy] = DIRS[st.player.dir];
+          const tx = st.player.x + dx, ty = st.player.y + dy;
+          const blk = isBlocked(st, tx, ty);
+          if (blk) return blk;
+          if (st.gems.some(([gx, gy]) => gx === tx && gy === ty)) return 'gem';
+          if (st.goal.x === tx && st.goal.y === ty) return 'goal';
+          return 'empty';
+        },
+        canMove: () => {
+          const [dx, dy] = DIRS[st.player.dir];
+          return !isBlocked(st, st.player.x + dx, st.player.y + dy);
+        },
+        enemyAhead: () => {
+          const [dx, dy] = DIRS[st.player.dir];
+          const tx = st.player.x + dx, ty = st.player.y + dy;
+          return st.enemies.some(e => e.hp > 0 && e.x === tx && e.y === ty);
+        },
+        atGoal: () => st.player.x === st.goal.x && st.player.y === st.goal.y,
+        console: {
+          log: (...args) => {
+            const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+            lastLogs.push(msg);
+            frames.push({ state: null, log: msg, cls: '' });
+          }
+        }
       };
 
       try {
-        const fn = new Function('console', code);
-        const res = fn(sandboxConsole);
-        if (res && typeof res.then === 'function') {
-          res.catch(err => {
-            const line = 'ERROR: ' + err.message;
-            lastLogs.push(line);
-            appendLog(line, 'err');
-          });
-        }
+        const fn = new Function(
+          'move', 'turnLeft', 'turnRight', 'attack', 'lookAhead', 'canMove', 'enemyAhead', 'atGoal', 'console',
+          code
+        );
+        fn(api.move, api.turnLeft, api.turnRight, api.attack, api.lookAhead, api.canMove, api.enemyAhead, api.atGoal, api.console);
       } catch (err) {
-        const line = 'ERROR: ' + err.message;
-        lastLogs.push(line);
-        appendLog(line, 'err');
+        lastLogs.push('ERROR: ' + err.message);
+        appendLog('ERROR: ' + err.message, 'err');
       }
+
+      let idx = 0;
+      const playFrame = () => {
+        if (idx >= frames.length) {
+          const finalSt = st;
+          const allDead = finalSt.enemies.every(e => e.hp <= 0);
+          const onGoal = finalSt.player.x === finalSt.goal.x && finalSt.player.y === finalSt.goal.y;
+          if (onGoal && allDead) {
+            doneSet.add(lvl.id);
+            localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+            appendLog('🏆 LEVEL COMPLETE!', 'ok');
+            renderSidebar();
+            updateProgress();
+            if (activeIdx < LEVELS.length - 1) nextLevelBtn.style.display = 'inline-flex';
+          } else if (!onGoal) {
+            appendLog('✗ Reach the flag 🏁 to complete the level.', 'err');
+          } else if (!allDead) {
+            appendLog('✗ Defeat all enemies 👾 before finishing!', 'err');
+          }
+          return;
+        }
+        const f = frames[idx++];
+        if (f.state) drawArena(f.state);
+        if (f.log) appendLog(f.log, f.cls || '');
+        animTimer = setTimeout(playFrame, Math.round(220 / speedMult));
+      };
+      playFrame();
     }
 
-    document.getElementById('runBtn').onclick = runCode;
+    document.getElementById('runBtn').onclick = runScript;
+    document.getElementById('resetArenaBtn').onclick = () => selectLevel(activeIdx);
     document.getElementById('clearLogBtn').onclick = () => { consoleEl.innerHTML = ''; };
     document.getElementById('hintBtn').onclick = () => {
       const hb = document.getElementById('hintBox');
       if (hb) hb.style.display = hb.style.display === 'block' ? 'none' : 'block';
     };
     document.getElementById('resetBtn').onclick = () => {
-      const l = LESSONS[activeIdx];
-      localStorage.removeItem('playard_js_code_' + l.id);
+      const l = LEVELS[activeIdx];
+      localStorage.removeItem('playard_jsq_code_' + l.id);
       editorEl.value = l.starter;
-      consoleEl.innerHTML = '';
+      selectLevel(activeIdx);
     };
-    document.getElementById('checkBtn').onclick = () => {
-      runCode();
-      const l = LESSONS[activeIdx];
-      if (l.check(editorEl.value, lastLogs)) {
-        doneSet.add(l.id);
-        localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
-        appendLog('✓ Great job! Lesson completed!', 'ok');
-        renderSidebar();
-        updateProgress();
-      } else {
-        appendLog('✗ Not quite yet — check the Task & Hint and try again!', 'err');
-      }
+    document.getElementById('speedBtn').onclick = () => {
+      speedMult = speedMult === 1 ? 2.5 : 1;
+      document.getElementById('speedBtn').textContent = `⚡ Speed: ${speedMult === 1 ? '1x' : '2.5x'}`;
+    };
+    nextLevelBtn.onclick = () => {
+      if (activeIdx < LEVELS.length - 1) selectLevel(activeIdx + 1);
     };
 
-    document.getElementById('askAiBtn').onclick = async () => {
+    document.getElementById('askAiBtn').onclick = () => {
       aiBox.style.display = 'block';
-      aiBox.textContent = '🤖 Asking Playard Ai 1.1...';
-      try {
-        const l = LESSONS[activeIdx];
-        const base = location.protocol === 'file:' ? 'http://localhost:8888' : '';
-        const res = await fetch(base + '/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: 'gemma3:4b',
-            stream: false,
-            options: { num_ctx: 2048, num_thread: 4, temperature: 0.35, num_predict: 220 },
-            messages: [
-              { role: 'system', content: 'You are Playard Ai 1.1, a friendly JavaScript tutor. Give a short, clear hint/explanation.' },
-              { role: 'user', content: `Lesson: ${l.title}\nTask: ${l.task}\nMy code:\n${editorEl.value}\nConsole:\n${lastLogs.join('\n')}\nPlease explain what to fix or improve concisely.` }
-            ]
-          })
-        });
-        const data = await res.json();
-        aiBox.textContent = (data.message && data.message.content) || 'No reply.';
-      } catch (e) {
-        const l = LESSONS[activeIdx];
-        const code = editorEl.value;
-        const errLine = lastLogs.find(x => x.startsWith('ERROR:')) || '';
-        let tips = [];
-        if (errLine.includes('is not defined')) tips.push('• A variable or function name is misspelled or not declared yet (use `let` or `const`).');
-        else if (errLine.includes('Assignment to constant')) tips.push('• You tried to change a `const` variable. Change `const` to `let` for variables that update.');
-        else if (errLine.includes('Unexpected')) tips.push('• Check for a missing bracket `}`, parenthesis `)`, or quote `"` / `\'`.');
-        else if (errLine) tips.push('• ' + errLine + ' — check the line near that symbol.');
-
-        if (l.id === 'funcs' && !/return\b/.test(code)) tips.push('• Your `multiply` function needs `return a * b;` so it sends back the result.');
-        if (l.id === 'arrays' && !/\.filter\s*\(/.test(code)) tips.push('• Use `nums.filter(n => n > 10)` to keep only numbers bigger than 10.');
-        if (l.id === 'if' && !/if\s*\(/.test(code)) tips.push('• Add an `if (temp >= 25) { ... } else { ... }` block.');
-        if (l.id === 'vars' && !lastLogs.some(x => x.includes('15'))) tips.push('• Update `score` with `score += 5;` before `console.log(name, score);`.');
-        if (tips.length === 0) tips.push('• ' + l.hint);
-        aiBox.innerHTML = '<strong>🤖 Offline JS Tutor:</strong><br>' + tips.join('<br>');
-      }
+      const l = LEVELS[activeIdx];
+      const code = editorEl.value;
+      const errLine = lastLogs.find(x => x.startsWith('ERROR:')) || '';
+      const tips = [];
+      if (errLine.includes('is not defined')) tips.push('• Check spelling! Available commands: move(), attack(), turnLeft(), turnRight(), enemyAhead(), canMove(), atGoal().');
+      else if (errLine.includes('infinite loop')) tips.push('• Your while() loop ran > 160 steps! Make sure your hero actually moves or turns inside the loop.');
+      else if (errLine) tips.push('• ' + errLine);
+      if (l.enemies.length > 0 && !/attack\s*\(/.test(code)) tips.push('• There are enemies on this map — call attack() when enemyAhead() is true!');
+      if (l.enemies.some(e => e.maxHp > 1) && !/while\s*\(\s*enemyAhead/.test(code)) tips.push('• Bosses have 2–4 HP! Use while (enemyAhead()) { attack(); } so you hit until they fall.');
+      if (tips.length === 0) tips.push('• ' + l.hint);
+      aiBox.innerHTML = '<strong>🤖 Coach Tip:</strong><br>' + tips.join('<br>');
     };
 
     editorEl.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
-        runCode();
+        runScript();
       } else if (e.key === 'Tab') {
         e.preventDefault();
         const s = editorEl.selectionStart, end = editorEl.selectionEnd;
@@ -417,7 +709,7 @@
       }
     });
 
-    selectLesson(0);
+    selectLevel(0);
   </script>
 </body>
 </html>
