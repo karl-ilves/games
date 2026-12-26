@@ -202,10 +202,11 @@
       {
         id: 'lvl1',
         title: '1. Esimesed sammud',
-        desc: 'Tere tulemast, kangelane! Käsk <code>move()</code> liigutab sind 1 sammu edasi (või kirjuta nt <code>move(4);</code>).',
+        desc: 'Käsuga <code>move()</code> liigub sinu robot 1 ruudu edasi. Kui paned sulgudesse numbri, nt <code>move(2);</code>, liigub ta 2 ruutu.',
+        tutorial: 'Näide: <code>move(2);</code> liigutab robotit 2 sammu paremale.',
         task: 'Liigu 4 sammu paremale lipu 🏁 juurde.',
-        hint: 'Kirjuta: move(4); (või move(); neli korda).',
-        starter: '// Liigu lipu juurde!\nmove(2);\n',
+        hint: 'move(4);',
+        starter: '// Kirjuta oma kood siia\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 2, dir: 0 },
         goal: { x: 5, y: 2 },
@@ -215,11 +216,12 @@
       },
       {
         id: 'lvl2',
-        title: '2. Pööra ja kogu',
-        desc: 'Kasuta pööramiseks käske <code>turnRight()</code> (paremale) või <code>turnLeft()</code> (vasakule).',
-        task: 'Liigu ümber nurga ja astu lipule 🏁.',
+        title: '2. Pööramine',
+        desc: 'Pööramiseks on kaks käsku: <code>turnRight();</code> keerab paremale ja <code>turnLeft();</code> keerab vasakule.',
+        tutorial: 'Näide: <code>move(2); turnRight(); move(1);</code>',
+        task: 'Liigu paremale, pööra alla ja astu lipule 🏁.',
         hint: 'move(3); turnRight(); move(2);',
-        starter: 'move(3);\n// Nüüd pööra ja liigu lipuni!\n',
+        starter: '// Liigu nurgani, pööra ja mine lipule\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 4, y: 3 },
@@ -230,10 +232,11 @@
       {
         id: 'lvl3',
         title: '3. Esimene vaenlane!',
-        desc: 'Lima 👾 blokeerib tee! Liigu tema ette ja kasuta ründamiseks <code>attack()</code>.',
-        task: 'Tapa lima 👾 ja jõua lipuni 🏁.',
+        desc: 'Kui su ees on vaenlane 👾, ei saa temast läbi kõndida. Liigu tema ette ja kasuta <code>attack();</code>!',
+        tutorial: 'Näide: <code>move(1); attack();</code> lööb sinu ees olevat vaenlast 1 korra.',
+        task: 'Liigu vaenlase ette, tapa ta käsuga <code>attack()</code> ja mine lipuni 🏁.',
         hint: 'move(1); attack(); move(3);',
-        starter: 'move(1);\n// Ründa ees olevat vaenlast ja liigu edasi!\n',
+        starter: '// Kõnni vaenlase ette, ründa ja kõnni edasi\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 2, dir: 0 },
         goal: { x: 5, y: 2 },
@@ -243,11 +246,12 @@
       },
       {
         id: 'lvl4',
-        title: '4. Rünnak tsükliga (for)',
-        desc: 'Korduste asemel kasuta <code>for</code>-tsüklit, mis kordab tegevust automaatselt!',
-        task: 'Kasuta <code>for</code>-tsüklit, tapa valvur ja jõua lipuni 🏁.',
+        title: '4. Kordamine (for-tsükkel)',
+        desc: '<code>for</code>-tsükkel kordab sulgude sees olevat koodi mitu korda järjest, et sa ei peaks sama rida kopeerima.',
+        tutorial: 'Näide:<br><code>for (let i = 0; i &lt; 3; i++) { move(); }</code> — teeb <code>move()</code> 3 korda.',
+        task: 'Liigu 5 sammu edasi, kontrolli kas ees on vaenlane (<code>if (enemyAhead()) attack();</code>) ja jõua lipuni 🏁.',
         hint: 'for (let i = 0; i < 5; i++) { if (enemyAhead()) attack(); move(); }',
-        starter: 'for (let i = 0; i < 5; i++) {\n  // Kontrolli kas ees on vaenlane, siis liigu!\n  move();\n}\n',
+        starter: '// Kasuta for-tsüklit\n',
         cols: 8, rows: 5,
         player: { x: 1, y: 2, dir: 0 },
         goal: { x: 6, y: 2 },
@@ -257,11 +261,12 @@
       },
       {
         id: 'lvl5',
-        title: '5. Nutikas radar (if)',
-        desc: 'Tingimused <code>enemyAhead()</code> ja <code>canMove()</code> lasevad robotil ise takistustele reageerida.',
-        task: 'Tapa MÕLEMAD vaenlased 👾 ja jõua lipuni 🏁 kasutades <code>if</code>-tingimust.',
+        title: '5. Kui / Muidu (if / else)',
+        desc: 'Robot saab ise otsustada! <code>if (canMove())</code> kontrollib, kas tee on vaba. Kui pole, saad <code>else</code> sees pöörata.',
+        tutorial: 'Näide:<br><code>if (canMove()) { move(); } else { turnRight(); }</code>',
+        task: 'Kasuta <code>while (!atGoal())</code> tsüklit, ründa vaenlasi ja pööra seina ees paremale.',
         hint: 'while (!atGoal()) { if (enemyAhead()) attack(); if (canMove()) move(); else turnRight(); }',
-        starter: 'while (!atGoal()) {\n  if (enemyAhead()) {\n    attack();\n  }\n  if (canMove()) {\n    move();\n  } else {\n    turnRight();\n  }\n}\n',
+        starter: '// Korda seni, kuni jõuad lipuni: while (!atGoal()) { ... }\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 5, y: 3 },
@@ -271,11 +276,12 @@
       },
       {
         id: 'lvl6',
-        title: '6. Muutujad ja teemandid',
-        desc: 'Loe kokku korjatud teemandid muutujaga <code>let gems = 0;</code> ja käsuga <code>lookAhead() === "gem"</code>.',
+        title: '6. Muutujad (let)',
+        desc: 'Muutuja <code>let gems = 0;</code> jätab arvu meelde. Käsk <code>gems++;</code> suurendab seda 1 võrra.',
+        tutorial: 'Näide: <code>let gems = 0;</code> ja <code>if (lookAhead() === "gem") gems++;</code>',
         task: 'Kogu kõik 3 teemanti 💎, tapa valvur ja jõua lipuni 🏁.',
-        hint: 'Kontrolli lookAhead() === "gem", loenda teemandid kokku ja pööra seina ees paremale!',
-        starter: 'let gems = 0;\nwhile (!atGoal()) {\n  if (lookAhead() === "gem") gems++;\n  if (enemyAhead()) attack();\n  if (canMove()) move();\n  else turnRight();\n}\nconsole.log("Kogutud teemandid:", gems);\n',
+        hint: 'let gems = 0; while (!atGoal()) { if (lookAhead() === "gem") gems++; if (enemyAhead()) attack(); if (canMove()) move(); else turnRight(); }',
+        starter: '// Loo muutuja gems = 0 ja kogu teemandid kokku\n',
         cols: 7, rows: 6,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 1, y: 4 },
@@ -286,10 +292,11 @@
       {
         id: 'lvl7',
         title: '7. Boss Lima (3 HP!)',
-        desc: 'Bossil on <strong>3 elu (HP)</strong>! Ühest <code>attack()</code> löögist ei piisa — kasuta tsüklit <code>while (enemyAhead())</code>!',
-        task: 'Tapa 3-HP Boss Lima ja astu lipule 🏁.',
-        hint: 'while (enemyAhead()) { attack(); } (või attack(3);)',
-        starter: 'while (!atGoal()) {\n  // Ründa seni kuni vaenlane on ees!\n  if (enemyAhead()) {\n    attack();\n  } else {\n    move();\n  }\n}\n',
+        desc: 'Tugevamal vaenlasel on mitu elu (HP). Tsükkel <code>while (enemyAhead()) { attack(); }</code> ründab seni, kuni vaenlane kaob.',
+        tutorial: 'Näide: <code>while (enemyAhead()) { attack(); }</code> (või <code>attack(3);</code>)',
+        task: 'Alista 3-HP Boss Lima ja astu lipule 🏁.',
+        hint: 'while (!atGoal()) { if (enemyAhead()) attack(); else move(); }',
+        starter: '// Ründa bossi korduvalt kuni ta on kadunud!\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 2, dir: 0 },
         goal: { x: 5, y: 2 },
@@ -300,10 +307,11 @@
       {
         id: 'lvl8',
         title: '8. Oma funktsioon',
-        desc: 'Kirjuta korduvkasutatav funktsioon <code>clearLane(steps)</code>, mis kõnnib ja hävitab teel olevad vaenlased.',
-        task: 'Kasuta funktsiooni <code>clearLane(steps)</code> mõlema raja puhastamiseks!',
-        hint: 'function clearLane(steps) { for (let i=0; i<steps; i++) { while (enemyAhead()) attack(); move(); } }',
-        starter: 'function clearLane(steps) {\n  for (let i = 0; i < steps; i++) {\n    while (enemyAhead()) attack();\n    move();\n  }\n}\n\nclearLane(4);\nturnRight();\nclearLane(3);\n',
+        desc: 'Funktsioon on sinu enda loodud uus käsk! Näiteks <code>function sammud(n) { ... }</code>, mida saad hiljem mitu korda kutsuda.',
+        tutorial: 'Näide:<br><code>function teeRada(n) { for (let i=0; i&lt;n; i++) { while (enemyAhead()) attack(); move(); } }</code>',
+        task: 'Loo funktsioon, mis kõnnib ja tapab teel vaenlased, ning läbi mõlemad sirged lõigud lipuni 🏁.',
+        hint: 'function clearLane(steps) { for (let i=0; i<steps; i++) { while (enemyAhead()) attack(); move(); } } clearLane(4); turnRight(); clearLane(3);',
+        starter: '// Kirjuta funktsioon ja kutsu seda välja\n',
         cols: 7, rows: 6,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 5, y: 4 },
@@ -314,10 +322,11 @@
       {
         id: 'lvl9',
         title: '9. Koobas ja labürint',
-        desc: 'Läbi käänuline koobas! Kasuta funktsioone ja kontrolli <code>canMove()</code> ning <code>enemyAhead()</code>.',
-        task: 'Tapa kõik vaenlased labürindis ja jõua lipuni 🏁.',
-        hint: 'Kutsu stepFight() tsüklite ja pööretega kuni lipuni.',
-        starter: 'function stepFight() {\n  while (enemyAhead()) attack();\n  if (canMove()) move();\n}\n\nfor (let i = 0; i < 3; i++) stepFight();\nturnRight();\nfor (let i = 0; i < 2; i++) stepFight();\nturnLeft();\nfor (let i = 0; i < 2; i++) stepFight();\n',
+        desc: 'Ühenda funktsioon, tsükkel ja pööramine! Tee abifunktsioon, mis tapab ees oleva vaenlase ja astub 1 sammu.',
+        tutorial: 'Näide: tee funktsioon <code>samm()</code>, mis teeb <code>while (enemyAhead()) attack(); if (canMove()) move();</code>.',
+        task: 'Tapa mõlemad vaenlased ja jõua lipuni 🏁.',
+        hint: 'Kasuta 3 sammu paremale -> pööra paremale -> 2 sammu alla -> pööra vasakule -> 2 sammu paremale.',
+        starter: '// Kombineeri sammud ja pöörded läbi koopa\n',
         cols: 8, rows: 6,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 6, y: 3 },
@@ -327,11 +336,12 @@
       },
       {
         id: 'lvl10',
-        title: '10. Lõpubossi areen',
-        desc: 'Viimane väljakutse! Hävita KÕIK 3 vaenlast (ka 4-HP Lõpuboss 👹) ja jõua lipuni 🏁.',
-        task: 'Ühenda funktsioonid, tsüklid ja tingimused ning võida!',
-        hint: 'go(5); turnRight(); go(3);',
-        starter: 'function go(steps) {\n  for (let i = 0; i < steps; i++) {\n    while (enemyAhead()) attack();\n    if (canMove()) move();\n  }\n}\n\n// Kirjuta oma lahinguplaan!\ngo(5);\nturnRight();\ngo(3);\n',
+        title: '10. Suur areen',
+        desc: 'Siin on 3 vaenlast (ka 4-HP Boss 👹). Kasuta oma funktsiooni, et liikuda ja võidelda!',
+        tutorial: 'Näide: <code>go(5); turnRight(); go(3);</code> (kui oled enne teinud <code>function go(n)</code>).',
+        task: 'Hävita kõik 3 vaenlast ja jõua lipuni 🏁.',
+        hint: 'function go(n) { for (let i=0;i<n;i++) { while (enemyAhead()) attack(); if (canMove()) move(); } } go(5); turnRight(); go(3);',
+        starter: '// Ehita funktsioon go(n) ja juhi robot võiduni\n',
         cols: 8, rows: 6,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 6, y: 4 },
@@ -346,10 +356,11 @@
       {
         id: 'lvl11',
         title: '11. Massiivid (Arrays)',
-        desc: 'Massiiv <code>const kava = ["move", "attack", "move"]</code> hoiab käskude listi. Käi see läbi käsuga <code>for (const c of kava)</code>!',
-        task: 'Käivita massiivi <code>kava</code> käsud, tapa vaenlane ja jõua lipuni 🏁.',
-        hint: 'for (const c of kava) { if (c === "move") move(); if (c === "attack") attack(); if (c === "right") turnRight(); }',
-        starter: 'const kava = ["move", "move", "attack", "move", "move", "right", "move", "move"];\nfor (const c of kava) {\n  if (c === "move") move();\n  if (c === "attack") attack();\n  if (c === "right") turnRight();\n}\n',
+        desc: 'Massiiv <code>["move", "attack"]</code> on nimekiri käskudest. Tsükkel <code>for (const c of kava)</code> loeb need ükshaaval läbi.',
+        tutorial: 'Näide:<br><code>const kava = ["move", "attack"];</code><br><code>for (const c of kava) { if (c === "move") move(); }</code>',
+        task: 'Pane käskude nimekiri (massiiv) roboti jaoks tööle ja jõua lipuni 🏁.',
+        hint: 'const kava = ["move", "move", "attack", "move", "move", "right", "move", "move"]; ja for (const c of kava) { ... }',
+        starter: '// Loo massiiv kava = [...] ja käi see for-tsükliga läbi\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 5, y: 3 },
@@ -360,10 +371,11 @@
       {
         id: 'lvl12',
         title: '12. Objektid (Objects)',
-        desc: 'Objektid hoiavad nimelisi väärtusi: <code>const kangelane = { sammud: 2, joude: 3 };</code>.',
-        task: 'Kasuta objekti <code>kangelane</code> omadusi, et tappa 3-HP vaenlane ja jõuda lipuni 🏁.',
-        hint: 'move(kangelane.ette); attack(kangelane.joude); move(kangelane.loppu);',
-        starter: 'const kangelane = {\n  ette: 2,\n  joude: 3,\n  loppu: 3\n};\n\nmove(kangelane.ette);\nattack(kangelane.joude);\nmove(kangelane.loppu);\n',
+        desc: 'Objekt hoiab nimelisi andmeid ühes kohas, nt <code>const kangelane = { sammud: 2, rünnak: 3 };</code>.',
+        tutorial: 'Näide: <code>const mees = { ette: 2, joude: 3 };</code> -> siis saad teha <code>move(mees.ette);</code>',
+        task: 'Loo objekt kangelase andmetega, tapa 3-HP boss ja liigu lipuni 🏁.',
+        hint: 'const kangelane = { ette: 2, joude: 3, loppu: 3 }; move(kangelane.ette); attack(kangelane.joude); move(kangelane.loppu);',
+        starter: '// Loo objekt kangelase numbritega ja kasuta neid\n',
         cols: 8, rows: 5,
         player: { x: 1, y: 2, dir: 0 },
         goal: { x: 6, y: 2 },
@@ -374,10 +386,11 @@
       {
         id: 'lvl13',
         title: '13. Otsustaja (switch)',
-        desc: '<code>switch (lookAhead())</code> on puhas viis valida tegevus selle järgi, mis täpselt su ees on.',
-        task: 'Kasuta <code>switch</code> plokki, et läbida koridor, võtta teemandid ja tappa vaenlane!',
-        hint: 'switch (lookAhead()) { case "enemy": attack(); break; case "wall": turnRight(); break; default: move(); }',
-        starter: 'while (!atGoal()) {\n  switch (lookAhead()) {\n    case "enemy":\n      attack();\n      break;\n    case "wall":\n      turnRight();\n      break;\n    default:\n      move();\n  }\n}\n',
+        desc: '<code>switch (lookAhead())</code> kontrollib, mis on su ees (<code>"enemy"</code>, <code>"wall"</code>, <code>"empty"</code>) ja valib õige tegevuse.',
+        tutorial: 'Näide:<br><code>switch (lookAhead()) { case "enemy": attack(); break; case "wall": turnRight(); break; default: move(); }</code>',
+        task: 'Kasuta <code>while (!atGoal())</code> sees <code>switch</code>-plokki ja jõua lipuni 🏁.',
+        hint: 'while (!atGoal()) { switch (lookAhead()) { case "enemy": attack(); break; case "wall": turnRight(); break; default: move(); } }',
+        starter: '// Kasuta switch (lookAhead()) otsustajat\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 5, y: 3 },
@@ -388,10 +401,11 @@
       {
         id: 'lvl14',
         title: '14. Tekstid ja raport',
-        desc: 'Tagurpidi ülakomad <code>`Teemante: ${gems}`</code> lasevad mugavalt teksti ja muutujaid ühendada.',
-        task: 'Kogu kõik teemandid 💎, tapa valvur ja prindi raport <code>console.log()</code> abil!',
-        hint: 'Kasuta while (!atGoal()) ja console.log(`Valmis! Teemante: ${gems}`);',
-        starter: 'let gems = 0;\nwhile (!atGoal()) {\n  if (lookAhead() === "gem") gems++;\n  while (enemyAhead()) attack();\n  if (canMove()) move();\n  else turnLeft();\n}\nconsole.log(`Valmis! Teemante: ${gems}`);\n',
+        desc: 'Tagurpidi ülakomad <code>`Teemante: ${gems}`</code> lasevad teksti sisse muutujaid panna ja <code>console.log()</code> prindib selle alla konsooli.',
+        tutorial: 'Näide: <code>console.log(`Kogusin ${gems} teemanti!`);</code>',
+        task: 'Kogu teemandid 💎, tapa valvur (<code>while (enemyAhead()) attack();</code>), pööra vasakule ja prindi raport!',
+        hint: 'let gems = 0; while (!atGoal()) { if (lookAhead() === "gem") gems++; while (enemyAhead()) attack(); if (canMove()) move(); else turnLeft(); } console.log(`Teemante: ${gems}`);',
+        starter: '// Kogu teemandid, tapa valvur ja prindi raport konsooli\n',
         cols: 7, rows: 5,
         player: { x: 1, y: 3, dir: 0 },
         goal: { x: 5, y: 1 },
@@ -402,10 +416,11 @@
       {
         id: 'lvl15',
         title: '15. Meistri Areen (Lõpp)',
-        desc: 'Kõik teemad koos! 5-HP Mega-Boss 👹, mitu valvurit ja teemandid.',
-        task: 'Hävita kõik vaenlased ja jõua lipuni 🏁!',
-        hint: 'Kasuta go(n) funktsiooni ja pööra vajalikes kohtades!',
-        starter: 'function go(n) {\n  for (let i = 0; i < n; i++) {\n    while (enemyAhead()) attack();\n    if (canMove()) move();\n  }\n}\n\ngo(5);\nturnRight();\ngo(3);\nturnRight();\ngo(2);\n',
+        desc: 'Viimane tase! Kasuta kõike õpitut: funktsiooni, tsüklit ja rünnakut 5-HP Mega-Bossi 👹 vastu.',
+        tutorial: 'Näide: tee funktsioon <code>go(n)</code> nagu 10. tasemel ja juhi robot paremale -> alla -> vasakule lipuni.',
+        task: 'Hävita kõik 3 vaenlast ja jõua lipuni 🏁!',
+        hint: 'function go(n) { for (let i=0;i<n;i++) { while (enemyAhead()) attack(); if (canMove()) move(); } } go(5); turnRight(); go(3); turnRight(); go(2);',
+        starter: '// Sinu lõpukood siia!\n',
         cols: 8, rows: 6,
         player: { x: 1, y: 1, dir: 0 },
         goal: { x: 4, y: 4 },
@@ -574,6 +589,7 @@
       lessonBoxEl.innerHTML = `
         <h2>${l.title}</h2>
         <p>${l.desc}</p>
+        ${l.tutorial ? `<div style="margin-bottom:8px;padding:8px 11px;border-radius:8px;background:rgba(34,197,94,0.09);border:1px solid rgba(34,197,94,0.3);font-size:12.5px;color:#dcfce7;"><strong>📖 Õpetus:</strong> ${l.tutorial}</div>` : ''}
         <div class="task-card"><strong>Ülesanne:</strong> ${l.task}</div>
         <div class="api-bar">
           <button class="api-chip" type="button" onclick="insertSnippet('move();\\n')">move()</button>
@@ -586,7 +602,7 @@
         </div>
         <div id="hintBox" class="hint-box">💡 ${l.hint}</div>
       `;
-      editorEl.value = localStorage.getItem('playard_jsq_code_' + l.id) || l.starter;
+      editorEl.value = localStorage.getItem('playard_jsq_v2_' + l.id) || l.starter;
       nextLevelBtn.style.display = 'none';
       aiBox.style.display = 'none';
       consoleEl.innerHTML = '';
@@ -610,7 +626,7 @@
       nextLevelBtn.style.display = 'none';
       const lvl = LEVELS[activeIdx];
       const code = editorEl.value;
-      localStorage.setItem('playard_jsq_code_' + lvl.id, code);
+      localStorage.setItem('playard_jsq_v2_' + lvl.id, code);
 
       const st = cloneLevel(lvl);
       const frames = [{ state: cloneLevel(lvl), log: null }];
@@ -747,7 +763,7 @@
     };
     document.getElementById('resetBtn').onclick = () => {
       const l = LEVELS[activeIdx];
-      localStorage.removeItem('playard_jsq_code_' + l.id);
+      localStorage.removeItem('playard_jsq_v2_' + l.id);
       editorEl.value = l.starter;
       selectLevel(activeIdx);
     };
