@@ -387,7 +387,21 @@
         const data = await res.json();
         aiBox.textContent = (data.message && data.message.content) || 'No reply.';
       } catch (e) {
-        aiBox.textContent = 'AI tutor unavailable (connect to Server 3 / localhost:8888 to use AI tutor).';
+        const l = LESSONS[activeIdx];
+        const code = editorEl.value;
+        const errLine = lastLogs.find(x => x.startsWith('ERROR:')) || '';
+        let tips = [];
+        if (errLine.includes('is not defined')) tips.push('• A variable or function name is misspelled or not declared yet (use `let` or `const`).');
+        else if (errLine.includes('Assignment to constant')) tips.push('• You tried to change a `const` variable. Change `const` to `let` for variables that update.');
+        else if (errLine.includes('Unexpected')) tips.push('• Check for a missing bracket `}`, parenthesis `)`, or quote `"` / `\'`.');
+        else if (errLine) tips.push('• ' + errLine + ' — check the line near that symbol.');
+
+        if (l.id === 'funcs' && !/return\b/.test(code)) tips.push('• Your `multiply` function needs `return a * b;` so it sends back the result.');
+        if (l.id === 'arrays' && !/\.filter\s*\(/.test(code)) tips.push('• Use `nums.filter(n => n > 10)` to keep only numbers bigger than 10.');
+        if (l.id === 'if' && !/if\s*\(/.test(code)) tips.push('• Add an `if (temp >= 25) { ... } else { ... }` block.');
+        if (l.id === 'vars' && !lastLogs.some(x => x.includes('15'))) tips.push('• Update `score` with `score += 5;` before `console.log(name, score);`.');
+        if (tips.length === 0) tips.push('• ' + l.hint);
+        aiBox.innerHTML = '<strong>🤖 Offline JS Tutor:</strong><br>' + tips.join('<br>');
       }
     };
 
