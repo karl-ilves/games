@@ -9,7 +9,7 @@ export type PropType =
   | 'chest'
   | 'campfire';
 
-export type HotbarItemId = 'dig' | PropType;
+export type HotbarItemId = 'dig' | 'axe' | 'sapling' | PropType;
 
 export interface PlacedProp {
   id: string;
@@ -18,6 +18,21 @@ export interface PlacedProp {
   y: number;
   z: number;
   rotY: number;
+}
+
+export interface WorldTree {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  kind: 'oak' | 'pine' | 'birch';
+  growth: number; // 0.25 (sapling) .. 1.0 (full grown)
+  planted: boolean;
+}
+
+export interface PropCost {
+  wood?: number;
+  stone?: number;
 }
 
 export interface PropDef {
@@ -29,6 +44,7 @@ export interface PropDef {
   height: number;
   climbable?: boolean;
   isLight?: boolean;
+  cost: PropCost;
 }
 
 export interface HotbarSlot {
@@ -44,9 +60,18 @@ export interface PlayerProfile {
   isOwner: boolean;
 }
 
+export interface Inventory {
+  wood: number;
+  stone: number;
+  iron: number;
+  gold: number;
+  crystals: number;
+  saplings: number;
+}
+
 export interface TreehouseStats {
   coins: number;
   digCount: number;
-  oresFound: number;
+  treesPlanted: number;
   propsPlaced: number;
 }

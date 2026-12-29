@@ -8,6 +8,7 @@ export interface HudCallbacks {
   onSave: () => void;
   onReset: () => void;
   onToggleCam: () => void;
+  onToggleDayNight: () => void;
   onRotate: () => void;
 }
 
@@ -18,6 +19,7 @@ export class TreehouseHud {
   private readonly targetEl = document.getElementById('hud-target')!;
   private readonly profileEl = document.getElementById('hud-profile')!;
   private readonly camBtn = document.getElementById('btn-cam')!;
+  private readonly dayBtn = document.getElementById('btn-daynight')!;
   private readonly hotbarEl = document.getElementById('hotbar')!;
   private readonly toastEl = document.getElementById('hud-toast')!;
   private toastTimer = 0;
@@ -44,7 +46,7 @@ export class TreehouseHud {
   private renderHotbar(): void {
     this.hotbarEl.innerHTML = HOTBAR_SLOTS.map((slot, i) => `
       <button type="button" class="slot-btn ${i === this.state.selectedSlot ? 'active' : ''}" data-slot="${i}">
-        <span class="slot-key">${i === 9 ? 0 : i + 1}</span>
+        <span class="slot-key">${i < 9 ? i + 1 : i === 9 ? 0 : ''}</span>
         <span class="slot-icon">${slot.icon}</span>
         <span class="slot-label">${slot.label}</span>
       </button>
@@ -70,7 +72,7 @@ export class TreehouseHud {
       this.showToast('World saved!');
     });
     document.getElementById('btn-reset')?.addEventListener('click', () => {
-      if (confirm('Reset your treehouse and underground mine back to starter world?')) {
+      if (confirm('Reset your world, river valley, and treehouse back to starter world?')) {
         this.callbacks.onReset();
         this.showToast('Starter world restored!');
       }
@@ -81,6 +83,9 @@ export class TreehouseHud {
     this.camBtn.addEventListener('click', () => {
       this.callbacks.onToggleCam();
       this.camBtn.textContent = this.player.thirdPerson ? '📷 3rd Person' : '📷 1st Person';
+    });
+    this.dayBtn?.addEventListener('click', () => {
+      this.callbacks.onToggleDayNight();
     });
   }
 
@@ -126,7 +131,7 @@ export class TreehouseHud {
       joyBase.addEventListener('touchcancel', resetJoy, { passive: true });
     }
 
-    document.getElementById('btn-m-dig')?.addEventListener('click', () => this.player.performDig());
+    document.getElementById('btn-m-dig')?.addEventListener('click', () => this.player.performPrimaryAction());
     document.getElementById('btn-m-place')?.addEventListener('click', () => this.player.performPlace());
 
     const jumpBtn = document.getElementById('btn-m-jump');
@@ -153,24 +158,17 @@ export class TreehouseHud {
   }
 
   public updateStats(): void {
+    const inv = this.state.inventory;
     this.coinsEl.textContent = `🪙 ${this.state.stats.coins}`;
-    this.countsEl.textContent = `⛏️ ${this.state.stats.digCount} · 🧱 ${this.state.props.length}`;
+    this.countsEl.textContent = `🪵 ${inv.wood} · 🪨 ${inv.stone} · 🌱 ${inv.saplings} · 💎 ${inv.crystals}`;
   }
 
   public updateFrame(): void {
-    const y = this.player.pos.y;
-    if (y >= 4.5) {
-      this.zoneEl.textContent = `🌳 Treehouse (+${y.toFixed(1)}m)`;
-    } else if (y >= -0.4) {
-      this.zoneEl.textContent = `🌿 Surface (${y.toFixed(1)}m)`;
-    } else {
-      this.zoneEl.textContent = `⛏️ Underground (${y.toFixed(1)}m)`;
-    }
-
-    const lockHint = !('ontouchstart' in window) && !document.pointerLockElement ? ' · Click 3D view to look' : '';
+    this.zoneEl.textContent = this.player.getBiomeLabel();
+    const lockHint = !('ontouchstart' in window) && !document.pointerLockElement ? ' · Click screen to look' : '';
     const ladderHint = this.player.onLadder ? ' · 🪜 On Ladder' : '';
     this.targetEl.textContent = this.player.aimLabel
       ? `${this.player.aimLabel}${ladderHint}${lockHint}`
-      : `WASD Move · F/Click Dig · E/Right-Click Build · R Rotate${lockHint}`;
+      : `WASD Move · Click/F Action · E Build · R Rotate${lockHint}`;
   }
 }

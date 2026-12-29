@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { playDigSound, playPlaceSound } from '../audio';
-import { HOTBAR_SLOTS, PROP_DEFS, WORLD_SIZE } from '../catalog';
+import { HOTBAR_SLOTS, PROP_DEFS, WATER_LEVEL, WORLD_SIZE } from '../catalog';
 import { AvatarRig } from '../models/avatarRig';
-import { TreehouseState } from '../state/treehouseState';
+import { riverCenterZ, TreehouseState } from '../state/treehouseState';
 import { PlacedProp, PropType } from '../types';
 import { TerrainWorld } from '../world/terrainEngine';
 
@@ -30,6 +30,7 @@ export class PlayerController {
 
   public aimPoint: THREE.Vector3 | null = null;
   public aimProp: PlacedProp | null = null;
+  public aimTreeId: string | null = null;
   public aimLabel = '';
 
   constructor(
@@ -42,7 +43,7 @@ export class PlayerController {
     private readonly onSelectSlot: (idx: number) => void,
     private readonly onToast: (msg: string) => void
   ) {
-    this.raycaster.far = 11;
+    this.raycaster.far = 12;
     this.bindEvents();
   }
 
@@ -56,7 +57,7 @@ export class PlayerController {
       } else if (e.code === 'KeyE') {
         this.performPlace();
       } else if (e.code === 'KeyF') {
-        this.performDig();
+        this.performPrimaryAction();
       } else if (e.code === 'KeyR') {
         this.rotatePlacement();
       } else if (e.code === 'KeyV') {
@@ -82,9 +83,7 @@ export class PlayerController {
     this.dom.addEventListener('mousedown', (e) => {
       if (document.pointerLockElement !== this.dom) return;
       if (e.button === 0) {
-        const slot = HOTBAR_SLOTS[this.state.selectedSlot];
-        if (slot?.id === 'dig') this.performDig();
-        else this.performPlace();
+        this.performPrimaryAction();
       } else if (e.button === 2) {
         this.performPlace();
       }
@@ -133,10 +132,52 @@ export class PlayerController {
     return this.thirdPerson;
   }
 
+  public performPrimaryAction(): void {
+    const slot = HOTBAR_SLOTS[this.state.selectedSlot];
+    if (slot?.id === 'dig') {
+      this.performDig();
+    } else if (slot?.id === 'axe') {
+      this.performChop();
+    } else if (slot?.id === 'sapling') {
+      this.performPlant();
+    } else {
+      this.performPlace();
+    }
+  }
+
+  public performChop(): void {
+    this.updateAim();
+    if (!this.aimTreeId) {
+      this.onToast('Aim at a forest tree to chop wood!');
+      return;
+    }
+    if (this.state.chopTree(this.aimTreeId)) {
+      this.world.unmountTree(this.aimTreeId);
+      playDigSound(false);
+      this.onToast('🪵 +4 Wood Logs · 🌱 +2 Saplings');
+      this.state.save();
+      this.onStatsChange();
+    }
+  }
+
+  public performPlant(): void {
+    this.updateAim();
+    if (!this.aimPoint) return;
+    const tree = this.state.plantTree(this.aimPoint.x, this.aimPoint.y, this.aimPoint.z);
+    if (!tree) {
+      this.onToast(this.aimPoint.y < WATER_LEVEL + 0.25 ? 'Cannot plant underwater!' : 'Out of saplings — chop a forest tree!');
+      return;
+    }
+    this.world.mountTree(tree);
+    playPlaceSound();
+    this.onToast('🌱 Tree planted! Watch it grow!');
+    this.state.save();
+    this.onStatsChange();
+  }
+
   public performDig(): void {
     this.updateAim();
     if (this.aimProp && !this.aimProp.id.startsWith('starter_lad_')) {
-      // Remove placed prop if aiming directly at one
       this.state.removeProp(this.aimProp.id);
       this.world.unmountProp(this.aimProp.id);
       playDigSound(false);
@@ -145,7 +186,7 @@ export class PlayerController {
       return;
     }
     if (!this.aimPoint) return;
-    const res = this.state.carveSmooth(this.aimPoint.x, this.aimPoint.z, 2.05, 0.72);
+    const res = this.state.carveSmooth(this.aimPoint.x, this.aimPoint.z, 2.3, 0.72);
     if (res.modified) {
       playDigSound(res.oreType !== 'none');
       this.world.syncTerrainMesh();
@@ -162,8 +203,17 @@ export class PlayerController {
     this.updateAim();
     if (!this.aimPoint) return;
     const slot = HOTBAR_SLOTS[this.state.selectedSlot];
+    if (slot?.id === 'sapling') {
+      this.performPlant();
+      return;
+    }
     const propType: PropType = slot?.propType || 'deck';
     const prop = this.state.addProp(propType, this.aimPoint.x, this.aimPoint.y, this.aimPoint.z, this.placeRotY);
+    if (!prop) {
+      const c = PROP_DEFS[propType].cost;
+      this.onToast(`Need ${c.wood ? c.wood + ' Wood' : ''}${c.stone ? ' ' + c.stone + ' Stone' : ''}!`);
+      return;
+    }
     this.world.mountProp(prop);
     playPlaceSound();
     this.state.save();
@@ -201,6 +251,15 @@ export class PlayerController {
     return false;
   }
 
+  public getBiomeLabel(): string {
+    const y = this.pos.y;
+    if (y >= 4.5 && Math.hypot(this.pos.x, this.pos.z) < 9) return `🌳 Treehouse (+${y.toFixed(1)}m)`;
+    if (y < -0.6) return `⛏️ Underground (${y.toFixed(1)}m)`;
+    if (this.pos.z < -29) return `🏔️ Mountain Ridge (+${y.toFixed(1)}m)`;
+    if (Math.abs(this.pos.z - riverCenterZ(this.pos.x)) < 6.5) return `🌊 Riverbank (${y.toFixed(1)}m)`;
+    return `🌿 Meadow Valley (${y.toFixed(1)}m)`;
+  }
+
   public update(dt: number): void {
     const clampedDt = Math.min(dt, 0.05);
     this.onLadder = this.checkOnLadder();
@@ -221,17 +280,17 @@ export class PlayerController {
       strafe /= len;
     }
 
-    const speed = 5.8;
+    const inWater = this.pos.y < WATER_LEVEL + 0.1;
+    const speed = inWater ? 3.8 : 6.4;
     const sinY = Math.sin(this.yaw);
     const cosY = Math.cos(this.yaw);
     const moveX = (-sinY * fwd + cosY * strafe) * speed;
     const moveZ = (-cosY * fwd - sinY * strafe) * speed;
 
-    const limit = WORLD_SIZE * 0.5 - 1.2;
+    const limit = WORLD_SIZE * 0.5 - 2.0;
     let nextX = THREE.MathUtils.clamp(this.pos.x + moveX * clampedDt, -limit, limit);
     let nextZ = THREE.MathUtils.clamp(this.pos.z + moveZ * clampedDt, -limit, limit);
 
-    // Smooth round giant oak trunk collision (radius ~1.35)
     const trunkDist = Math.hypot(nextX, nextZ);
     if (trunkDist < 1.38 && this.pos.y < 12.2) {
       const push = 1.38 / (trunkDist || 0.001);
@@ -246,19 +305,15 @@ export class PlayerController {
     const downPressed = this.keys.has('ShiftLeft') || this.keys.has('KeyC') || this.mobileDown;
 
     if (this.onLadder) {
-      if (jumpPressed || (fwd > 0.3 && this.pitch > 0.15)) {
-        this.vel.y = 4.4;
-      } else if (downPressed || (fwd > 0.3 && this.pitch < -0.3)) {
-        this.vel.y = -4.4;
-      } else {
-        this.vel.y = 0;
-      }
+      if (jumpPressed || (fwd > 0.3 && this.pitch > 0.15)) this.vel.y = 4.6;
+      else if (downPressed || (fwd > 0.3 && this.pitch < -0.3)) this.vel.y = -4.6;
+      else this.vel.y = 0;
     } else {
-      if (jumpPressed && this.onGround) {
-        this.vel.y = 7.8;
+      if (jumpPressed && (this.onGround || inWater)) {
+        this.vel.y = inWater ? 4.8 : 7.8;
         this.onGround = false;
       }
-      this.vel.y = Math.max(this.vel.y - 20 * clampedDt, -20);
+      this.vel.y = Math.max(this.vel.y - (inWater ? 9 : 20) * clampedDt, -20);
     }
 
     this.pos.y += this.vel.y * clampedDt;
@@ -309,15 +364,21 @@ export class PlayerController {
 
   private updateAim(): void {
     this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
-    const targets: THREE.Object3D[] = [this.world.terrainMesh, this.world.treeGroup, ...this.world.propsGroup.children];
+    const targets: THREE.Object3D[] = [
+      this.world.terrainMesh,
+      this.world.oakGroup,
+      ...this.world.treesGroup.children,
+      ...this.world.propsGroup.children,
+    ];
     const hits = this.raycaster.intersectObjects(targets, true);
 
     const slot = HOTBAR_SLOTS[this.state.selectedSlot];
-    const isDigMode = slot?.id === 'dig';
+    const mode = slot?.id || 'dig';
 
     if (hits.length === 0) {
       this.aimPoint = null;
       this.aimProp = null;
+      this.aimTreeId = null;
       this.aimLabel = '';
       this.world.digCursor.visible = false;
       this.world.setGhostPreview(null);
@@ -327,19 +388,24 @@ export class PlayerController {
     const hit = hits[0];
     this.aimPoint = hit.point.clone();
 
-    // Check if aiming at a placed prop
     let obj: THREE.Object3D | null = hit.object;
     let foundProp: PlacedProp | null = null;
+    let foundTreeId: string | null = null;
     while (obj) {
       if (obj.userData.propId) {
         foundProp = this.state.props.find((p) => p.id === obj!.userData.propId) || null;
         break;
       }
+      if (obj.userData.treeId) {
+        foundTreeId = String(obj.userData.treeId);
+        break;
+      }
       obj = obj.parent;
     }
     this.aimProp = foundProp;
+    this.aimTreeId = foundTreeId;
 
-    if (isDigMode) {
+    if (mode === 'dig') {
       this.world.setGhostPreview(null);
       if (foundProp) {
         this.world.digCursor.visible = false;
@@ -350,8 +416,19 @@ export class PlayerController {
         this.aimLabel = `Dig Earth (${hit.point.y.toFixed(1)}m)`;
       } else {
         this.world.digCursor.visible = false;
-        this.aimLabel = 'Giant Oak Tree';
+        this.aimLabel = foundTreeId ? 'Forest Tree' : 'Giant Oak Tree';
       }
+    } else if (mode === 'axe') {
+      this.world.setGhostPreview(null);
+      this.world.digCursor.visible = false;
+      this.aimLabel = foundTreeId ? '🪓 Click to Chop Tree (+4 Wood)' : 'Aim at a forest tree to chop';
+    } else if (mode === 'sapling') {
+      this.world.setGhostPreview(null);
+      this.world.digCursor.visible = hit.object === this.world.terrainMesh;
+      if (this.world.digCursor.visible) {
+        this.world.digCursor.position.set(hit.point.x, hit.point.y + 0.06, hit.point.z);
+      }
+      this.aimLabel = `🌱 Plant Tree (${this.state.inventory.saplings} left)`;
     } else if (slot?.propType) {
       this.world.digCursor.visible = false;
       this.world.setGhostPreview(slot.propType, hit.point, this.placeRotY);

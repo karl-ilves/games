@@ -10,10 +10,10 @@ function bootstrap(): void {
   if (!container) return;
 
   const profile = readPlayardProfile();
-  const state = new TreehouseState();
+  const state = new TreehouseState(profile.isOwner);
   const world = new TerrainWorld(state);
 
-  const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 160);
+  const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 200);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -36,6 +36,7 @@ function bootstrap(): void {
     (msg) => hud?.showToast(msg)
   );
 
+  const dayBtn = document.getElementById('btn-daynight');
   hud = new TreehouseHud(profile, state, player, {
     onSelectSlot: (idx) => hud.setSelectedSlot(idx),
     onSave: () => state.save(),
@@ -43,11 +44,16 @@ function bootstrap(): void {
       state.reset();
       world.syncTerrainMesh();
       world.rebuildAllProps();
+      world.rebuildAllTrees();
       player.pos.set(-4.5, 0.2, 4.5);
       player.vel.set(0, 0, 0);
       hud.updateStats();
     },
     onToggleCam: () => player.toggleCameraMode(),
+    onToggleDayNight: () => {
+      const night = world.toggleDayNight();
+      if (dayBtn) dayBtn.textContent = night ? '🌙 Night' : '☀️ Day';
+    },
     onRotate: () => player.rotatePlacement(),
   });
 
