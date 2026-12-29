@@ -1,4 +1,4 @@
-import { BLOCK_DEFS, HOTBAR_SLOTS } from '../catalog';
+import { HOTBAR_SLOTS } from '../catalog';
 import { TreehouseState } from '../state/treehouseState';
 import { PlayerController } from '../systems/playerController';
 import { PlayerProfile } from '../types';
@@ -8,6 +8,7 @@ export interface HudCallbacks {
   onSave: () => void;
   onReset: () => void;
   onToggleCam: () => void;
+  onRotate: () => void;
 }
 
 export class TreehouseHud {
@@ -51,8 +52,7 @@ export class TreehouseHud {
 
     this.hotbarEl.querySelectorAll<HTMLButtonElement>('.slot-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.slot);
-        this.callbacks.onSelectSlot(idx);
+        this.callbacks.onSelectSlot(Number(btn.dataset.slot));
       });
     });
   }
@@ -74,6 +74,9 @@ export class TreehouseHud {
         this.callbacks.onReset();
         this.showToast('Starter world restored!');
       }
+    });
+    document.getElementById('btn-rotate')?.addEventListener('click', () => {
+      this.callbacks.onRotate();
     });
     this.camBtn.addEventListener('click', () => {
       this.callbacks.onToggleCam();
@@ -151,28 +154,23 @@ export class TreehouseHud {
 
   public updateStats(): void {
     this.coinsEl.textContent = `🪙 ${this.state.stats.coins}`;
-    this.countsEl.textContent = `⛏️ ${this.state.stats.blocksDug} · 🧱 ${this.state.stats.blocksPlaced}`;
+    this.countsEl.textContent = `⛏️ ${this.state.stats.digCount} · 🧱 ${this.state.props.length}`;
   }
 
   public updateFrame(): void {
-    const y = Math.round(this.player.pos.y);
-    if (y >= 5) {
-      this.zoneEl.textContent = `🌳 Treehouse (+${y}m)`;
-    } else if (y >= 0) {
-      this.zoneEl.textContent = `🌿 Surface (${y}m)`;
+    const y = this.player.pos.y;
+    if (y >= 4.5) {
+      this.zoneEl.textContent = `🌳 Treehouse (+${y.toFixed(1)}m)`;
+    } else if (y >= -0.4) {
+      this.zoneEl.textContent = `🌿 Surface (${y.toFixed(1)}m)`;
     } else {
-      this.zoneEl.textContent = `⛏️ Underground (${y}m)`;
+      this.zoneEl.textContent = `⛏️ Underground (${y.toFixed(1)}m)`;
     }
 
-    const tgt = this.player.currentTarget;
-    if (tgt) {
-      const def = BLOCK_DEFS[tgt.type];
-      const lockHint = !('ontouchstart' in window) && !document.pointerLockElement ? ' · Click screen to look' : '';
-      this.targetEl.textContent = `${def.name} (${tgt.block[1]}m)${this.player.onLadder ? ' · 🪜 On Ladder' : ''}${lockHint}`;
-    } else {
-      this.targetEl.textContent = !('ontouchstart' in window) && !document.pointerLockElement
-        ? 'Click 3D view to look around · WASD Move · E Place · F Dig'
-        : this.player.onLadder ? '🪜 On Ladder (Space = Up, Shift = Down)' : 'Aim at a block to dig or build';
-    }
+    const lockHint = !('ontouchstart' in window) && !document.pointerLockElement ? ' · Click 3D view to look' : '';
+    const ladderHint = this.player.onLadder ? ' · 🪜 On Ladder' : '';
+    this.targetEl.textContent = this.player.aimLabel
+      ? `${this.player.aimLabel}${ladderHint}${lockHint}`
+      : `WASD Move · F/Click Dig · E/Right-Click Build · R Rotate${lockHint}`;
   }
 }

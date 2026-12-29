@@ -1,34 +1,32 @@
-export type BlockType =
-  | 'bedrock'
-  | 'grass'
-  | 'dirt'
-  | 'stone'
-  | 'iron_ore'
-  | 'gold_ore'
-  | 'crystal'
-  | 'log'
-  | 'leaves'
-  | 'wood_plank'
+export type PropType =
+  | 'deck'
   | 'wall'
   | 'window'
   | 'roof'
   | 'ladder'
   | 'torch'
-  | 'stone_brick'
-  | 'chest';
+  | 'bunker_slab'
+  | 'chest'
+  | 'campfire';
 
-export type HotbarItemId = 'dig' | Exclude<BlockType, 'bedrock' | 'grass' | 'dirt' | 'stone' | 'iron_ore' | 'gold_ore' | 'crystal' | 'log'>;
+export type HotbarItemId = 'dig' | PropType;
 
-export interface BlockDef {
-  id: BlockType;
+export interface PlacedProp {
+  id: string;
+  type: PropType;
+  x: number;
+  y: number;
+  z: number;
+  rotY: number;
+}
+
+export interface PropDef {
+  id: PropType;
   name: string;
-  color: number;
-  emissive?: number;
-  emissiveIntensity?: number;
-  transparent?: boolean;
-  opacity?: number;
-  breakable: boolean;
-  rewardCoins: number;
+  walkableHeight?: number;
+  halfW: number;
+  halfD: number;
+  height: number;
   climbable?: boolean;
   isLight?: boolean;
 }
@@ -37,7 +35,7 @@ export interface HotbarSlot {
   id: HotbarItemId;
   label: string;
   icon: string;
-  blockType?: BlockType;
+  propType?: PropType;
 }
 
 export interface PlayerProfile {
@@ -48,8 +46,7 @@ export interface PlayerProfile {
 
 export interface TreehouseStats {
   coins: number;
-  blocksDug: number;
-  blocksPlaced: number;
-  maxDepth: number;
-  maxHeight: number;
+  digCount: number;
+  oresFound: number;
+  propsPlaced: number;
 }

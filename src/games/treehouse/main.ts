@@ -3,7 +3,7 @@ import { createPlayerAvatar } from './models/avatarRig';
 import { readPlayardProfile, TreehouseState } from './state/treehouseState';
 import { PlayerController } from './systems/playerController';
 import { TreehouseHud } from './ui/hud';
-import { VoxelWorld } from './world/voxelWorld';
+import { TerrainWorld } from './world/terrainEngine';
 
 function bootstrap(): void {
   const container = document.getElementById('game-canvas-wrap');
@@ -11,9 +11,9 @@ function bootstrap(): void {
 
   const profile = readPlayardProfile();
   const state = new TreehouseState();
-  const world = new VoxelWorld(state);
+  const world = new TerrainWorld(state);
 
-  const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 140);
+  const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 160);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -32,7 +32,8 @@ function bootstrap(): void {
     world,
     avatar,
     () => hud?.updateStats(),
-    (idx) => hud?.setSelectedSlot(idx)
+    (idx) => hud?.setSelectedSlot(idx),
+    (msg) => hud?.showToast(msg)
   );
 
   hud = new TreehouseHud(profile, state, player, {
@@ -40,12 +41,14 @@ function bootstrap(): void {
     onSave: () => state.save(),
     onReset: () => {
       state.reset();
-      world.rebuildAll();
-      player.pos.set(-1, 1.5, 4);
+      world.syncTerrainMesh();
+      world.rebuildAllProps();
+      player.pos.set(-4.5, 0.2, 4.5);
       player.vel.set(0, 0, 0);
       hud.updateStats();
     },
     onToggleCam: () => player.toggleCameraMode(),
+    onRotate: () => player.rotatePlacement(),
   });
 
   window.addEventListener('resize', () => {

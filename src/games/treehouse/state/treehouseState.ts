@@ -1,16 +1,7 @@
-import { BLOCK_DEFS, MAX_Y, MIN_Y, WORLD_RADIUS } from '../catalog';
-import { BlockType, PlayerProfile, TreehouseStats } from '../types';
+import { GRID_RES, MIN_DEPTH, WORLD_SIZE } from '../catalog';
+import { PlacedProp, PlayerProfile, PropType, TreehouseStats } from '../types';
 
-const SAVE_KEY = 'playard_treehouse_world_v1';
-
-export function blockKey(x: number, y: number, z: number): string {
-  return `${x},${y},${z}`;
-}
-
-export function parseBlockKey(k: string): [number, number, number] {
-  const [x, y, z] = k.split(',').map(Number);
-  return [x, y, z];
-}
+const SAVE_KEY = 'playard_treehouse_real_v2';
 
 export function readPlayardProfile(): PlayerProfile {
   try {
@@ -30,186 +21,180 @@ export function readPlayardProfile(): PlayerProfile {
   }
 }
 
-function pseudoHash(x: number, y: number, z: number): number {
-  const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
-  return n - Math.floor(n);
+export function createStarterHeights(): Float32Array {
+  const count = (GRID_RES + 1) * (GRID_RES + 1);
+  const heights = new Float32Array(count);
+  for (let iz = 0; iz <= GRID_RES; iz++) {
+    for (let ix = 0; ix <= GRID_RES; ix++) {
+      const wx = (ix / GRID_RES - 0.5) * WORLD_SIZE;
+      const wz = (iz / GRID_RES - 0.5) * WORLD_SIZE;
+      const distCenter = Math.hypot(wx, wz);
+      // Gentle natural hills outside the oak clearing, flat near center
+      const hill = distCenter > 7
+        ? (Math.sin(wx * 0.18) * Math.cos(wz * 0.18) * 0.75 + Math.sin(wx * 0.08 + wz * 0.1) * 0.5) * Math.min(1, (distCenter - 7) / 8)
+        : 0;
+      let h = hill;
+
+      // Starter dug-out underground entrance pit at (6.5, 6.5) with smooth ramp
+      const pitDist = Math.hypot(wx - 6.5, wz - 6.5);
+      if (pitDist < 3.4) {
+        const t = Math.cos((pitDist / 3.4) * Math.PI * 0.5);
+        h -= 3.2 * t * t;
+      }
+
+      heights[iz * (GRID_RES + 1) + ix] = h;
+    }
+  }
+  return heights;
 }
 
-export function generateInitialWorld(): Map<string, BlockType> {
-  const blocks = new Map<string, BlockType>();
-
-  for (let x = -WORLD_RADIUS; x <= WORLD_RADIUS; x++) {
-    for (let z = -WORLD_RADIUS; z <= WORLD_RADIUS; z++) {
-      blocks.set(blockKey(x, MIN_Y, z), 'bedrock');
-      for (let y = MIN_Y + 1; y <= 0; y++) {
-        if (y === 0) {
-          blocks.set(blockKey(x, y, z), 'grass');
-        } else if (y >= -2) {
-          blocks.set(blockKey(x, y, z), 'dirt');
-        } else {
-          const r = pseudoHash(x, y, z);
-          if (y <= -7 && r > 0.91) {
-            blocks.set(blockKey(x, y, z), 'crystal');
-          } else if (y <= -6 && r > 0.82) {
-            blocks.set(blockKey(x, y, z), 'gold_ore');
-          } else if (y <= -3 && r > 0.80) {
-            blocks.set(blockKey(x, y, z), 'iron_ore');
-          } else {
-            blocks.set(blockKey(x, y, z), 'stone');
-          }
-        }
-      }
-    }
-  }
-
-  // Giant oak tree trunk (2x2 at x=0..1, z=0..1)
-  for (let y = 1; y <= 12; y++) {
-    for (let dx = 0; dx <= 1; dx++) {
-      for (let dz = 0; dz <= 1; dz++) {
-        blocks.set(blockKey(dx, y, dz), 'log');
-      }
-    }
-  }
-
-  // Lush canopy leaves (above y=9, leaving space around y=7..8 for starter treehouse)
-  for (let y = 10; y <= 15; y++) {
-    const rad = y <= 12 ? 5 : y === 13 ? 4 : y === 14 ? 3 : 2;
-    for (let x = -rad + 1; x <= rad; x++) {
-      for (let z = -rad + 1; z <= rad; z++) {
-        const dist = Math.hypot(x - 0.5, z - 0.5);
-        if (dist <= rad + 0.25 && !blocks.has(blockKey(x, y, z))) {
-          blocks.set(blockKey(x, y, z), 'leaves');
-        }
-      }
-    }
-  }
-
-  // Starter treehouse deck at y=7 around the trunk
-  for (let x = -2; x <= 3; x++) {
-    for (let z = -2; z <= 3; z++) {
-      if (x >= 0 && x <= 1 && z >= 0 && z <= 1) continue;
-      blocks.set(blockKey(x, 7, z), 'wood_plank');
-    }
-  }
-  blocks.set(blockKey(-2, 8, -2), 'torch');
-  blocks.set(blockKey(3, 8, 3), 'torch');
-  blocks.set(blockKey(3, 8, -2), 'chest');
-
-  // Starter ladder up to the treehouse (x = -1, z = -3? Attach on z=-3 or x=-1, z=0?)
-  // Put trunk support + ladder at x=-1, z=0? Wait: x=-1, z=0 at y=7 has wood_plank, so leave a ladder shaft at x=-1, z=0!
-  for (let y = 1; y <= 7; y++) {
-    blocks.set(blockKey(-1, y, 0), 'ladder');
-  }
-  blocks.set(blockKey(-1, 8, 0), 'ladder');
-
-  // Starter underground mine shaft at (5, y, 5) down to y = -4 with a small starter room
-  for (let y = 0; y >= -4; y--) {
-    blocks.delete(blockKey(5, y, 5));
-    blocks.set(blockKey(5, y, 5), 'ladder');
-  }
-  for (let x = 4; x <= 7; x++) {
-    for (let z = 4; z <= 7; z++) {
-      for (let y = -4; y <= -3; y++) {
-        if (x === 5 && z === 5) continue;
-        blocks.delete(blockKey(x, y, z));
-      }
-    }
-  }
-  blocks.set(blockKey(4, -3, 4), 'torch');
-  blocks.set(blockKey(7, -4, 7), 'chest');
-
-  return blocks;
+export function createStarterProps(): PlacedProp[] {
+  return [
+    // Starter treehouse deck wrapping the giant oak at y = 6.2
+    { id: 'starter_deck_1', type: 'deck', x: -2.2, y: 6.2, z: 0, rotY: 0 },
+    { id: 'starter_deck_2', type: 'deck', x: -2.2, y: 6.2, z: 3.1, rotY: 0 },
+    { id: 'starter_deck_3', type: 'deck', x: 0.9, y: 6.2, z: 3.1, rotY: 0 },
+    // Ladders going up to the treehouse (2 stacked smoothly)
+    { id: 'starter_lad_1', type: 'ladder', x: -3.7, y: 0.0, z: 0, rotY: Math.PI / 2 },
+    { id: 'starter_lad_2', type: 'ladder', x: -3.7, y: 3.2, z: 0, rotY: Math.PI / 2 },
+    // Treehouse cozy torch + chest
+    { id: 'starter_torch_1', type: 'torch', x: -3.4, y: 6.45, z: 3.8, rotY: 0 },
+    { id: 'starter_chest_1', type: 'chest', x: 1.4, y: 6.45, z: 3.5, rotY: 0 },
+    // Starter underground pit torch
+    { id: 'starter_torch_2', type: 'torch', x: 6.5, y: -2.9, z: 5.2, rotY: 0 },
+  ];
 }
 
 export class TreehouseState {
-  public blocks: Map<string, BlockType>;
+  public heights: Float32Array;
+  public props: PlacedProp[];
   public stats: TreehouseStats;
   public selectedSlot = 0;
 
   constructor() {
-    const loaded = this.loadFromStorage();
+    const loaded = this.load();
     if (loaded) {
-      this.blocks = loaded.blocks;
+      this.heights = loaded.heights;
+      this.props = loaded.props;
       this.stats = loaded.stats;
     } else {
-      this.blocks = generateInitialWorld();
-      this.stats = { coins: 25, blocksDug: 0, blocksPlaced: 0, maxDepth: 0, maxHeight: 0 };
+      this.heights = createStarterHeights();
+      this.props = createStarterProps();
+      this.stats = { coins: 30, digCount: 0, oresFound: 0, propsPlaced: 0 };
     }
   }
 
-  public getBlock(x: number, y: number, z: number): BlockType | undefined {
-    return this.blocks.get(blockKey(x, y, z));
+  public getTerrainHeight(wx: number, wz: number): number {
+    const fx = ((wx / WORLD_SIZE) + 0.5) * GRID_RES;
+    const fz = ((wz / WORLD_SIZE) + 0.5) * GRID_RES;
+    const ix = Math.max(0, Math.min(GRID_RES - 1, Math.floor(fx)));
+    const iz = Math.max(0, Math.min(GRID_RES - 1, Math.floor(fz)));
+    const tx = Math.max(0, Math.min(1, fx - ix));
+    const tz = Math.max(0, Math.min(1, fz - iz));
+
+    const stride = GRID_RES + 1;
+    const h00 = this.heights[iz * stride + ix];
+    const h10 = this.heights[iz * stride + ix + 1];
+    const h01 = this.heights[(iz + 1) * stride + ix];
+    const h11 = this.heights[(iz + 1) * stride + ix + 1];
+
+    const hx0 = h00 * (1 - tx) + h10 * tx;
+    const hx1 = h01 * (1 - tx) + h11 * tx;
+    return hx0 * (1 - tz) + hx1 * tz;
   }
 
-  public isInsideBounds(x: number, y: number, z: number): boolean {
-    return (
-      x >= -WORLD_RADIUS &&
-      x <= WORLD_RADIUS &&
-      z >= -WORLD_RADIUS &&
-      z <= WORLD_RADIUS &&
-      y >= MIN_Y &&
-      y <= MAX_Y
-    );
-  }
+  public carveSmooth(wx: number, wz: number, radius = 2.0, depth = 0.65): { modified: boolean; coinsEarned: number; oreType: 'none' | 'iron' | 'gold' | 'crystal'; newDepth: number } {
+    // Don't dig directly through the giant oak roots (r < 1.7)
+    if (Math.hypot(wx, wz) < 1.75) {
+      return { modified: false, coinsEarned: 0, oreType: 'none', newDepth: 0 };
+    }
 
-  public isSolid(x: number, y: number, z: number): boolean {
-    const b = this.getBlock(x, y, z);
-    if (!b) return false;
-    return !BLOCK_DEFS[b].climbable && b !== 'torch';
-  }
+    const stride = GRID_RES + 1;
+    let lowest = 0;
+    let changed = false;
 
-  public isClimbable(x: number, y: number, z: number): boolean {
-    const b = this.getBlock(x, y, z);
-    return !!b && !!BLOCK_DEFS[b].climbable;
-  }
-
-  public isBlockExposed(x: number, y: number, z: number): boolean {
-    if (y >= 0) return true;
-    const dirs: [number, number, number][] = [
-      [1, 0, 0], [-1, 0, 0],
-      [0, 1, 0], [0, -1, 0],
-      [0, 0, 1], [0, 0, -1],
-    ];
-    for (const [dx, dy, dz] of dirs) {
-      const nb = this.getBlock(x + dx, y + dy, z + dz);
-      if (!nb || BLOCK_DEFS[nb].transparent || BLOCK_DEFS[nb].climbable || nb === 'torch') {
-        return true;
+    for (let iz = 1; iz < GRID_RES; iz++) {
+      for (let ix = 1; ix < GRID_RES; ix++) {
+        const vx = (ix / GRID_RES - 0.5) * WORLD_SIZE;
+        const vz = (iz / GRID_RES - 0.5) * WORLD_SIZE;
+        const d = Math.hypot(vx - wx, vz - wz);
+        if (d < radius) {
+          const falloff = Math.cos((d / radius) * Math.PI * 0.5);
+          const idx = iz * stride + ix;
+          const prev = this.heights[idx];
+          const next = Math.max(MIN_DEPTH, prev - depth * falloff * falloff);
+          if (next < prev - 0.001) {
+            this.heights[idx] = next;
+            changed = true;
+            if (next < lowest) lowest = next;
+          }
+        }
       }
     }
-    return false;
+
+    if (!changed) return { modified: false, coinsEarned: 0, oreType: 'none', newDepth: lowest };
+
+    this.stats.digCount += 1;
+    let coinsEarned = 1;
+    let oreType: 'none' | 'iron' | 'gold' | 'crystal' = 'none';
+    const roll = Math.random();
+    if (lowest < -5.5 && roll > 0.72) {
+      oreType = 'crystal';
+      coinsEarned = 25;
+      this.stats.oresFound += 1;
+    } else if (lowest < -3.5 && roll > 0.68) {
+      oreType = 'gold';
+      coinsEarned = 12;
+      this.stats.oresFound += 1;
+    } else if (lowest < -1.2 && roll > 0.65) {
+      oreType = 'iron';
+      coinsEarned = 5;
+      this.stats.oresFound += 1;
+    }
+    this.stats.coins += coinsEarned;
+    return { modified: true, coinsEarned, oreType, newDepth: lowest };
   }
 
-  public digBlock(x: number, y: number, z: number): BlockType | null {
-    const b = this.getBlock(x, y, z);
-    if (!b || !BLOCK_DEFS[b].breakable) return null;
-    this.blocks.delete(blockKey(x, y, z));
-    this.stats.blocksDug += 1;
-    this.stats.coins += BLOCK_DEFS[b].rewardCoins;
-    if (y < this.stats.maxDepth) this.stats.maxDepth = y;
-    return b;
+  public addProp(type: PropType, x: number, y: number, z: number, rotY: number): PlacedProp {
+    const prop: PlacedProp = {
+      id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type,
+      x,
+      y,
+      z,
+      rotY,
+    };
+    this.props.push(prop);
+    this.stats.propsPlaced += 1;
+    return prop;
   }
 
-  public placeBlock(x: number, y: number, z: number, type: BlockType): boolean {
-    if (!this.isInsideBounds(x, y, z) || y === MIN_Y) return false;
-    if (this.blocks.has(blockKey(x, y, z))) return false;
-    this.blocks.set(blockKey(x, y, z), type);
-    this.stats.blocksPlaced += 1;
-    if (y > this.stats.maxHeight) this.stats.maxHeight = y;
+  public removeProp(id: string): boolean {
+    const idx = this.props.findIndex((p) => p.id === id);
+    if (idx === -1) return false;
+    this.props.splice(idx, 1);
     return true;
   }
 
   public save(): void {
     try {
-      const entries = Array.from(this.blocks.entries());
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ stats: this.stats, blocks: entries }));
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({
+          heights: Array.from(this.heights),
+          props: this.props,
+          stats: this.stats,
+        })
+      );
     } catch {
-      // Ignore quota errors
+      // Ignore storage limits
     }
   }
 
   public reset(): void {
-    this.blocks = generateInitialWorld();
-    this.stats = { coins: 25, blocksDug: 0, blocksPlaced: 0, maxDepth: 0, maxHeight: 0 };
+    this.heights = createStarterHeights();
+    this.props = createStarterProps();
+    this.stats = { coins: 30, digCount: 0, oresFound: 0, propsPlaced: 0 };
     try {
       localStorage.removeItem(SAVE_KEY);
     } catch {
@@ -217,15 +202,18 @@ export class TreehouseState {
     }
   }
 
-  private loadFromStorage(): { blocks: Map<string, BlockType>; stats: TreehouseStats } | null {
+  private load(): { heights: Float32Array; props: PlacedProp[]; stats: TreehouseStats } | null {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      const parsed = JSON.parse(raw) as { stats: TreehouseStats; blocks: [string, BlockType][] };
-      if (!Array.isArray(parsed.blocks) || parsed.blocks.length === 0) return null;
+      const parsed = JSON.parse(raw) as { heights?: number[]; props?: PlacedProp[]; stats?: TreehouseStats };
+      if (!Array.isArray(parsed.heights) || parsed.heights.length !== (GRID_RES + 1) * (GRID_RES + 1)) {
+        return null;
+      }
       return {
-        blocks: new Map(parsed.blocks),
-        stats: parsed.stats || { coins: 25, blocksDug: 0, blocksPlaced: 0, maxDepth: 0, maxHeight: 0 },
+        heights: new Float32Array(parsed.heights),
+        props: Array.isArray(parsed.props) ? parsed.props : createStarterProps(),
+        stats: parsed.stats || { coins: 30, digCount: 0, oresFound: 0, propsPlaced: 0 },
       };
     } catch {
       return null;

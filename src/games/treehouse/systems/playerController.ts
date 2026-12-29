@@ -1,25 +1,20 @@
 import * as THREE from 'three';
 import { playDigSound, playPlaceSound } from '../audio';
-import { BLOCK_DEFS, HOTBAR_SLOTS, WORLD_RADIUS } from '../catalog';
+import { HOTBAR_SLOTS, PROP_DEFS, WORLD_SIZE } from '../catalog';
 import { AvatarRig } from '../models/avatarRig';
 import { TreehouseState } from '../state/treehouseState';
-import { BlockType } from '../types';
-import { VoxelWorld } from '../world/voxelWorld';
-
-export interface TargetHit {
-  block: [number, number, number];
-  place: [number, number, number];
-  type: BlockType;
-}
+import { PlacedProp, PropType } from '../types';
+import { TerrainWorld } from '../world/terrainEngine';
 
 export class PlayerController {
-  public readonly pos = new THREE.Vector3(-1, 1.5, 4);
+  public readonly pos = new THREE.Vector3(-4.5, 0.2, 4.5);
   public readonly vel = new THREE.Vector3();
-  public yaw = 0;
-  public pitch = -0.05;
+  public yaw = -0.6;
+  public pitch = -0.08;
   public onGround = false;
   public onLadder = false;
   public thirdPerson = false;
+  public placeRotY = 0;
 
   public joyX = 0;
   public joyY = 0;
@@ -33,18 +28,21 @@ export class PlayerController {
   private lastTouchX = 0;
   private lastTouchY = 0;
 
-  public currentTarget: TargetHit | null = null;
+  public aimPoint: THREE.Vector3 | null = null;
+  public aimProp: PlacedProp | null = null;
+  public aimLabel = '';
 
   constructor(
     private readonly camera: THREE.PerspectiveCamera,
     private readonly dom: HTMLElement,
     private readonly state: TreehouseState,
-    private readonly world: VoxelWorld,
+    private readonly world: TerrainWorld,
     private readonly avatar: AvatarRig,
     private readonly onStatsChange: () => void,
-    private readonly onSelectSlot: (idx: number) => void
+    private readonly onSelectSlot: (idx: number) => void,
+    private readonly onToast: (msg: string) => void
   ) {
-    this.raycaster.far = 6.2;
+    this.raycaster.far = 11;
     this.bindEvents();
   }
 
@@ -59,14 +57,14 @@ export class PlayerController {
         this.performPlace();
       } else if (e.code === 'KeyF') {
         this.performDig();
+      } else if (e.code === 'KeyR') {
+        this.rotatePlacement();
       } else if (e.code === 'KeyV') {
         this.toggleCameraMode();
       }
     });
 
-    window.addEventListener('keyup', (e) => {
-      this.keys.delete(e.code);
-    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
 
     this.dom.addEventListener('click', () => {
       if (!('ontouchstart' in window) && document.pointerLockElement !== this.dom) {
@@ -77,7 +75,7 @@ export class PlayerController {
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === this.dom) {
         this.yaw -= e.movementX * 0.0022;
-        this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * 0.0022, -1.45, 1.45);
+        this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * 0.0022, -1.42, 1.42);
       }
     });
 
@@ -94,7 +92,6 @@ export class PlayerController {
 
     this.dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // Mobile touch-drag look on canvas
     this.dom.addEventListener('touchstart', (e) => {
       if (this.lookTouchId !== null) return;
       const t = e.changedTouches[0];
@@ -126,6 +123,10 @@ export class PlayerController {
     this.dom.addEventListener('touchcancel', endTouch, { passive: true });
   }
 
+  public rotatePlacement(): void {
+    this.placeRotY = (this.placeRotY + Math.PI / 4) % (Math.PI * 2);
+  }
+
   public toggleCameraMode(): boolean {
     this.thirdPerson = !this.thirdPerson;
     this.avatar.group.visible = this.thirdPerson;
@@ -133,67 +134,71 @@ export class PlayerController {
   }
 
   public performDig(): void {
-    this.updateRaycast();
-    if (!this.currentTarget) return;
-    const [bx, by, bz] = this.currentTarget.block;
-    const dug = this.state.digBlock(bx, by, bz);
-    if (dug) {
-      const isOre = dug === 'iron_ore' || dug === 'gold_ore' || dug === 'crystal';
-      playDigSound(isOre);
-      this.world.syncArea(bx, by, bz);
+    this.updateAim();
+    if (this.aimProp && !this.aimProp.id.startsWith('starter_lad_')) {
+      // Remove placed prop if aiming directly at one
+      this.state.removeProp(this.aimProp.id);
+      this.world.unmountProp(this.aimProp.id);
+      playDigSound(false);
+      this.state.save();
+      this.onStatsChange();
+      return;
+    }
+    if (!this.aimPoint) return;
+    const res = this.state.carveSmooth(this.aimPoint.x, this.aimPoint.z, 2.05, 0.72);
+    if (res.modified) {
+      playDigSound(res.oreType !== 'none');
+      this.world.syncTerrainMesh();
+      this.world.spawnDigParticles(this.aimPoint, res.oreType, res.newDepth);
+      if (res.oreType === 'crystal') this.onToast('💎 Found Deep Crystal! +25 Coins');
+      else if (res.oreType === 'gold') this.onToast('🥇 Found Gold Ore! +12 Coins');
+      else if (res.oreType === 'iron') this.onToast('🪨 Found Iron Ore! +5 Coins');
       this.state.save();
       this.onStatsChange();
     }
   }
 
   public performPlace(): void {
-    this.updateRaycast();
-    if (!this.currentTarget) return;
+    this.updateAim();
+    if (!this.aimPoint) return;
     const slot = HOTBAR_SLOTS[this.state.selectedSlot];
-    const blockType = slot?.blockType || 'wood_plank';
-    const [px, py, pz] = this.currentTarget.place;
-
-    // Prevent placing solid block inside player's body
-    if (!BLOCK_DEFS[blockType].climbable && blockType !== 'torch') {
-      const dx = Math.abs(this.pos.x - px);
-      const dz = Math.abs(this.pos.z - pz);
-      const overlapsY = py >= Math.floor(this.pos.y) && py <= Math.floor(this.pos.y + 1.5);
-      if (dx < 0.72 && dz < 0.72 && overlapsY) return;
-    }
-
-    if (this.state.placeBlock(px, py, pz, blockType)) {
-      playPlaceSound();
-      this.world.syncArea(px, py, pz);
-      this.state.save();
-      this.onStatsChange();
-    }
+    const propType: PropType = slot?.propType || 'deck';
+    const prop = this.state.addProp(propType, this.aimPoint.x, this.aimPoint.y, this.aimPoint.z, this.placeRotY);
+    this.world.mountProp(prop);
+    playPlaceSound();
+    this.state.save();
+    this.onStatsChange();
   }
 
-  private collidesAt(x: number, y: number, z: number): boolean {
-    const r = 0.28;
-    const minX = Math.round(x - r);
-    const maxX = Math.round(x + r);
-    const minZ = Math.round(z - r);
-    const maxZ = Math.round(z + r);
-    const minY = Math.round(y + 0.05);
-    const maxY = Math.round(y + 1.55);
-
-    for (let bx = minX; bx <= maxX; bx++) {
-      for (let by = minY; by <= maxY; by++) {
-        for (let bz = minZ; bz <= maxZ; bz++) {
-          if (this.state.isSolid(bx, by, bz)) return true;
-        }
+  private getFloorHeight(x: number, y: number, z: number): number {
+    let floor = this.state.getTerrainHeight(x, z);
+    for (const p of this.state.props) {
+      const def = PROP_DEFS[p.type];
+      if (!def.walkableHeight) continue;
+      const topY = p.y + def.walkableHeight;
+      if (y + 0.65 < topY) continue;
+      const dx = x - p.x;
+      const dz = z - p.z;
+      const cos = Math.cos(-p.rotY);
+      const sin = Math.sin(-p.rotY);
+      const lx = dx * cos - dz * sin;
+      const lz = dx * sin + dz * cos;
+      if (Math.abs(lx) <= def.halfW && Math.abs(lz) <= def.halfD && topY > floor) {
+        floor = topY;
       }
     }
-    return false;
+    return floor;
   }
 
   private checkOnLadder(): boolean {
-    const bx = Math.round(this.pos.x);
-    const bz = Math.round(this.pos.z);
-    const by0 = Math.round(this.pos.y);
-    const by1 = Math.round(this.pos.y + 1.0);
-    return this.state.isClimbable(bx, by0, bz) || this.state.isClimbable(bx, by1, bz);
+    for (const p of this.state.props) {
+      if (p.type !== 'ladder') continue;
+      const distXZ = Math.hypot(this.pos.x - p.x, this.pos.z - p.z);
+      if (distXZ <= 0.95 && this.pos.y >= p.y - 0.5 && this.pos.y <= p.y + 3.6) {
+        return true;
+      }
+    }
+    return false;
   }
 
   public update(dt: number): void {
@@ -216,52 +221,56 @@ export class PlayerController {
       strafe /= len;
     }
 
-    const speed = 5.4;
+    const speed = 5.8;
     const sinY = Math.sin(this.yaw);
     const cosY = Math.cos(this.yaw);
     const moveX = (-sinY * fwd + cosY * strafe) * speed;
     const moveZ = (-cosY * fwd - sinY * strafe) * speed;
 
-    // Horizontal movement with axis separation
-    const nextX = THREE.MathUtils.clamp(this.pos.x + moveX * clampedDt, -WORLD_RADIUS + 0.5, WORLD_RADIUS - 0.5);
-    if (!this.collidesAt(nextX, this.pos.y, this.pos.z)) {
-      this.pos.x = nextX;
-    }
-    const nextZ = THREE.MathUtils.clamp(this.pos.z + moveZ * clampedDt, -WORLD_RADIUS + 0.5, WORLD_RADIUS - 0.5);
-    if (!this.collidesAt(this.pos.x, this.pos.y, nextZ)) {
-      this.pos.z = nextZ;
+    const limit = WORLD_SIZE * 0.5 - 1.2;
+    let nextX = THREE.MathUtils.clamp(this.pos.x + moveX * clampedDt, -limit, limit);
+    let nextZ = THREE.MathUtils.clamp(this.pos.z + moveZ * clampedDt, -limit, limit);
+
+    // Smooth round giant oak trunk collision (radius ~1.35)
+    const trunkDist = Math.hypot(nextX, nextZ);
+    if (trunkDist < 1.38 && this.pos.y < 12.2) {
+      const push = 1.38 / (trunkDist || 0.001);
+      nextX *= push;
+      nextZ *= push;
     }
 
-    // Vertical movement (ladder vs gravity + jump)
+    this.pos.x = nextX;
+    this.pos.z = nextZ;
+
     const jumpPressed = this.keys.has('Space') || this.mobileJump;
     const downPressed = this.keys.has('ShiftLeft') || this.keys.has('KeyC') || this.mobileDown;
 
     if (this.onLadder) {
-      if (jumpPressed || (fwd > 0.3 && this.pitch > 0.2)) {
-        this.vel.y = 4.2;
-      } else if (downPressed || (fwd > 0.3 && this.pitch < -0.35)) {
-        this.vel.y = -4.2;
+      if (jumpPressed || (fwd > 0.3 && this.pitch > 0.15)) {
+        this.vel.y = 4.4;
+      } else if (downPressed || (fwd > 0.3 && this.pitch < -0.3)) {
+        this.vel.y = -4.4;
       } else {
         this.vel.y = 0;
       }
     } else {
       if (jumpPressed && this.onGround) {
-        this.vel.y = 7.4;
+        this.vel.y = 7.8;
         this.onGround = false;
       }
-      this.vel.y = Math.max(this.vel.y - 20 * clampedDt, -18);
+      this.vel.y = Math.max(this.vel.y - 20 * clampedDt, -20);
     }
 
-    const nextY = this.pos.y + this.vel.y * clampedDt;
-    if (!this.collidesAt(this.pos.x, nextY, this.pos.z)) {
-      this.pos.y = nextY;
-      this.onGround = false;
-    } else {
-      if (this.vel.y < 0) this.onGround = true;
+    this.pos.y += this.vel.y * clampedDt;
+    const floor = this.getFloorHeight(this.pos.x, this.pos.y, this.pos.z);
+    if (this.pos.y <= floor) {
+      this.pos.y = floor;
       this.vel.y = 0;
+      this.onGround = true;
+    } else {
+      this.onGround = false;
     }
 
-    // Update avatar & camera
     this.avatar.group.position.copy(this.pos);
     this.avatar.group.rotation.y = this.yaw;
     if (len > 0.1) {
@@ -278,14 +287,14 @@ export class PlayerController {
       this.avatar.rightArm.rotation.x = 0;
     }
 
-    const eye = new THREE.Vector3(this.pos.x, this.pos.y + 1.5, this.pos.z);
+    const eye = new THREE.Vector3(this.pos.x, this.pos.y + 1.55, this.pos.z);
     if (this.thirdPerson) {
       const back = new THREE.Vector3(
         Math.sin(this.yaw) * Math.cos(this.pitch),
         -Math.sin(this.pitch),
         Math.cos(this.yaw) * Math.cos(this.pitch)
-      ).multiplyScalar(4.0);
-      this.camera.position.copy(eye).add(back).add(new THREE.Vector3(0, 0.5, 0));
+      ).multiplyScalar(4.4);
+      this.camera.position.copy(eye).add(back).add(new THREE.Vector3(0, 0.6, 0));
       this.camera.lookAt(eye);
     } else {
       this.camera.position.copy(eye);
@@ -294,32 +303,59 @@ export class PlayerController {
       this.camera.rotation.x = this.pitch;
     }
 
-    this.updateRaycast();
-    this.world.updateDepthLighting(this.pos);
+    this.updateAim();
+    this.world.updateEffects(clampedDt, this.pos);
   }
 
-  private updateRaycast(): void {
+  private updateAim(): void {
     this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
-    const hits = this.raycaster.intersectObjects(this.world.blockGroup.children, true);
-    for (const hit of hits) {
-      let obj: THREE.Object3D | null = hit.object;
-      while (obj && !obj.userData.blockPos) {
-        obj = obj.parent;
-      }
-      if (!obj || !obj.userData.blockPos) continue;
-      const [bx, by, bz] = obj.userData.blockPos as [number, number, number];
-      const type = this.state.getBlock(bx, by, bz);
-      if (!type) continue;
-      const n = hit.face ? hit.face.normal : new THREE.Vector3(0, 1, 0);
-      const px = bx + Math.round(n.x);
-      const py = by + Math.round(n.y);
-      const pz = bz + Math.round(n.z);
-      this.currentTarget = { block: [bx, by, bz], place: [px, py, pz], type };
-      this.world.highlightMesh.position.set(bx, by, bz);
-      this.world.highlightMesh.visible = true;
+    const targets: THREE.Object3D[] = [this.world.terrainMesh, this.world.treeGroup, ...this.world.propsGroup.children];
+    const hits = this.raycaster.intersectObjects(targets, true);
+
+    const slot = HOTBAR_SLOTS[this.state.selectedSlot];
+    const isDigMode = slot?.id === 'dig';
+
+    if (hits.length === 0) {
+      this.aimPoint = null;
+      this.aimProp = null;
+      this.aimLabel = '';
+      this.world.digCursor.visible = false;
+      this.world.setGhostPreview(null);
       return;
     }
-    this.currentTarget = null;
-    this.world.highlightMesh.visible = false;
+
+    const hit = hits[0];
+    this.aimPoint = hit.point.clone();
+
+    // Check if aiming at a placed prop
+    let obj: THREE.Object3D | null = hit.object;
+    let foundProp: PlacedProp | null = null;
+    while (obj) {
+      if (obj.userData.propId) {
+        foundProp = this.state.props.find((p) => p.id === obj!.userData.propId) || null;
+        break;
+      }
+      obj = obj.parent;
+    }
+    this.aimProp = foundProp;
+
+    if (isDigMode) {
+      this.world.setGhostPreview(null);
+      if (foundProp) {
+        this.world.digCursor.visible = false;
+        this.aimLabel = `Remove ${PROP_DEFS[foundProp.type].name}`;
+      } else if (hit.object === this.world.terrainMesh) {
+        this.world.digCursor.visible = true;
+        this.world.digCursor.position.set(hit.point.x, hit.point.y + 0.06, hit.point.z);
+        this.aimLabel = `Dig Earth (${hit.point.y.toFixed(1)}m)`;
+      } else {
+        this.world.digCursor.visible = false;
+        this.aimLabel = 'Giant Oak Tree';
+      }
+    } else if (slot?.propType) {
+      this.world.digCursor.visible = false;
+      this.world.setGhostPreview(slot.propType, hit.point, this.placeRotY);
+      this.aimLabel = `Place ${PROP_DEFS[slot.propType].name} (R to rotate)`;
+    }
   }
 }
