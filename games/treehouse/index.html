@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>🌳 Treehouse &amp; Underground | Playard Games</title>
+  <link rel="icon" type="image/png" href="../../assets/playard_logo.png">
+  <link rel="icon" type="image/svg+xml" href="../../assets/playard_logo.svg">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1120;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+    }
+    #game-canvas-wrap {
+      position: fixed;
+      inset: 0;
+    }
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+    .pill {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      text-decoration: none;
+    }
+    button.pill {
+      cursor: pointer;
+    }
+    button.pill:hover {
+      border-color: #38bdf8;
+    }
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 9;
+    }
+    #crosshair::before, #crosshair::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+    }
+    #crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+    #crosshair::after { top: 8px; left: 0; height: 2px; width: 18px; }
+    #hud-target {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 12px;
+      color: #cbd5e1;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    #hud-toast {
+      position: fixed;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.92);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #hotbar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      backdrop-filter: blur(8px);
+      z-index: 12;
+      max-width: 96vw;
+      overflow-x: auto;
+    }
+    .slot-btn {
+      position: relative;
+      min-width: 58px;
+      padding: 7px 6px 5px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.8);
+      color: #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .slot-btn.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.24);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+    .slot-key {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 10px;
+      color: #94a3b8;
+    }
+    .slot-icon { font-size: 18px; line-height: 1.1; }
+    .slot-label { font-size: 10px; font-weight: 600; white-space: nowrap; }
+
+    #mobile-controls {
+      display: none;
+      position: fixed;
+      bottom: 84px;
+      left: 14px;
+      right: 14px;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 11;
+    }
+    @media (pointer: coarse) {
+      #mobile-controls { display: flex; }
+    }
+    #mobile-joy {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.65);
+      border: 2px solid rgba(148, 163, 184, 0.4);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #mobile-joy-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.85);
+      position: absolute;
+      top: 31px;
+      left: 31px;
+    }
+    .mobile-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 62px);
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .m-btn {
+      height: 52px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.82);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-canvas-wrap"></div>
+  <div id="crosshair"></div>
+
+  <header class="hud-top">
+    <div class="hud-group">
+      <a href="../../index.html" class="pill">🏠 Hub</a>
+      <span id="hud-profile" class="pill">👤 Builder</span>
+      <span id="hud-zone" class="pill">🌿 Surface (0m)</span>
+    </div>
+    <div class="hud-group">
+      <span id="hud-coins" class="pill">🪙 25</span>
+      <span id="hud-counts" class="pill">⛏️ 0 · 🧱 0</span>
+      <button type="button" id="btn-cam" class="pill">📷 1st Person</button>
+      <button type="button" id="btn-save" class="pill">💾 Save</button>
+      <button type="button" id="btn-reset" class="pill">🔄 Reset</button>
+    </div>
+  </header>
+
+  <div id="hud-target">Click 3D view to look around · WASD Move · E Place · F Dig</div>
+  <div id="hud-toast"></div>
+
+  <div id="mobile-controls">
+    <div id="mobile-joy"><div id="mobile-joy-knob"></div></div>
+    <div class="mobile-actions">
+      <button type="button" id="btn-m-dig" class="m-btn">⛏️ Dig</button>
+      <button type="button" id="btn-m-place" class="m-btn">🧱 Build</button>
+      <button type="button" id="btn-m-jump" class="m-btn">⬆️ Up</button>
+      <button type="button" id="btn-m-down" class="m-btn">⬇️ Down</button>
+    </div>
+  </div>
+
+  <nav id="hotbar"></nav>
+
+  <script type="module" src="/src/games/treehouse/main.ts"></script>
+</body>
+</html>
